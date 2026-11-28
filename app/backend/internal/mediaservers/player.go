@@ -684,7 +684,8 @@ func (h *Handlers) rewritePlayerList(ps *playSession, addr string, body []byte) 
 		return strconv.Itoa(n), nil
 	}
 	var out bytes.Buffer
-	for _, line := range strings.Split(string(body), "\n") {
+	// The last line's own end is not one more (empty) line.
+	for _, line := range strings.Split(strings.TrimRight(string(body), "\r\n"), "\n") {
 		line = strings.TrimRight(line, "\r")
 		t := strings.TrimSpace(line)
 		switch {

@@ -72,9 +72,15 @@ jobs:
           - name: accounts
             ref: ''
             run: go test -timeout 40m ./app/backend/internal/accounts/...
-          - name: mediaservers
+          - name: mediaservers player
             ref: ''
-            run: go test -timeout 40m ./app/backend/internal/mediaservers/...
+            run: go test -timeout 40m -run 'Player|ServerAddress' ./app/backend/internal/mediaservers
+          - name: mediaservers rest
+            ref: ''
+            run: go test -timeout 40m -skip 'Player|ServerAddress' ./app/backend/internal/mediaservers/...
+          - name: mediaservers rest on main
+            ref: main
+            run: go test -timeout 40m -skip 'Player|ServerAddress' ./app/backend/internal/mediaservers/...
           - name: parts
             ref: ''
             run: go test -timeout 40m ./app/backend/internal/core/parts/...
