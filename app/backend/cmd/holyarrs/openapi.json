@@ -25568,6 +25568,295 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/player/plays/{play}/master.m3u8": {
+      "get": {
+        "description": "HolyArrsDev fork. The play's master playlist from Jellyfin, rewritten: every address becomes part/{n} of this play, and the api key Jellyfin writes into its addresses is gone (HolyArrs signs each relayed request itself). Only the person who started the play can read it. Private, no-store.",
+        "operationId": "getPlayerMaster",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.apple.mpegurl": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The rewritten playlist."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such play, or not this person's."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Jellyfin failed, or a playlist named an address off the server."
+          }
+        },
+        "summary": "Relayed master playlist",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/player/plays/{play}/part/{n}": {
+      "get": {
+        "description": "HolyArrsDev fork. One address from the play's playlists: a playlist comes back rewritten like the master playlist; a segment is streamed from Jellyfin as it arrives (it may wait on the transcode), never stored, private, no-store, at most 256 MiB and three minutes.",
+        "operationId": "getPlayerPart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "video/mp2t": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The playlist or segment."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such play, part or address number."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Jellyfin failed, or a playlist named an address off the server."
+          }
+        },
+        "summary": "Relayed playlist or segment",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/player/plays/{play}/stop": {
+      "post": {
+        "description": "HolyArrsDev fork. Ends the signed-in person's play and tells Jellyfin, so its transcode stops and its files in the transcode folder go. Ending a play that is gone, or someone else's, does nothing and still answers 204.",
+        "operationId": "stopPlayer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ended (or already gone)."
+          }
+        },
+        "summary": "Stop playing",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/player/titles/{id}": {
+      "get": {
+        "description": "HolyArrsDev fork. Whether the signed-in person can play a Library title in HolyArrs's built-in player: they need a Jellyfin sign-in kept for playing (My account), the title must be a movie, and a switched-on Jellyfin server must have it (matched by its TMDB, TVDB or IMDb id, from the same cached list the open links use). reason says why not: sign_in, kind, no_server, not_found or server (the server did not answer).",
+        "operationId": "getPlayerTitle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "playable": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "playable, or playable false and the reason."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such title."
+          }
+        },
+        "summary": "Can I play this here",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/player/titles/{id}/start": {
+      "post": {
+        "description": "HolyArrsDev fork. Starts a movie for the signed-in person: their own kept Jellyfin sign-in asks the server for a transcoded HLS stream (H.264 and AAC; direct play is off for now), so their Jellyfin library limits apply. Answers the play id and the address of its relayed master playlist. A person has at most two plays going (a new one ends their oldest); one nobody asks anything of for two minutes ends. Errors carry a reason as GET /api/v1/player/titles/{id} does, plus busy.",
+        "operationId": "startPlayer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "play": {
+                      "type": "string"
+                    },
+                    "runtime_ticks": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The play: its id, its master playlist address, the title and its length in ticks (10,000,000 a second)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such title, or Jellyfin does not have it for this person (reason not_found)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No kept Jellyfin sign-in or Jellyfin refused it (reason sign_in), no Jellyfin server (no_server), or not a movie (kind)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many plays on this install (reason busy)."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The Jellyfin server did not answer, offered no stream, or offered one somewhere else (reason server)."
+          }
+        },
+        "summary": "Play a movie",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/plugin-hooks/artwork": {
       "post": {
         "responses": {

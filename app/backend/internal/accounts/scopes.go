@@ -705,6 +705,13 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/reports":             webserver.NeedSignedIn,
 	"POST /api/v1/reports/{id}/fix":    webserver.PermManageLibrary,
 	"POST /api/v1/reports/{id}/reopen": webserver.PermManageLibrary,
+
+	// HolyArrsDev: the built-in player (mediaservers/player.go); each play is the person's own.
+	"GET /api/v1/player/titles/{id}":              webserver.NeedSignedIn,
+	"POST /api/v1/player/titles/{id}/start":       webserver.NeedSignedIn,
+	"GET /api/v1/player/plays/{play}/master.m3u8": webserver.NeedSignedIn,
+	"GET /api/v1/player/plays/{play}/part/{n}":    webserver.NeedSignedIn,
+	"POST /api/v1/player/plays/{play}/stop":       webserver.NeedSignedIn,
 }
 
 // Scopes lists the scopes a key may be given.

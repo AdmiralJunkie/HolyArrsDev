@@ -25,6 +25,11 @@ type Handlers struct {
 	// PlexServerToken is the token of the owner's own Plex server at an
 	// address (accounts); nil turns the Plex sign-in shortcut off.
 	PlexServerToken func(ctx context.Context, url string) (string, error)
+	// Player gives the Jellyfin sign-in kept for a person's player
+	// (HolyArrsDev, accounts.Auth.JellyfinPlayer); nil: nobody can play.
+	Player PlayerSignInFunc
+	// plays are the movies being played through HolyArrs (player.go).
+	plays players
 	// Removing runs just before the owner removes a server, with its kind and
 	// address (HolyArrsDev: accounts ends the player sign-ins kept for it);
 	// nil does nothing.
@@ -66,6 +71,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/settings/plex-labels/run", h.runLabels)
 	m.HandleFunc("GET /api/v1/settings/default-tracks", h.getTracks)
 	m.HandleFunc("PUT /api/v1/settings/default-tracks", h.putTracks)
+	h.playerRoutes(m)
 }
 
 func (h *Handlers) list(w http.ResponseWriter, r *http.Request) {

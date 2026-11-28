@@ -707,6 +707,11 @@
   "PUT /api/v1/users/{id}/media-link",
   "PUT /lidarr/",
   "PUT /radarr/",
-  "PUT /sonarr/"
+  "PUT /sonarr/",
+  "GET /api/v1/player/titles/{id}",
+  "GET /api/v1/player/plays/{play}/master.m3u8",
+  "GET /api/v1/player/plays/{play}/part/{n}",
+  "POST /api/v1/player/titles/{id}/start",
+  "POST /api/v1/player/plays/{play}/stop"
  ]
 }
