@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Go build, vet and test
+    name: Go build and vet
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -53,14 +53,66 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      # The packages the fork changes. Add a package here when a step touches it.
-      - name: Test (changed packages)
-        if: ${{ !inputs.full }}
-        run: go test -timeout 30m ./app/backend/internal/accounts/... ./app/backend/internal/mediaservers/... ./app/backend/internal/core/parts/... ./app/backend/cmd/holyarrs/...
-
       - name: Test (whole suite)
         if: ${{ inputs.full }}
         run: go test -timeout 100m ./...
+
+  # The packages the fork changes, one job each, so the job list shows which
+  # one fails (the session reading these results cannot read the logs).
+  # Add a package here when a step touches it.
+  tests:
+    name: Go test ${{ matrix.name }}
+    if: ${{ !inputs.full }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: accounts
+            ref: ''
+            run: go test -timeout 40m ./app/backend/internal/accounts/...
+          - name: mediaservers
+            ref: ''
+            run: go test -timeout 40m ./app/backend/internal/mediaservers/...
+          - name: parts
+            ref: ''
+            run: go test -timeout 40m ./app/backend/internal/core/parts/...
+          - name: routes and openapi
+            ref: ''
+            run: go test -timeout 40m -run 'OpenAPI|EveryServedRoute|Perms|RoutePerm' ./app/backend/cmd/holyarrs
+          - name: kid
+            ref: ''
+            run: go test -timeout 40m -run 'Kid' ./app/backend/cmd/holyarrs
+          - name: holyarrs rest
+            ref: ''
+            run: go test -timeout 40m -skip 'OpenAPI|EveryServedRoute|Perms|RoutePerm|Kid' ./app/backend/cmd/holyarrs
+          # The same on untouched main, to tell upstream's own failures from ours.
+          - name: holyarrs rest on main
+            ref: main
+            run: go test -timeout 40m -skip 'OpenAPI|EveryServedRoute|Perms|RoutePerm|Kid' ./app/backend/cmd/holyarrs
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.ref }}
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build the web app
+        working-directory: app/frontend
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+
+      - name: Test
+        run: ${{ matrix.run }}
 
   frontend:
     name: Frontend unit tests
