@@ -56,7 +56,7 @@ jobs:
       # The packages the fork changes. Add a package here when a step touches it.
       - name: Test (changed packages)
         if: ${{ !inputs.full }}
-        run: go test -timeout 25m ./app/backend/internal/accounts/...
+        run: go test -timeout 30m ./app/backend/internal/accounts/... ./app/backend/internal/mediaservers/... ./app/backend/internal/core/parts/... ./app/backend/cmd/holyarrs/...
 
       - name: Test (whole suite)
         if: ${{ inputs.full }}
