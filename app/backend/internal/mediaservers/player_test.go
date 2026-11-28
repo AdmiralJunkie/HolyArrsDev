@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -26,6 +27,7 @@ type fakeJellyfinPlayer struct {
 	info     map[string]any
 	stopped  []string // the query of each ActiveEncodings DELETE
 	evilList bool     // the variant playlist names an address off the server
+	reports  []string // each playback report: its path, then its body
 }
 
 const playerTok = "ptok-1"
@@ -50,6 +52,14 @@ func (f *fakeJellyfinPlayer) serve(t *testing.T) *httptest.Server {
 		f.asked = append(f.asked, r.Method+" "+r.URL.RequestURI())
 		f.mu.Unlock()
 		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/Items/mv-9" && r.URL.Query().Get("userId") == "jf-user-1":
+			_, _ = w.Write([]byte(`{"Id":"mv-9","RunTimeTicks":72000000000,"UserData":{"PlaybackPositionTicks":600000000,"Played":false}}`))
+		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/Sessions/Playing"):
+			b, _ := io.ReadAll(r.Body)
+			f.mu.Lock()
+			f.reports = append(f.reports, r.URL.Path+" "+string(b))
+			f.mu.Unlock()
+			w.WriteHeader(http.StatusNoContent)
 		case r.Method == http.MethodPost && r.URL.Path == "/Items/mv-9/PlaybackInfo":
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -81,6 +91,21 @@ func (f *fakeJellyfinPlayer) serve(t *testing.T) *httptest.Server {
 	}))
 	t.Cleanup(srv.Close)
 	return srv
+}
+
+func (f *fakeJellyfinPlayer) reported() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.reports...)
+}
+
+// waitFor waits a little for a report sent in the background.
+func waitFor(t *testing.T, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !ok() && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
 }
 
 func (f *fakeJellyfinPlayer) stops() []string {
@@ -122,8 +147,13 @@ func playerAs(h *Handlers, userID int64) http.Handler {
 
 func playerCall(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
+	return playerSend(t, h, method, path, "")
+}
+
+func playerSend(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+	h.ServeHTTP(rec, httptest.NewRequest(method, path, strings.NewReader(body)))
 	return rec
 }
 
@@ -323,5 +353,91 @@ func TestPlayerKidLimit(t *testing.T) {
 	}
 	if rec := playerCall(t, playerAs(h, 1), "GET", "/api/v1/player/titles/"+id); !strings.Contains(rec.Body.String(), `"playable":true`) {
 		t.Fatalf("grown-up: %s", rec.Body)
+	}
+}
+
+// Step 3: the person's resume point is offered, the play starts there and
+// is reported to Jellyfin as started, its progress is passed on (clamped to
+// the movie), and stopping reports the last position before the transcode
+// stops, so Jellyfin keeps the resume point.
+func TestPlayerResumeAndReports(t *testing.T) {
+	kept := true
+	w, f, h := playerWorld(t, &kept)
+	me := playerAs(h, 1)
+	id := strconv.FormatInt(w.title, 10)
+
+	rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+id)
+	if !strings.Contains(rec.Body.String(), `"resume_ticks":600000000`) || !strings.Contains(rec.Body.String(), `"runtime_ticks":72000000000`) {
+		t.Fatalf("resume point: %s", rec.Body)
+	}
+	rec = playerSend(t, me, "POST", "/api/v1/player/titles/"+id+"/start", `{"start_ticks":600000000}`)
+	var started struct {
+		Play  string
+		Start int64 `json:"start_ticks"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &started); rec.Code != 200 || err != nil || started.Start != 600000000 {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body)
+	}
+	f.mu.Lock()
+	asked := f.info["StartTimeTicks"]
+	f.mu.Unlock()
+	if asked != float64(600000000) {
+		t.Fatalf("PlaybackInfo start: %v", asked)
+	}
+	waitFor(t, func() bool { return len(f.reported()) >= 1 })
+	if r := f.reported(); len(r) != 1 || !strings.HasPrefix(r[0], "/Sessions/Playing {") || !strings.Contains(r[0], `"PositionTicks":600000000`) ||
+		!strings.Contains(r[0], `"PlaySessionId":"ps-1"`) || !strings.Contains(r[0], `"MediaSourceId":"mv-9"`) || !strings.Contains(r[0], `"ItemId":"mv-9"`) {
+		t.Fatalf("started report: %v", r)
+	}
+	base := "/api/v1/player/plays/" + started.Play
+	if rec := playerSend(t, me, "POST", base+"/progress", `{"position_ticks":900000000,"paused":true,"event":"pause"}`); rec.Code != 204 {
+		t.Fatalf("progress: %d %s", rec.Code, rec.Body)
+	}
+	if r := f.reported(); len(r) != 2 || !strings.HasPrefix(r[1], "/Sessions/Playing/Progress ") || !strings.Contains(r[1], `"PositionTicks":900000000`) ||
+		!strings.Contains(r[1], `"IsPaused":true`) || !strings.Contains(r[1], `"EventName":"pause"`) {
+		t.Fatalf("progress report: %v", r)
+	}
+	// Past the end is the end; no position is refused; someone else's play is not theirs.
+	if rec := playerSend(t, me, "POST", base+"/progress", `{"position_ticks":99999999999999}`); rec.Code != 204 {
+		t.Fatalf("progress past the end: %d", rec.Code)
+	}
+	if r := f.reported(); !strings.Contains(r[2], `"PositionTicks":72000000000`) {
+		t.Fatalf("not clamped: %v", r[2])
+	}
+	if rec := playerSend(t, me, "POST", base+"/progress", `{}`); rec.Code != 400 {
+		t.Fatalf("no position: %d", rec.Code)
+	}
+	if rec := playerSend(t, playerAs(h, 2), "POST", base+"/progress", `{"position_ticks":1}`); rec.Code != 404 {
+		t.Fatalf("someone else's progress: %d", rec.Code)
+	}
+
+	if rec := playerSend(t, me, "POST", base+"/stop", `{"position_ticks":1200000000}`); rec.Code != 204 {
+		t.Fatalf("stop: %d", rec.Code)
+	}
+	waitFor(t, func() bool { return len(f.stops()) > 0 })
+	r := f.reported()
+	if last := r[len(r)-1]; !strings.HasPrefix(last, "/Sessions/Playing/Stopped ") || !strings.Contains(last, `"PositionTicks":1200000000`) {
+		t.Fatalf("stopped report: %v", r)
+	}
+	if len(f.stops()) != 1 {
+		t.Fatalf("transcode not stopped: %v", f.stops())
+	}
+}
+
+// Stopping without a position reports the last one passed on.
+func TestPlayerStopKeepsLastPosition(t *testing.T) {
+	kept := true
+	w, f, h := playerWorld(t, &kept)
+	me := playerAs(h, 1)
+	rec := playerCall(t, me, "POST", "/api/v1/player/titles/"+strconv.FormatInt(w.title, 10)+"/start")
+	var started struct{ Play string }
+	_ = json.Unmarshal(rec.Body.Bytes(), &started)
+	base := "/api/v1/player/plays/" + started.Play
+	_ = playerSend(t, me, "POST", base+"/progress", `{"position_ticks":3000000000}`)
+	_ = playerCall(t, me, "POST", base+"/stop")
+	waitFor(t, func() bool { return len(f.stops()) > 0 })
+	r := f.reported()
+	if last := r[len(r)-1]; !strings.HasPrefix(last, "/Sessions/Playing/Stopped ") || !strings.Contains(last, `"PositionTicks":3000000000`) {
+		t.Fatalf("stopped report: %v", r)
 	}
 }

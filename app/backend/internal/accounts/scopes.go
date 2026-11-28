@@ -711,6 +711,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/player/titles/{id}/start":       webserver.NeedSignedIn,
 	"GET /api/v1/player/plays/{play}/master.m3u8": webserver.NeedSignedIn,
 	"GET /api/v1/player/plays/{play}/part/{n}":    webserver.NeedSignedIn,
+	"POST /api/v1/player/plays/{play}/progress":   webserver.NeedSignedIn,
 	"POST /api/v1/player/plays/{play}/stop":       webserver.NeedSignedIn,
 }
 

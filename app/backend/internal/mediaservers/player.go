@@ -12,7 +12,13 @@ package mediaservers
 //	POST /api/v1/player/titles/{id}/start       start: a play id and its playlist address
 //	GET  /api/v1/player/plays/{play}/master.m3u8      the relayed master playlist
 //	GET  /api/v1/player/plays/{play}/part/{n}         one address from a relayed playlist
+//	POST /api/v1/player/plays/{play}/progress         where it is (every ~10 s, on pause and seek)
 //	POST /api/v1/player/plays/{play}/stop             end it: Jellyfin stops transcoding
+//
+// Step 3: HolyArrs reports the play to Jellyfin as its own apps do (Playing
+// at the start, Progress while it plays, Stopped with the last position), so
+// Jellyfin keeps the person's resume point and marks the movie watched near
+// its end; GET titles/{id} answers their resume point to offer it.
 //
 // Playlists are rewritten as the trailer relay does: every address in them
 // becomes part/{n}, a number into the play's own list, so the browser never
@@ -69,6 +75,9 @@ type playSession struct {
 	server   domain.MediaServer
 	in       accounts.PlayerSignIn
 	item     string
+	source   string // Jellyfin's MediaSourceId
+	runtime  int64  // the movie's length in ticks (10,000,000 a second)
+	position int64  // where it was last reported, in ticks
 	session  string // Jellyfin's PlaySessionId
 	master   string // the master playlist's full address, without the api key
 	addrs    []string
@@ -208,6 +217,7 @@ func (h *Handlers) playerRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/player/titles/{id}/start", h.playerStart)
 	m.HandleFunc("GET /api/v1/player/plays/{play}/master.m3u8", h.playerMaster)
 	m.HandleFunc("GET /api/v1/player/plays/{play}/part/{n}", h.playerPart)
+	m.HandleFunc("POST /api/v1/player/plays/{play}/progress", h.playerProgress)
 	m.HandleFunc("POST /api/v1/player/plays/{play}/stop", h.playerStop)
 }
 
@@ -285,14 +295,15 @@ func (h *Handlers) playerTitle(w http.ResponseWriter, r *http.Request) {
 		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": false, "reason": "sign_in"})
 		return
 	}
-	if _, kept, err := h.Player(ctx, who.UserID); err != nil {
+	in, kept, err := h.Player(ctx, who.UserID)
+	if err != nil {
 		internalError(w, err)
 		return
 	} else if !kept {
 		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": false, "reason": "sign_in"})
 		return
 	}
-	_, reason, err := h.findPlayable(ctx, id, accounts.KidMax(r))
+	tg, reason, err := h.findPlayable(ctx, id, accounts.KidMax(r))
 	switch {
 	case errors.Is(err, database.ErrNotFound):
 		webserver.Fail(w, http.StatusNotFound, "no such title")
@@ -301,8 +312,34 @@ func (h *Handlers) playerTitle(w http.ResponseWriter, r *http.Request) {
 	case reason != "":
 		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": false, "reason": reason})
 	default:
-		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": true})
+		// The person's own resume point on Jellyfin; none when it cannot be read.
+		resume, runtime := userPosition(ctx, tg, in)
+		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": true, "resume_ticks": resume, "runtime_ticks": runtime})
 	}
+}
+
+// userPosition reads the person's resume point and the movie's length on
+// Jellyfin with their own sign-in; zeros when it cannot be read.
+func userPosition(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) (resume, runtime int64) {
+	q := url.Values{"userId": {in.AccountID}}
+	res, err := playerFetch(ctx, tg.server, in, http.MethodGet, strings.TrimRight(tg.server.URL, "/")+"/Items/"+url.PathEscape(tg.item)+"?"+q.Encode(), nil)
+	if err != nil {
+		return 0, 0
+	}
+	defer res.Body.Close()
+	if res.StatusCode/100 != 2 {
+		return 0, 0
+	}
+	var it struct {
+		RunTimeTicks int64 `json:"RunTimeTicks"`
+		UserData     struct {
+			PlaybackPositionTicks int64 `json:"PlaybackPositionTicks"`
+		} `json:"UserData"`
+	}
+	if json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(&it) != nil {
+		return 0, 0
+	}
+	return max(it.UserData.PlaybackPositionTicks, 0), max(it.RunTimeTicks, 0)
 }
 
 // playbackInfo is the part of Jellyfin's PlaybackInfo answer the player reads.
@@ -320,11 +357,11 @@ type playbackInfo struct {
 // AAC in TS segments, two audio channels, any browser plays it. Direct play
 // and direct stream are off, so a file a browser could play as it is is
 // still repackaged (copied, not re-encoded) into the same kind of stream.
-func playbackRequest(userID string) []byte {
+func playbackRequest(userID string, start int64) []byte {
 	b, _ := json.Marshal(map[string]any{
 		"UserId":              userID,
 		"MaxStreamingBitrate": playerBitrate,
-		"StartTimeTicks":      0,
+		"StartTimeTicks":      start,
 		"EnableDirectPlay":    false,
 		"EnableDirectStream":  false,
 		"EnableTranscoding":   true,
@@ -353,6 +390,12 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	who, _ := webserver.From(r.Context())
+	// Where to start, in ticks (a resume point); none or a bad body starts at the beginning.
+	var body struct {
+		StartTicks int64 `json:"start_ticks"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&body)
+	start := max(body.StartTicks, 0)
 	ctx, cancel := context.WithTimeout(r.Context(), playerStartWait)
 	defer cancel()
 	if h.Player == nil {
@@ -391,7 +434,7 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 	}
 	base := strings.TrimRight(tg.server.URL, "/")
 	q := url.Values{"userId": {in.AccountID}}
-	res, err := playerFetch(ctx, tg.server, in, http.MethodPost, base+"/Items/"+url.PathEscape(tg.item)+"/PlaybackInfo?"+q.Encode(), playbackRequest(in.AccountID))
+	res, err := playerFetch(ctx, tg.server, in, http.MethodPost, base+"/Items/"+url.PathEscape(tg.item)+"/PlaybackInfo?"+q.Encode(), playbackRequest(in.AccountID, start))
 	if err != nil {
 		log.Printf("player: %s: asking for a stream: %v", tg.server.Name, err)
 		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server did not answer")
@@ -432,21 +475,27 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered a stream somewhere else")
 		return
 	}
-	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, in: in, item: tg.item, session: pi.PlaySessionID, master: master}
+	if src.RunTimeTicks > 0 && start >= src.RunTimeTicks {
+		start = 0
+	}
+	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, in: in, item: tg.item, source: src.ID,
+		runtime: src.RunTimeTicks, position: start, session: pi.PlaySessionID, master: master}
 	ended, err := h.plays.add(ps)
 	for _, o := range ended {
-		go stopEncoding(o)
+		go endPlay(o, o.position)
 	}
 	if err != nil {
 		go stopEncoding(ps)
 		failPlayer(w, http.StatusTooManyRequests, "busy", "too many movies are playing on this server; try again soon")
 		return
 	}
+	go report(ps, "/Sessions/Playing", start, false, "")
 	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{
 		"play":          ps.id,
 		"url":           webserver.URLBaseFrom(r.Context()) + "/api/v1/player/plays/" + ps.id + "/master.m3u8",
 		"title":         tg.name,
 		"runtime_ticks": src.RunTimeTicks,
+		"start_ticks":   start,
 	})
 }
 
@@ -720,8 +769,104 @@ func (h *Handlers) rewritePlayerList(ps *playSession, addr string, body []byte) 
 // play that is already gone is fine (the page may send it twice).
 func (h *Handlers) playerStop(w http.ResponseWriter, r *http.Request) {
 	who, _ := webserver.From(r.Context())
+	pos, ok := readPosition(r)
 	if ps := h.plays.remove(who.UserID, r.PathValue("play")); ps != nil {
-		go stopEncoding(ps)
+		if !ok {
+			pos = ps.position
+		}
+		go endPlay(ps, pos)
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// playerProgress takes where the person's play is and passes it to
+// Jellyfin. It also keeps a paused play from being ended as idle.
+func (h *Handlers) playerProgress(w http.ResponseWriter, r *http.Request) {
+	who, _ := webserver.From(r.Context())
+	var body struct {
+		PositionTicks *int64 `json:"position_ticks"`
+		Paused        bool   `json:"paused"`
+		Event         string `json:"event"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&body); err != nil || body.PositionTicks == nil {
+		webserver.Fail(w, http.StatusBadRequest, "send position_ticks")
+		return
+	}
+	ps, err := h.plays.begin(who.UserID, r.PathValue("play"))
+	if err != nil {
+		webserver.FailNoStore(w, http.StatusNotFound, "no such play")
+		return
+	}
+	defer h.plays.done(ps)
+	pos := h.plays.moveTo(ps, *body.PositionTicks)
+	event := ""
+	switch body.Event {
+	case "pause", "unpause", "timeupdate":
+		event = body.Event
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	reportCtx(ctx, ps, "/Sessions/Playing/Progress", pos, body.Paused, event)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// readPosition reads an optional {"position_ticks": n} body.
+func readPosition(r *http.Request) (int64, bool) {
+	var body struct {
+		PositionTicks *int64 `json:"position_ticks"`
+	}
+	if json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&body) != nil || body.PositionTicks == nil {
+		return 0, false
+	}
+	return *body.PositionTicks, true
+}
+
+// moveTo keeps the play's position, within the movie.
+func (p *players) moveTo(ps *playSession, pos int64) int64 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	pos = max(pos, 0)
+	if ps.runtime > 0 {
+		pos = min(pos, ps.runtime)
+	}
+	ps.position = pos
+	return pos
+}
+
+// report sends one playback report (Playing, Playing/Progress or
+// Playing/Stopped) as the person's player; failures are only logged.
+func report(ps *playSession, path string, pos int64, paused bool, event string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	reportCtx(ctx, ps, path, pos, paused, event)
+}
+
+func reportCtx(ctx context.Context, ps *playSession, path string, pos int64, paused bool, event string) {
+	body := map[string]any{
+		"ItemId": ps.item, "MediaSourceId": ps.source, "PlaySessionId": ps.session, "PositionTicks": pos,
+		"IsPaused": paused, "PlayMethod": "Transcode", "CanSeek": true,
+	}
+	if event != "" {
+		body["EventName"] = event
+	}
+	b, _ := json.Marshal(body)
+	res, err := playerFetch(ctx, ps.server, ps.in, http.MethodPost, strings.TrimRight(ps.server.URL, "/")+path, b)
+	if err != nil {
+		log.Printf("player: %s: reporting %s: %v", ps.server.Name, path, err)
+		return
+	}
+	_ = res.Body.Close()
+	if res.StatusCode/100 != 2 {
+		log.Printf("player: %s: reporting %s: the server answered %d", ps.server.Name, path, res.StatusCode)
+	}
+}
+
+// endPlay tells Jellyfin a play stopped at pos (its resume point, or
+// watched near the end), then stops the transcode.
+func endPlay(ps *playSession, pos int64) {
+	if ps.runtime > 0 {
+		pos = min(max(pos, 0), ps.runtime)
+	}
+	report(ps, "/Sessions/Playing/Stopped", pos, false, "")
+	stopEncoding(ps)
 }

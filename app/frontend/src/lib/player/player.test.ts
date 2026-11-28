@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '#lib/core/api.ts';
 import { closePlayer, openPlayer, player } from '#lib/core/player.svelte.ts';
-import { whyNot } from './player-api.ts';
+import { clock, offerResume, TICKS, whyNot } from './player-api.ts';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -46,7 +46,34 @@ describe('where Play shows', () => {
 	it('the player ends its play when closed or when the page goes', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/return \(\) => \{\s*gone = true;\s*finish\(\);/);
-		expect(p).toMatch(/onpagehide=\{\(\) => current && void stopPlay\(current\)\}/);
-		expect(read('./player-api.ts')).toMatch(/method: 'POST', keepalive: true/);
+		expect(p).toMatch(/onpagehide=\{\(\) => current && void stopPlay\(current, at\(\)\)\}/);
+		// The position is read before detaching resets it, and a finished movie ends the play at its end.
+		expect(p).toMatch(/const ticks = at\(\);\s*detach\?\.\(\);/);
+		expect(p).toMatch(/onended=\{closePlayer\}/);
+		expect(read('./player-api.ts')).toMatch(/method: 'POST', body, keepalive: true/);
+	});
+});
+
+// HolyArrsDev: step 3, resume points.
+describe('resume', () => {
+	const runtime = 7200 * TICKS;
+	it('asks only past the first minute and before the last 5%', () => {
+		expect(offerResume({ playable: true, resume_ticks: 0, runtime_ticks: runtime })).toBe(false);
+		expect(offerResume({ playable: true, resume_ticks: 59 * TICKS, runtime_ticks: runtime })).toBe(false);
+		expect(offerResume({ playable: true, resume_ticks: 600 * TICKS, runtime_ticks: runtime })).toBe(true);
+		expect(offerResume({ playable: true, resume_ticks: 6900 * TICKS, runtime_ticks: runtime })).toBe(false);
+		expect(offerResume({ playable: true, resume_ticks: 600 * TICKS })).toBe(true);
+		expect(offerResume({ playable: true })).toBe(false);
+	});
+	it('words a position as a clock', () => {
+		expect(clock(0)).toBe('0:00');
+		expect(clock(65 * TICKS)).toBe('1:05');
+		expect(clock(3725 * TICKS + 9_999_999)).toBe('1:02:05');
+	});
+	it('the player reports progress and starts where I pick', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/startPlay\(open\.titleId, from\)/);
+		expect(p).toMatch(/if \(Date\.now\(\) - lastSent >= 10_000\) send\('timeupdate'\);/);
+		expect(p).toMatch(/startPosition: startAt > 0 \? startAt : -1/);
 	});
 });

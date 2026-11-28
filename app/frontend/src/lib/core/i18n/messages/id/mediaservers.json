@@ -11,5 +11,8 @@
 	"mediaservers.player.whyBusy": "Too many movies are playing on this server. Try again soon.",
 	"mediaservers.player.whyServer": "The Jellyfin server did not answer. Try again soon.",
 	"mediaservers.player.whyStream": "The stream stopped. Close the player and play it again.",
-	"mediaservers.player.whyBrowser": "This browser cannot play the stream."
+	"mediaservers.player.whyBrowser": "This browser cannot play the stream.",
+	"mediaservers.player.resumeAsk": "Carry on where you stopped?",
+	"mediaservers.player.resumeFrom": "Resume from {time}",
+	"mediaservers.player.fromStart": "Start from the beginning"
 }

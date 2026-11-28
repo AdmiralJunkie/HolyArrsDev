@@ -25687,9 +25687,83 @@
         "x-holyarrs-scope": "read"
       }
     },
+    "/api/v1/player/plays/{play}/progress": {
+      "post": {
+        "description": "HolyArrsDev fork. Where the signed-in person's play is, sent every ten seconds or so and on pause, unpause and seek; HolyArrs passes it to Jellyfin as playback progress (clamped to the movie), which keeps the resume point current. It also keeps a paused play from ending as idle.",
+        "operationId": "reportPlayerProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "event": {
+                    "enum": [
+                      "timeupdate",
+                      "pause",
+                      "unpause"
+                    ],
+                    "type": "string"
+                  },
+                  "paused": {
+                    "type": "boolean"
+                  },
+                  "position_ticks": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Passed on."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No position_ticks."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such play, or not this person's."
+          }
+        },
+        "summary": "Where the play is",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/player/plays/{play}/stop": {
       "post": {
-        "description": "HolyArrsDev fork. Ends the signed-in person's play and tells Jellyfin, so its transcode stops and its files in the transcode folder go. Ending a play that is gone, or someone else's, does nothing and still answers 204.",
+        "description": "HolyArrsDev fork. Ends the signed-in person's play: HolyArrs reports it stopped to Jellyfin at the position sent (optional body {\"position_ticks\": n}; else the last one reported), so Jellyfin keeps the resume point or marks the movie watched near its end, then stops the transcode. Ending a play that is gone, or someone else's, does nothing and still answers 204.",
         "operationId": "stopPlayer",
         "parameters": [
           {
@@ -25701,6 +25775,21 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "position_ticks": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "204": {
             "description": "Ended (or already gone)."
@@ -25717,7 +25806,7 @@
     },
     "/api/v1/player/titles/{id}": {
       "get": {
-        "description": "HolyArrsDev fork. Whether the signed-in person can play a Library title in HolyArrs's built-in player: they need a Jellyfin sign-in kept for playing (My account), the title must be a movie, and a switched-on Jellyfin server must have it (matched by its TMDB, TVDB or IMDb id, from the same cached list the open links use). reason says why not: sign_in, kind, no_server, not_found or server (the server did not answer).",
+        "description": "HolyArrsDev fork. Whether the signed-in person can play a Library title in HolyArrs's built-in player: they need a Jellyfin sign-in kept for playing (My account), the title must be a movie, and a switched-on Jellyfin server must have it (matched by its TMDB, TVDB or IMDb id, from the same cached list the open links use). reason says why not: sign_in, kind, no_server, not_found or server (the server did not answer). When playable, resume_ticks is the person's own resume point on Jellyfin (0 for none, or when it cannot be read) and runtime_ticks the movie's length (10,000,000 ticks a second).",
         "operationId": "getPlayerTitle",
         "parameters": [
           {
@@ -25740,13 +25829,19 @@
                     },
                     "reason": {
                       "type": "string"
+                    },
+                    "resume_ticks": {
+                      "type": "integer"
+                    },
+                    "runtime_ticks": {
+                      "type": "integer"
                     }
                   },
                   "type": "object"
                 }
               }
             },
-            "description": "playable, or playable false and the reason."
+            "description": "playable, or playable false and the reason; with the resume point and length when playable."
           },
           "404": {
             "content": {
@@ -25770,7 +25865,7 @@
     },
     "/api/v1/player/titles/{id}/start": {
       "post": {
-        "description": "HolyArrsDev fork. Starts a movie for the signed-in person: their own kept Jellyfin sign-in asks the server for a transcoded HLS stream (H.264 and AAC; direct play is off for now), so their Jellyfin library limits apply. Answers the play id and the address of its relayed master playlist. A person has at most two plays going (a new one ends their oldest); one nobody asks anything of for two minutes ends. Errors carry a reason as GET /api/v1/player/titles/{id} does, plus busy.",
+        "description": "HolyArrsDev fork. Starts a movie for the signed-in person: their own kept Jellyfin sign-in asks the server for a transcoded HLS stream (H.264 and AAC; direct play is off for now), so their Jellyfin library limits apply. Answers the play id and the address of its relayed master playlist. A person has at most two plays going (a new one ends their oldest); one nobody asks anything of for two minutes ends. Errors carry a reason as GET /api/v1/player/titles/{id} does, plus busy. An optional body {\"start_ticks\": n} starts from a resume point (a point past the end starts from the beginning); HolyArrs then reports the play to Jellyfin as started.",
         "operationId": "startPlayer",
         "parameters": [
           {
@@ -25782,6 +25877,21 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "start_ticks": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {
@@ -25792,6 +25902,9 @@
                       "type": "string"
                     },
                     "runtime_ticks": {
+                      "type": "integer"
+                    },
+                    "start_ticks": {
                       "type": "integer"
                     },
                     "title": {
@@ -25805,7 +25918,7 @@
                 }
               }
             },
-            "description": "The play: its id, its master playlist address, the title and its length in ticks (10,000,000 a second)."
+            "description": "The play: its id, its master playlist address, the title, its length and where it starts, in ticks (10,000,000 a second)."
           },
           "404": {
             "content": {
