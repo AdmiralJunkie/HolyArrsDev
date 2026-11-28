@@ -49,6 +49,8 @@
 	import { trackInputModality } from './(frame)/focus.ts';
 	import { focusField, pluginScope, rememberReturn, searchField } from '#lib/core/search-field.svelte.ts';
 	import AskHost from './(frame)/AskHost.svelte';
+	import { Player } from '#lib/player/index.ts';
+	import { player, closePlayer } from '#lib/core/player.svelte.ts';
 	import {
 		buildNav,
 		currentHref,
@@ -339,6 +341,8 @@
 		return () => {
 			clearInterval(timer);
 			playerStatus.lost = false;
+			player.ready = false;
+			closePlayer();
 		};
 	});
 	const unseenAlerts = $derived(toasts.unseen() + openFixes);
@@ -613,6 +617,7 @@
 <ToastList />
 {#if session.s.state === 'signed_in'}<LanguagePackNotice />{/if}
 <AskHost />
+<Player />
 <Theater />
 
 <style>

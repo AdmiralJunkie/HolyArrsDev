@@ -2470,5 +2470,11 @@
 	"server.migrate.already-in-the-library-the-quality": "jau yra Bibliotekoje; atnaujinta {n} failų kokybė arba leidimas",
 	"server.migrate.imported-before-2": "importuota anksčiau{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "jo aplankas {dir} priklauso kitam Bibliotekos filmui",
-	"server.library.emptied-from-in-the-holding-folder": "Ištuštinta {removed} iš {name} {label} laikymo aplanke"
+	"server.library.emptied-from-in-the-holding-folder": "Ištuštinta {removed} iš {name} {label} laikymo aplanke",
+	"server.mediaservers.no-such-part": "no such part",
+	"server.mediaservers.no-such-play": "no such play",
+	"server.mediaservers.segment-too-large": "segment too large",
+	"server.mediaservers.the-jellyfin-server-answered": "the Jellyfin server answered {statuscode}",
+	"server.mediaservers.the-jellyfin-server-did-not-answer": "the Jellyfin server did not answer",
+	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read"
 }

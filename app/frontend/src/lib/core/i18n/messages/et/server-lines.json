@@ -2470,5 +2470,11 @@
 	"server.migrate.already-in-the-library-the-quality": "juba Kogus; {n} faili kvaliteet või väljalase uuendati",
 	"server.migrate.imported-before-2": "varem imporditud{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "selle kaust {dir} kuulub Kogus teisele filmile",
-	"server.library.emptied-from-in-the-holding-folder": "{removed} tühjendati kaustast {name} kausta {label} ooteruumis"
+	"server.library.emptied-from-in-the-holding-folder": "{removed} tühjendati kaustast {name} kausta {label} ooteruumis",
+	"server.mediaservers.no-such-part": "no such part",
+	"server.mediaservers.no-such-play": "no such play",
+	"server.mediaservers.segment-too-large": "segment too large",
+	"server.mediaservers.the-jellyfin-server-answered": "the Jellyfin server answered {statuscode}",
+	"server.mediaservers.the-jellyfin-server-did-not-answer": "the Jellyfin server did not answer",
+	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read"
 }

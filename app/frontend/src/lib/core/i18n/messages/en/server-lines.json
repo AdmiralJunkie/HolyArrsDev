@@ -2470,5 +2470,11 @@
 	"server.importer.it-plays-min-but-the-title": "it plays {n} min but the title runs {m} min; check it is the right one",
 	"server.importer.the-file-holds-no-video-track": "the file holds no video track",
 	"server.importer.the-first-audio-track-is-not": "the first audio track is {a}, not the title's {b}",
-	"server.library.emptied-from-in-the-holding-folder": "Emptied {removed} from {name} in the holding folder of {label}"
+	"server.library.emptied-from-in-the-holding-folder": "Emptied {removed} from {name} in the holding folder of {label}",
+	"server.mediaservers.no-such-part": "no such part",
+	"server.mediaservers.no-such-play": "no such play",
+	"server.mediaservers.segment-too-large": "segment too large",
+	"server.mediaservers.the-jellyfin-server-answered": "the Jellyfin server answered {statuscode}",
+	"server.mediaservers.the-jellyfin-server-did-not-answer": "the Jellyfin server did not answer",
+	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read"
 }

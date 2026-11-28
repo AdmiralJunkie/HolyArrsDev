@@ -2,6 +2,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	// Hover card that grows out of a poster or tile and plays a trailer after a pause.
 	import IconButton from './IconButton.svelte';
+	import { player, openPlayer } from '../core/player.svelte.ts';
 	import Icon, { type IconName } from './Icon.svelte';
 	import TrailerPlayer from './TrailerPlayer.svelte';
 	import { richMetadata, type RichMeta } from './TitleHero.svelte';
@@ -91,6 +92,7 @@
 	let anim: Animation | null = null;
 	const ctl = new AbortController();
 
+	const playable = $derived(player.ready && kind === 'movie' && owned?.state === 'available' && !!followId);
 	const followTarget = $derived<FollowTarget | null>(followId && kind === 'show' ? { titleId: followId } : followTmdb ? { tmdb, kind } : null);
 	const showing = $derived(playing && !held);
 	const pic = $derived(image ?? (meta?.backdrop ? sized(meta.backdrop, 'backdrop') || null : null));
@@ -293,6 +295,8 @@
 	</a>
 	<div class="panel">
 		<div class="buttons">
+			<!-- HolyArrsDev: Play in the built-in player for a movie in the Library; it takes the state button's place. -->
+			{#if playable}<IconButton class="play" icon="play" label={t('ui.growCard.play', { title })} variant="glass" size="lg" onclick={() => { openPlayer(followId!, title); onclose(); }} data-testid="grow-play" />{/if}
 			{#if action}{@render action()}{/if}
 			{#if href && stateIcon && owned}<IconButton class="state" icon={stateIcon} label={owned.label} variant="glass" size="lg" {href} />
 			{:else if href && !followTarget}<IconButton class="state" icon="arrow" label={t('ui.growCard.goTo', { title })} variant="glass" size="lg" {href} />{/if}

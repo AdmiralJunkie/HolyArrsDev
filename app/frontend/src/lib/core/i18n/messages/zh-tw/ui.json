@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "前往 {title}",
 	"ui.growCard.moreInfoAbout": "{title} 的更多資訊",
 	"ui.growCard.moreInfo": "更多資訊",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "關於 {title} 的更多內容",
 	"ui.growCard.on": "在 {name}",
 	"ui.hoverPreview.preview": "{title} 預覽",

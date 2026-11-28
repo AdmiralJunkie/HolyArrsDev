@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "Μετάβαση: {title}",
 	"ui.growCard.moreInfoAbout": "Περισσότερες πληροφορίες: {title}",
 	"ui.growCard.moreInfo": "Περισσότερες πληροφορίες",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "Περισσότερα: {title}",
 	"ui.growCard.on": "Στο {name}",
 	"ui.hoverPreview.preview": "Προεπισκόπηση: {title}",

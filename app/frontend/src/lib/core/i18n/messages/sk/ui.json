@@ -13,6 +13,7 @@
 "ui.growCard.goTo": "Prejsť na {title}",
 "ui.growCard.moreInfoAbout": "Viac informácií o {title}",
 "ui.growCard.moreInfo": "Viac informácií",
+"ui.growCard.play": "Play {title}",
 "ui.growCard.moreAbout": "Viac o {title}",
 "ui.growCard.on": "Na {name}",
 "ui.hoverPreview.preview": "Náhľad: {title}",

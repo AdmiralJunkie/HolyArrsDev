@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "Siirry: {title}",
 	"ui.growCard.moreInfoAbout": "Lisätietoja: {title}",
 	"ui.growCard.moreInfo": "Lisätietoja",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "Lisää: {title}",
 	"ui.growCard.on": "Palvelussa {name}",
 	"ui.hoverPreview.preview": "{title}: esikatselu",

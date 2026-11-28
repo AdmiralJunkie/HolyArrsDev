@@ -40,3 +40,8 @@ export function accountIssues(links: MediaLink[], servers: MediaServer[], player
 
 /** Kinds that LinkLogo draws a brand mark for (others keep their words, as a chip). */
 export const hasLinkLogo = (kind: string) => kind === 'plex' || kind === 'jellyfin' || kind === 'emby' || kind === 'kodi';
+
+/** I can use the built-in player (HolyArrsDev): a Jellyfin sign-in is kept for playing and a Jellyfin server is connected. */
+export function playerReady(links: MediaLink[], servers: MediaServer[]): boolean {
+	return links.some((l) => l.provider === 'jellyfin' && l.kept) && servers.some((s) => s.kind === 'jellyfin');
+}

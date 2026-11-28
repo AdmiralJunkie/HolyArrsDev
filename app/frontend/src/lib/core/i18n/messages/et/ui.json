@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "Mine: {title}",
 	"ui.growCard.moreInfoAbout": "Rohkem teavet: {title}",
 	"ui.growCard.moreInfo": "Rohkem teavet",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "Rohkem: {title}",
 	"ui.growCard.on": "Kus: {name}",
 	"ui.hoverPreview.preview": "{title} eelvaade",

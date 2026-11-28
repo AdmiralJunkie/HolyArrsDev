@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "{title} க்குச் செல்",
 	"ui.growCard.moreInfoAbout": "{title} பற்றிய கூடுதல் தகவல்",
 	"ui.growCard.moreInfo": "கூடுதல் தகவல்",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "{title} பற்றி மேலும்",
 	"ui.growCard.on": "{name} இல்",
 	"ui.hoverPreview.preview": "{title} முன்னோட்டம்",

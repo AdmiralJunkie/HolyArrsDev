@@ -51,6 +51,7 @@
 	import type { EventPage, EventRecord, ReleasePage, ReleaseView, TitleView, VersionView } from '#lib/core/types.ts';
 	import { t as tr } from '#lib/core/i18n/i18n.svelte.ts';
 	import { WatchLinks } from '#lib/mediaservers/index.ts';
+	import { PlayButton } from '#lib/player/index.ts';
 
 	const id = $derived(Number(page.params.id));
 	const libraryBack = $derived.by(() => {
@@ -319,6 +320,8 @@
 		>
 			{#snippet byline()}<AskedByLine {askers} />{/snippet}
 			{#snippet actions()}
+				<!-- HolyArrsDev: Play in the built-in player when I can play it here (the button checks). -->
+				<PlayButton titleId={title!.id} title={title!.name} />
 				{#if manage}
 					<ActionButton icon="library" label={tr('shows.page.goLibrary')} caption={tr('shows.page.inLibraryCaption')} primary onclick={toLibrary} data-testid="hero-library" />
 					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />

@@ -111,7 +111,7 @@ func playerWorld(t *testing.T, kept *bool) (*world, *fakeJellyfinPlayer, *Handle
 }
 
 // as serves h's routes to a signed-in person.
-func as(h *Handlers, userID int64) http.Handler {
+func playerAs(h *Handlers, userID int64) http.Handler {
 	mux := http.NewServeMux()
 	h.Routes(mux)
 	c := webserver.Caller{UserID: userID, Via: "session", Role: webserver.RoleMember}
@@ -120,7 +120,7 @@ func as(h *Handlers, userID int64) http.Handler {
 	})
 }
 
-func call(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
+func playerCall(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
@@ -135,13 +135,13 @@ func call(t *testing.T, h http.Handler, method, path string) *httptest.ResponseR
 func TestPlayerPlaysAMovie(t *testing.T) {
 	kept := true
 	w, f, h := playerWorld(t, &kept)
-	me := as(h, 1)
+	me := playerAs(h, 1)
 	id := strconv.FormatInt(w.title, 10)
 
-	if rec := call(t, me, "GET", "/api/v1/player/titles/"+id); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"playable":true`) {
+	if rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+id); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"playable":true`) {
 		t.Fatalf("playable: %d %s", rec.Code, rec.Body)
 	}
-	rec := call(t, me, "POST", "/api/v1/player/titles/"+id+"/start")
+	rec := playerCall(t, me, "POST", "/api/v1/player/titles/"+id+"/start")
 	if rec.Code != 200 {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body)
 	}
@@ -159,15 +159,15 @@ func TestPlayerPlaysAMovie(t *testing.T) {
 		t.Fatalf("asked for a transcode only, as the person: %v", info)
 	}
 
-	master := call(t, me, "GET", started.URL)
+	master := playerCall(t, me, "GET", started.URL)
 	if master.Code != 200 || master.Body.String() != "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\npart/0\n" {
 		t.Fatalf("master: %d %q", master.Code, master.Body)
 	}
-	main := call(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/part/0")
+	main := playerCall(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/part/0")
 	if main.Code != 200 || !strings.Contains(main.Body.String(), "\n1\n") || strings.Contains(main.Body.String(), "ApiKey") {
 		t.Fatalf("variant: %d %q", main.Code, main.Body)
 	}
-	seg := call(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/part/1")
+	seg := playerCall(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/part/1")
 	if seg.Code != 200 || seg.Body.String() != "SEGMENT-0" || seg.Header().Get("Content-Type") != "video/mp2t" || seg.Header().Get("Cache-Control") != "private, no-store" {
 		t.Fatalf("segment: %d %q %v", seg.Code, seg.Body, seg.Header())
 	}
@@ -180,20 +180,20 @@ func TestPlayerPlaysAMovie(t *testing.T) {
 	f.mu.Unlock()
 
 	// Someone else, an unknown play or part: nothing.
-	other := as(h, 2)
-	if rec := call(t, other, "GET", started.URL); rec.Code != 404 {
+	other := playerAs(h, 2)
+	if rec := playerCall(t, other, "GET", started.URL); rec.Code != 404 {
 		t.Fatalf("someone else's play: %d", rec.Code)
 	}
 	for _, p := range []string{"/part/9", "/part/-1", "/part/x"} {
-		if rec := call(t, me, "GET", "/api/v1/player/plays/"+started.Play+p); rec.Code != 404 {
+		if rec := playerCall(t, me, "GET", "/api/v1/player/plays/"+started.Play+p); rec.Code != 404 {
 			t.Fatalf("%s: %d", p, rec.Code)
 		}
 	}
-	if rec := call(t, other, "POST", "/api/v1/player/plays/"+started.Play+"/stop"); rec.Code != 204 || len(f.stops()) != 0 {
+	if rec := playerCall(t, other, "POST", "/api/v1/player/plays/"+started.Play+"/stop"); rec.Code != 204 || len(f.stops()) != 0 {
 		t.Fatalf("someone else stopped it: %d %v", rec.Code, f.stops())
 	}
 
-	if rec := call(t, me, "POST", "/api/v1/player/plays/"+started.Play+"/stop"); rec.Code != 204 {
+	if rec := playerCall(t, me, "POST", "/api/v1/player/plays/"+started.Play+"/stop"); rec.Code != 204 {
 		t.Fatalf("stop: %d", rec.Code)
 	}
 	deadline := time.Now().Add(5 * time.Second)
@@ -203,7 +203,7 @@ func TestPlayerPlaysAMovie(t *testing.T) {
 	if s := f.stops(); len(s) != 1 || !strings.Contains(s[0], "DeviceId=dev-player-1") || !strings.Contains(s[0], "PlaySessionId=ps-1") {
 		t.Fatalf("transcode not stopped: %v", s)
 	}
-	if rec := call(t, me, "GET", started.URL); rec.Code != 404 {
+	if rec := playerCall(t, me, "GET", started.URL); rec.Code != 404 {
 		t.Fatalf("a stopped play still relays: %d", rec.Code)
 	}
 }
@@ -213,24 +213,24 @@ func TestPlayerPlaysAMovie(t *testing.T) {
 func TestPlayerWhyNot(t *testing.T) {
 	kept := false
 	w, _, h := playerWorld(t, &kept)
-	me := as(h, 1)
+	me := playerAs(h, 1)
 	id := strconv.FormatInt(w.title, 10)
-	if rec := call(t, me, "GET", "/api/v1/player/titles/"+id); !strings.Contains(rec.Body.String(), `"reason":"sign_in"`) {
+	if rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+id); !strings.Contains(rec.Body.String(), `"reason":"sign_in"`) {
 		t.Fatalf("no sign-in: %s", rec.Body)
 	}
-	if rec := call(t, me, "POST", "/api/v1/player/titles/"+id+"/start"); rec.Code != 409 || !strings.Contains(rec.Body.String(), `"reason":"sign_in"`) {
+	if rec := playerCall(t, me, "POST", "/api/v1/player/titles/"+id+"/start"); rec.Code != 409 || !strings.Contains(rec.Body.String(), `"reason":"sign_in"`) {
 		t.Fatalf("start without a sign-in: %d %s", rec.Code, rec.Body)
 	}
 	kept = true
 	setTitleIDs(t, w, w.title, map[string]string{"tmdb": "1"})
-	if rec := call(t, me, "GET", "/api/v1/player/titles/"+id); !strings.Contains(rec.Body.String(), `"reason":"not_found"`) {
+	if rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+id); !strings.Contains(rec.Body.String(), `"reason":"not_found"`) {
 		t.Fatalf("not on the server: %s", rec.Body)
 	}
-	if rec := call(t, me, "POST", "/api/v1/player/titles/"+id+"/start"); rec.Code != 404 || !strings.Contains(rec.Body.String(), `"reason":"not_found"`) {
+	if rec := playerCall(t, me, "POST", "/api/v1/player/titles/"+id+"/start"); rec.Code != 404 || !strings.Contains(rec.Body.String(), `"reason":"not_found"`) {
 		t.Fatalf("start, not on the server: %d %s", rec.Code, rec.Body)
 	}
 	show, _ := packShow(t, w)
-	if rec := call(t, me, "GET", "/api/v1/player/titles/"+strconv.FormatInt(show, 10)); !strings.Contains(rec.Body.String(), `"reason":"kind"`) {
+	if rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+strconv.FormatInt(show, 10)); !strings.Contains(rec.Body.String(), `"reason":"kind"`) {
 		t.Fatalf("a show: %s", rec.Body)
 	}
 }
@@ -240,14 +240,14 @@ func TestPlayerRefusesForeignAddresses(t *testing.T) {
 	kept := true
 	w, f, h := playerWorld(t, &kept)
 	f.evilList = true
-	me := as(h, 1)
-	rec := call(t, me, "POST", "/api/v1/player/titles/"+strconv.FormatInt(w.title, 10)+"/start")
+	me := playerAs(h, 1)
+	rec := playerCall(t, me, "POST", "/api/v1/player/titles/"+strconv.FormatInt(w.title, 10)+"/start")
 	var started struct{ Play, URL string }
 	_ = json.Unmarshal(rec.Body.Bytes(), &started)
-	if rec := call(t, me, "GET", started.URL); rec.Code != 200 {
+	if rec := playerCall(t, me, "GET", started.URL); rec.Code != 200 {
 		t.Fatalf("master: %d", rec.Code)
 	}
-	if rec := call(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/part/0"); rec.Code != 502 || strings.Contains(rec.Body.String(), "evil") {
+	if rec := playerCall(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/part/0"); rec.Code != 502 || strings.Contains(rec.Body.String(), "evil") {
 		t.Fatalf("foreign address: %d %s", rec.Code, rec.Body)
 	}
 }
@@ -315,13 +315,13 @@ func TestPlayerKidLimit(t *testing.T) {
 		mux.ServeHTTP(rw, r.WithContext(webserver.ContextWith(r.Context(), c)))
 	})
 	id := strconv.FormatInt(w.title, 10)
-	if rec := call(t, kid, "GET", "/api/v1/player/titles/"+id); rec.Code != 404 {
+	if rec := playerCall(t, kid, "GET", "/api/v1/player/titles/"+id); rec.Code != 404 {
 		t.Fatalf("kid, title: %d %s", rec.Code, rec.Body)
 	}
-	if rec := call(t, kid, "POST", "/api/v1/player/titles/"+id+"/start"); rec.Code != 404 {
+	if rec := playerCall(t, kid, "POST", "/api/v1/player/titles/"+id+"/start"); rec.Code != 404 {
 		t.Fatalf("kid, start: %d %s", rec.Code, rec.Body)
 	}
-	if rec := call(t, as(h, 1), "GET", "/api/v1/player/titles/"+id); !strings.Contains(rec.Body.String(), `"playable":true`) {
+	if rec := playerCall(t, playerAs(h, 1), "GET", "/api/v1/player/titles/"+id); !strings.Contains(rec.Body.String(), `"playable":true`) {
 		t.Fatalf("grown-up: %s", rec.Body)
 	}
 }

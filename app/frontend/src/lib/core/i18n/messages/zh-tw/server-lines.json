@@ -2470,5 +2470,11 @@
 	"server.migrate.already-in-the-library-the-quality": "已在媒體庫中；已更新 {n} 個檔案的品質或版本",
 	"server.migrate.imported-before-2": "之前已匯入{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "它的資料夾 {dir} 屬於媒體庫中的另一部電影",
-	"server.library.emptied-from-in-the-holding-folder": "已從 {label} 的暫存資料夾中的 {name} 清空 {removed}"
+	"server.library.emptied-from-in-the-holding-folder": "已從 {label} 的暫存資料夾中的 {name} 清空 {removed}",
+	"server.mediaservers.no-such-part": "no such part",
+	"server.mediaservers.no-such-play": "no such play",
+	"server.mediaservers.segment-too-large": "segment too large",
+	"server.mediaservers.the-jellyfin-server-answered": "the Jellyfin server answered {statuscode}",
+	"server.mediaservers.the-jellyfin-server-did-not-answer": "the Jellyfin server did not answer",
+	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read"
 }

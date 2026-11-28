@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "Atvērt: {title}",
 	"ui.growCard.moreInfoAbout": "Vairāk par: {title}",
 	"ui.growCard.moreInfo": "Vairāk informācijas",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "Vairāk par: {title}",
 	"ui.growCard.on": "Kur: {name}",
 	"ui.hoverPreview.preview": "{title} priekšskatījums",

@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "ไปที่ {title}",
 	"ui.growCard.moreInfoAbout": "ข้อมูลเพิ่มเติมเกี่ยวกับ {title}",
 	"ui.growCard.moreInfo": "ข้อมูลเพิ่มเติม",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "เพิ่มเติมเกี่ยวกับ {title}",
 	"ui.growCard.on": "ใน {name}",
 	"ui.hoverPreview.preview": "ตัวอย่าง {title}",

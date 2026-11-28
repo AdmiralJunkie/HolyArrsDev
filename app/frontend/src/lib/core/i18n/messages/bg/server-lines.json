@@ -2470,5 +2470,11 @@
 	"server.migrate.already-in-the-library-the-quality": "вече е в Библиотеката; качеството или изданието на {n} файла е обновено",
 	"server.migrate.imported-before-2": "внесено преди{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "папката му {dir} принадлежи на друг филм в Библиотеката",
-	"server.library.emptied-from-in-the-holding-folder": "Изпразнени {removed} от {name} в папката за задържане на {label}"
+	"server.library.emptied-from-in-the-holding-folder": "Изпразнени {removed} от {name} в папката за задържане на {label}",
+	"server.mediaservers.no-such-part": "no such part",
+	"server.mediaservers.no-such-play": "no such play",
+	"server.mediaservers.segment-too-large": "segment too large",
+	"server.mediaservers.the-jellyfin-server-answered": "the Jellyfin server answered {statuscode}",
+	"server.mediaservers.the-jellyfin-server-did-not-answer": "the Jellyfin server did not answer",
+	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read"
 }

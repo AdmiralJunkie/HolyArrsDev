@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "מעבר אל {title}",
 	"ui.growCard.moreInfoAbout": "מידע נוסף על {title}",
 	"ui.growCard.moreInfo": "מידע נוסף",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "עוד על {title}",
 	"ui.growCard.on": "ב־{name}",
 	"ui.hoverPreview.preview": "תצוגה מקדימה של {title}",

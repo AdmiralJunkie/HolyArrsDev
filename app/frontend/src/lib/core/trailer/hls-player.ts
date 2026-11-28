@@ -172,7 +172,7 @@ export function originalAudio(tracks: { name: string; isDefault: boolean }[]): n
 
 // Loaded once, on first use; a failed load is retried next time.
 let loading: Promise<typeof HlsType> | null = null;
-function loadHls(): Promise<typeof HlsType> {
+export function loadHls(): Promise<typeof HlsType> {
 	loading ??= (import(/* @vite-ignore */ to(hlsScript)) as Promise<{ default: typeof HlsType }>).then((m) => m.default);
 	loading.catch(() => (loading = null));
 	return loading;

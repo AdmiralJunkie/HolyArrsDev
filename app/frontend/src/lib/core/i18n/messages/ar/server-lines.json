@@ -2470,5 +2470,11 @@
 	"server.migrate.already-in-the-library-the-quality": "موجود بالفعل في المكتبة؛ تم تحديث الجودة أو الإصدار لـ {n} من الملفات",
 	"server.migrate.imported-before-2": "تم استيراده من قبل{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "مجلده {dir} يخص فيلمًا آخر في المكتبة",
-	"server.library.emptied-from-in-the-holding-folder": "أُفرغ {removed} من {name} في مجلد الاحتفاظ لـ {label}"
+	"server.library.emptied-from-in-the-holding-folder": "أُفرغ {removed} من {name} في مجلد الاحتفاظ لـ {label}",
+	"server.mediaservers.no-such-part": "no such part",
+	"server.mediaservers.no-such-play": "no such play",
+	"server.mediaservers.segment-too-large": "segment too large",
+	"server.mediaservers.the-jellyfin-server-answered": "the Jellyfin server answered {statuscode}",
+	"server.mediaservers.the-jellyfin-server-did-not-answer": "the Jellyfin server did not answer",
+	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read"
 }

@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "Ugrás ide: {title}",
 	"ui.growCard.moreInfoAbout": "További információ: {title}",
 	"ui.growCard.moreInfo": "További információ",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "Továbbiak: {title}",
 	"ui.growCard.on": "Itt: {name}",
 	"ui.hoverPreview.preview": "{title} előnézete",

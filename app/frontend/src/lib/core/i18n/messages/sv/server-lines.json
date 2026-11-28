@@ -2470,5 +2470,11 @@
 	"server.migrate.already-in-the-library-the-quality": "finns redan i Biblioteket; kvaliteten eller utgåvan för {n} filer uppdaterades",
 	"server.migrate.imported-before-2": "importerad tidigare{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "dess mapp {dir} tillhör en annan film i Biblioteket",
-	"server.library.emptied-from-in-the-holding-folder": "Tömde {removed} från {name} i väntemappen för {label}"
+	"server.library.emptied-from-in-the-holding-folder": "Tömde {removed} från {name} i väntemappen för {label}",
+	"server.mediaservers.no-such-part": "no such part",
+	"server.mediaservers.no-such-play": "no such play",
+	"server.mediaservers.segment-too-large": "segment too large",
+	"server.mediaservers.the-jellyfin-server-answered": "the Jellyfin server answered {statuscode}",
+	"server.mediaservers.the-jellyfin-server-did-not-answer": "the Jellyfin server did not answer",
+	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read"
 }

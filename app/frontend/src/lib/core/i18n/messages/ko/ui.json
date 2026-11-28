@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "{title}(으)로 이동",
 	"ui.growCard.moreInfoAbout": "{title} 자세히 보기",
 	"ui.growCard.moreInfo": "자세히 보기",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "{title} 더 보기",
 	"ui.growCard.on": "{name}에서",
 	"ui.hoverPreview.preview": "{title} 미리보기",

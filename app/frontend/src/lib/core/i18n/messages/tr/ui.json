@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "{title} sayfasına git",
 	"ui.growCard.moreInfoAbout": "{title} hakkında daha fazla bilgi",
 	"ui.growCard.moreInfo": "Daha fazla bilgi",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "{title} hakkında daha fazlası",
 	"ui.growCard.on": "{name} üzerinde",
 	"ui.hoverPreview.preview": "{title} önizleme",

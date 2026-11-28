@@ -11,7 +11,8 @@
 	import MediaServerLink from './MediaServerLink.svelte';
 	import LinkLogo from './LinkLogo.svelte';
 	import { playerStatus } from './player-status.svelte.ts';
-	import { accountIssues, mediaServerLabel, type MediaLink, type MediaServer } from './media-link.ts';
+	import { accountIssues, mediaServerLabel, playerReady, type MediaLink, type MediaServer } from './media-link.ts';
+	import { player } from '#lib/core/player.svelte.ts';
 	import { strong } from './strong-error.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -48,6 +49,8 @@
 	// The pill at the top of My account: how many of my media links need attention.
 	$effect(() => {
 		playerStatus.issues = accountIssues(mediaLinks, mediaServers, playerStatus.lost);
+		// Play buttons follow my links as I change them here.
+		player.ready = playerReady(mediaLinks, mediaServers);
 	});
 
 	onMount(() => {

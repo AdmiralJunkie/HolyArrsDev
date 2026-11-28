@@ -1,3 +1,15 @@
 {
-	"mediaservers.openIn": "Åbn i {name}"
+	"mediaservers.openIn": "Åbn i {name}",
+	"mediaservers.player.play": "Play",
+	"mediaservers.player.playTitle": "Play {title}",
+	"mediaservers.player.close": "Close the player",
+	"mediaservers.player.starting": "Starting…",
+	"mediaservers.player.whySignIn": "Link Jellyfin in My account and tick Keep me signed in to play here.",
+	"mediaservers.player.whyNotFound": "Jellyfin does not have this movie yet, or it is not in your Jellyfin libraries.",
+	"mediaservers.player.whyNoServer": "No Jellyfin server is connected.",
+	"mediaservers.player.whyKind": "Only movies play here for now.",
+	"mediaservers.player.whyBusy": "Too many movies are playing on this server. Try again soon.",
+	"mediaservers.player.whyServer": "The Jellyfin server did not answer. Try again soon.",
+	"mediaservers.player.whyStream": "The stream stopped. Close the player and play it again.",
+	"mediaservers.player.whyBrowser": "This browser cannot play the stream."
 }

@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "Pumunta sa {title}",
 	"ui.growCard.moreInfoAbout": "Higit pang info tungkol sa {title}",
 	"ui.growCard.moreInfo": "Higit pang info",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "Higit pa tungkol sa {title}",
 	"ui.growCard.on": "Sa {name}",
 	"ui.hoverPreview.preview": "Preview ng {title}",

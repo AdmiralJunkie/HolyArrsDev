@@ -13,6 +13,7 @@
 "ui.growCard.goTo": "{title} へ移動",
 "ui.growCard.moreInfoAbout": "{title} の詳細",
 "ui.growCard.moreInfo": "詳細",
+"ui.growCard.play": "Play {title}",
 "ui.growCard.moreAbout": "{title} の詳細",
 "ui.growCard.on": "{name} で配信中",
 "ui.hoverPreview.preview": "{title} のプレビュー",

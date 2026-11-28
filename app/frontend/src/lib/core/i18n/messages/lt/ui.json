@@ -13,6 +13,7 @@
 	"ui.growCard.goTo": "Eiti į: {title}",
 	"ui.growCard.moreInfoAbout": "Daugiau apie: {title}",
 	"ui.growCard.moreInfo": "Daugiau informacijos",
+	"ui.growCard.play": "Play {title}",
 	"ui.growCard.moreAbout": "Daugiau apie: {title}",
 	"ui.growCard.on": "Platformoje {name}",
 	"ui.hoverPreview.preview": "{title} peržiūra",
