@@ -713,6 +713,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/player/plays/{play}/part/{n}":    webserver.NeedSignedIn,
 	"POST /api/v1/player/plays/{play}/progress":   webserver.NeedSignedIn,
 	"POST /api/v1/player/plays/{play}/stop":       webserver.NeedSignedIn,
+	"GET /api/v1/player/plays/{play}/file":        webserver.NeedSignedIn,
 }
 
 // Scopes lists the scopes a key may be given.

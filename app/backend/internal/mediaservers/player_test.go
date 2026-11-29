@@ -1,9 +1,11 @@
 package mediaservers
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -28,7 +30,12 @@ type fakeJellyfinPlayer struct {
 	stopped  []string // the query of each ActiveEncodings DELETE
 	evilList bool     // the variant playlist names an address off the server
 	reports  []string // each playback report: its path, then its body
+	direct   bool     // the movie plays as it is when asked (step 4)
+	infos    []map[string]any
 }
+
+// movieFile is the fake movie's file, played as it is.
+var movieFile = []byte("0123456789abcdefghijklmnopqrstuvwxyz")
 
 const playerTok = "ptok-1"
 
@@ -64,9 +71,24 @@ func (f *fakeJellyfinPlayer) serve(t *testing.T) *httptest.Server {
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			f.mu.Lock()
+			f.infos = append(f.infos, body)
+			direct := f.direct
+			if body["EnableTranscoding"] == false {
+				f.mu.Unlock()
+				_, _ = fmt.Fprintf(w, `{"MediaSources":[{"Id":"mv-9","RunTimeTicks":72000000000,"SupportsDirectPlay":%t,"Container":"mp4","ETag":"et-1"}],"PlaySessionId":"ps-d"}`, direct)
+				return
+			}
 			f.info = body
 			f.mu.Unlock()
 			_, _ = w.Write([]byte(`{"MediaSources":[{"Id":"mv-9","RunTimeTicks":72000000000,"TranscodingUrl":"/videos/mv-9/master.m3u8?DeviceId=dev-player-1&MediaSourceId=mv-9&PlaySessionId=ps-1&ApiKey=secret-key"}],"PlaySessionId":"ps-1"}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/Videos/mv-9/stream":
+			q := r.URL.Query()
+			if q.Get("static") != "true" || q.Get("mediaSourceId") != "mv-9" || q.Get("deviceId") != "dev-player-1" || q.Get("playSessionId") != "ps-d" || q.Get("Tag") != "et-1" {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			w.Header().Set("Content-Type", "video/mp4")
+			http.ServeContent(w, r, "movie.mp4", time.Time{}, bytes.NewReader(movieFile))
 		case r.URL.Path == "/videos/mv-9/master.m3u8":
 			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 			_, _ = w.Write([]byte("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\nmain.m3u8?DeviceId=dev-player-1&ApiKey=secret-key\n"))
@@ -447,5 +469,108 @@ func TestPlayerWithoutStartTime(t *testing.T) {
 	got := withoutStartTime("http://jf:8096/videos/mv-9/master.m3u8?DeviceId=d&starttimeticks=5&PlaySessionId=ps-1")
 	if strings.Contains(strings.ToLower(got), "starttimeticks") || !strings.Contains(got, "PlaySessionId=ps-1") || !strings.Contains(got, "DeviceId=d") {
 		t.Fatalf("got %s", got)
+	}
+}
+
+// Step 4: a file the browser can play as it is plays directly: Jellyfin is
+// asked with transcoding off, the play's address is the file, ranges pass
+// through both ways, reports say DirectPlay, and stopping has no transcode
+// to stop.
+func TestPlayerDirectPlay(t *testing.T) {
+	kept := true
+	w, f, h := playerWorld(t, &kept)
+	f.direct = true
+	me := playerAs(h, 1)
+	id := strconv.FormatInt(w.title, 10)
+	can := `"can":{"video":["h264","hevc"],"audio":["aac","dts","AAC"]}`
+	rec := playerSend(t, me, "POST", "/api/v1/player/titles/"+id+"/start", `{"start_ticks":600000000,`+can+`}`)
+	var started struct {
+		Play, URL, Method string
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &started); rec.Code != 200 || err != nil || started.Method != "direct" || !strings.HasSuffix(started.URL, "/api/v1/player/plays/"+started.Play+"/file") {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body)
+	}
+	f.mu.Lock()
+	infos := f.infos
+	f.mu.Unlock()
+	if len(infos) != 1 {
+		t.Fatalf("PlaybackInfo asked %d times", len(infos))
+	}
+	prof, _ := json.Marshal(infos[0]["DeviceProfile"])
+	// Only known codecs pass, once each; transcoding is off.
+	if !strings.Contains(string(prof), `"AudioCodec":"aac"`) || !strings.Contains(string(prof), `"VideoCodec":"h264"`) || infos[0]["EnableDirectPlay"] != true {
+		t.Fatalf("direct profile: %v %s", infos[0], prof)
+	}
+	base := "/api/v1/player/plays/" + started.Play
+	req := httptest.NewRequest("GET", base+"/file", nil)
+	req.Header.Set("Range", "bytes=10-19")
+	got := httptest.NewRecorder()
+	me.ServeHTTP(got, req)
+	if got.Code != http.StatusPartialContent || got.Body.String() != "abcdefghij" || got.Header().Get("Content-Range") != "bytes 10-19/36" ||
+		got.Header().Get("Content-Type") != "video/mp4" || got.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatalf("range: %d %v %q", got.Code, got.Header(), got.Body)
+	}
+	if rec := playerCall(t, me, "GET", base+"/file"); rec.Code != 200 || rec.Body.String() != string(movieFile) {
+		t.Fatalf("whole file: %d", rec.Code)
+	}
+	req = httptest.NewRequest("GET", base+"/file", nil)
+	req.Header.Set("Range", "bytes=99-")
+	got = httptest.NewRecorder()
+	me.ServeHTTP(got, req)
+	if got.Code != http.StatusRequestedRangeNotSatisfiable {
+		t.Fatalf("past the end: %d", got.Code)
+	}
+	if rec := playerCall(t, playerAs(h, 2), "GET", base+"/file"); rec.Code != 404 {
+		t.Fatalf("someone else's file: %d", rec.Code)
+	}
+	if rec := playerCall(t, me, "GET", base+"/master.m3u8"); rec.Code == 200 {
+		t.Fatalf("a direct play has no playlist")
+	}
+	waitFor(t, func() bool { return len(f.reported()) >= 1 })
+	if r := f.reported(); !strings.Contains(r[0], `"PlayMethod":"DirectPlay"`) || !strings.Contains(r[0], `"PlaySessionId":"ps-d"`) {
+		t.Fatalf("started report: %v", r)
+	}
+	_ = playerSend(t, me, "POST", base+"/stop", `{"position_ticks":5}`)
+	waitFor(t, func() bool { return len(f.reported()) >= 2 })
+	time.Sleep(100 * time.Millisecond)
+	if len(f.stops()) != 0 {
+		t.Fatalf("stopped a transcode that never ran: %v", f.stops())
+	}
+}
+
+// A file that doesn't play as it is, or a browser that asks, is transcoded.
+func TestPlayerDirectFallsBack(t *testing.T) {
+	kept := true
+	w, f, h := playerWorld(t, &kept)
+	me := playerAs(h, 1)
+	path := "/api/v1/player/titles/" + strconv.FormatInt(w.title, 10) + "/start"
+	method := func(body string) string {
+		rec := playerSend(t, me, "POST", path, body)
+		var s struct{ Method, URL string }
+		_ = json.Unmarshal(rec.Body.Bytes(), &s)
+		if rec.Code != 200 {
+			t.Fatalf("start %s: %d %s", body, rec.Code, rec.Body)
+		}
+		return s.Method
+	}
+	if m := method(`{"can":{"video":["h264"],"audio":["aac"]}}`); m != "transcode" {
+		t.Fatalf("not playable as it is: %s", m)
+	}
+	f.direct = true
+	if m := method(`{"can":{"video":["h264"],"audio":["aac"]},"transcode":true}`); m != "transcode" {
+		t.Fatalf("asked to transcode: %s", m)
+	}
+	if m := method(`{"can":{"video":["hevc"],"audio":["aac"]}}`); m != "transcode" {
+		t.Fatalf("no known video codec: %s", m)
+	}
+	if m := method(`{}`); m != "transcode" {
+		t.Fatalf("no can: %s", m)
+	}
+	f.mu.Lock()
+	n := len(f.infos)
+	f.mu.Unlock()
+	// Asked as it is once (the first start); the others went straight to the transcode.
+	if n != 5 {
+		t.Fatalf("PlaybackInfo asked %d times", n)
 	}
 }

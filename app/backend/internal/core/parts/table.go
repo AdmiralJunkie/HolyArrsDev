@@ -782,4 +782,5 @@ var routeOwners = map[string]Owner{
 	"GET /api/v1/player/plays/{play}/part/{n}":    Media,
 	"POST /api/v1/player/plays/{play}/progress":   Media,
 	"POST /api/v1/player/plays/{play}/stop":       Media,
+	"GET /api/v1/player/plays/{play}/file":        Media,
 }

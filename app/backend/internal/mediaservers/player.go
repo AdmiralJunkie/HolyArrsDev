@@ -12,6 +12,7 @@ package mediaservers
 //	POST /api/v1/player/titles/{id}/start       start: a play id and its playlist address
 //	GET  /api/v1/player/plays/{play}/master.m3u8      the relayed master playlist
 //	GET  /api/v1/player/plays/{play}/part/{n}         one address from a relayed playlist
+//	GET  /api/v1/player/plays/{play}/file             the file as it is (direct play, step 4), by ranges
 //	POST /api/v1/player/plays/{play}/progress         where it is (every ~10 s, on pause and seek)
 //	POST /api/v1/player/plays/{play}/stop             end it: Jellyfin stops transcoding
 //
@@ -60,7 +61,9 @@ const (
 	playerMaxList   = 4 << 20          // one playlist
 	playerMaxPart   = 256 << 20        // one segment
 	playerMaxAddrs  = 20000            // addresses one play keeps
-	playerBitrate   = 20_000_000       // the most a stream may use, in bits a second
+	playerBitrate   = 20_000_000       // the most a transcoded stream may use, in bits a second
+	playerDirectMax = 200_000_000      // the most a file played as it is may use (any Blu-ray file)
+	playerFileIdle  = 2 * time.Minute  // a played-as-is file's answer with nothing sent this long is ended
 	playerStartWait = 30 * time.Second // finding the movie and asking for its stream
 )
 
@@ -80,6 +83,7 @@ type playSession struct {
 	position int64  // where it was last reported, in ticks
 	session  string // Jellyfin's PlaySessionId
 	master   string // the master playlist's full address, without the api key
+	file     string // when played as it is (direct play): the file's address; master is then ""
 	addrs    []string
 	index    map[string]int
 	started  time.Time
@@ -218,6 +222,7 @@ func (h *Handlers) playerRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/player/plays/{play}/master.m3u8", h.playerMaster)
 	m.HandleFunc("GET /api/v1/player/plays/{play}/part/{n}", h.playerPart)
 	m.HandleFunc("POST /api/v1/player/plays/{play}/progress", h.playerProgress)
+	m.HandleFunc("GET /api/v1/player/plays/{play}/file", h.playerFile)
 	m.HandleFunc("POST /api/v1/player/plays/{play}/stop", h.playerStop)
 }
 
@@ -345,9 +350,12 @@ func userPosition(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn
 // playbackInfo is the part of Jellyfin's PlaybackInfo answer the player reads.
 type playbackInfo struct {
 	MediaSources []struct {
-		ID             string `json:"Id"`
-		RunTimeTicks   int64  `json:"RunTimeTicks"`
-		TranscodingURL string `json:"TranscodingUrl"`
+		ID                 string `json:"Id"`
+		RunTimeTicks       int64  `json:"RunTimeTicks"`
+		TranscodingURL     string `json:"TranscodingUrl"`
+		SupportsDirectPlay bool   `json:"SupportsDirectPlay"`
+		Container          string `json:"Container"`
+		ETag               string `json:"ETag"`
 	} `json:"MediaSources"`
 	PlaySessionID string `json:"PlaySessionId"`
 	ErrorCode     string `json:"ErrorCode"`
@@ -387,6 +395,114 @@ func playbackRequest(userID string) []byte {
 	return b
 }
 
+// browserCan is what the browser says it plays as it is (step 4): only
+// codecs on these lists are passed on, in MP4 files (the one container every
+// browser plays with seeking). H.264 at 8 bits only: browsers don't play
+// 10-bit H.264.
+type browserCan struct {
+	Video []string `json:"video"`
+	Audio []string `json:"audio"`
+}
+
+var (
+	directVideo = map[string]bool{"h264": true}
+	directAudio = map[string]bool{"aac": true, "mp3": true, "opus": true, "flac": true, "ac3": true, "eac3": true}
+)
+
+// codecList keeps the known codecs of a browser's list, in order, once each.
+func codecList(in []string, known map[string]bool) string {
+	var out []string
+	seen := map[string]bool{}
+	for _, c := range in {
+		c = strings.ToLower(strings.TrimSpace(c))
+		if known[c] && !seen[c] {
+			seen[c] = true
+			out = append(out, c)
+		}
+	}
+	return strings.Join(out, ",")
+}
+
+// directRequest asks only whether the file plays as it is in this browser:
+// transcoding off, so Jellyfin answers SupportsDirectPlay and no stream. It
+// returns nil when the browser can play nothing as it is.
+func directRequest(userID string, can browserCan) []byte {
+	video, audio := codecList(can.Video, directVideo), codecList(can.Audio, directAudio)
+	if video == "" || audio == "" {
+		return nil
+	}
+	b, _ := json.Marshal(map[string]any{
+		"UserId":              userID,
+		"MaxStreamingBitrate": playerDirectMax,
+		"EnableDirectPlay":    true,
+		"EnableDirectStream":  false,
+		"EnableTranscoding":   false,
+		"AutoOpenLiveStream":  true,
+		"DeviceProfile": map[string]any{
+			"MaxStreamingBitrate": playerDirectMax,
+			"DirectPlayProfiles": []any{map[string]any{
+				"Container": "mp4,m4v", "Type": "Video", "VideoCodec": video, "AudioCodec": audio,
+			}},
+			"TranscodingProfiles": []any{},
+			"ContainerProfiles":   []any{},
+			"CodecProfiles": []any{map[string]any{
+				"Type": "Video", "Codec": "h264",
+				"Conditions": []any{
+					map[string]any{"Condition": "LessThanEqual", "Property": "VideoBitDepth", "Value": "8", "IsRequired": false},
+					map[string]any{"Condition": "EqualsAny", "Property": "VideoRangeType", "Value": "SDR", "IsRequired": false},
+				},
+			}},
+			"SubtitleProfiles": []any{map[string]any{"Format": "vtt", "Method": "External"}},
+		},
+	})
+	return b
+}
+
+// askPlayback sends one PlaybackInfo request; it fails the request itself
+// (and answers false) when the server refuses or can't be read.
+func askPlayback(ctx context.Context, w http.ResponseWriter, tg playerTarget, in accounts.PlayerSignIn, body []byte) (playbackInfo, bool) {
+	var pi playbackInfo
+	base := strings.TrimRight(tg.server.URL, "/")
+	q := url.Values{"userId": {in.AccountID}}
+	res, err := playerFetch(ctx, tg.server, in, http.MethodPost, base+"/Items/"+url.PathEscape(tg.item)+"/PlaybackInfo?"+q.Encode(), body)
+	if err != nil {
+		log.Printf("player: %s: asking for a stream: %v", tg.server.Name, err)
+		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server did not answer")
+		return pi, false
+	}
+	defer res.Body.Close()
+	switch {
+	case res.StatusCode == http.StatusUnauthorized:
+		failPlayer(w, http.StatusConflict, "sign_in", "Jellyfin refused your sign-in: reconnect Jellyfin in My account")
+		return pi, false
+	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusForbidden:
+		failPlayer(w, http.StatusNotFound, "not_found", "this movie is not in your Jellyfin libraries")
+		return pi, false
+	case res.StatusCode/100 != 2:
+		log.Printf("player: %s: asking for a stream: the server answered %d", tg.server.Name, res.StatusCode)
+		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server could not start this movie")
+		return pi, false
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(&pi); err != nil {
+		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server's answer could not be read")
+		return pi, false
+	}
+	return pi, true
+}
+
+// directFile is the address of a media source's file as it is, as
+// Jellyfin's web app asks for it.
+func directFile(base, item, source, session, device, tag string) string {
+	q := url.Values{"static": {"true"}, "mediaSourceId": {source}, "deviceId": {device}}
+	if session != "" {
+		q.Set("playSessionId", session)
+	}
+	if tag != "" {
+		q.Set("Tag", tag)
+	}
+	return base + "/Videos/" + url.PathEscape(item) + "/stream?" + q.Encode()
+}
+
 // playerStart starts a movie for the signed-in person: their kept Jellyfin
 // sign-in asks the server for a stream, and HolyArrs keeps a play that
 // relays it.
@@ -397,8 +513,12 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 	}
 	who, _ := webserver.From(r.Context())
 	// Where to start, in ticks (a resume point); none or a bad body starts at the beginning.
+	// can: what the browser plays as it is; without it (or with "transcode")
+	// the movie is transcoded, as in step 2.
 	var body struct {
-		StartTicks int64 `json:"start_ticks"`
+		StartTicks int64       `json:"start_ticks"`
+		Can        *browserCan `json:"can"`
+		Transcode  bool        `json:"transcode"`
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&body)
 	start := max(body.StartTicks, 0)
@@ -439,54 +559,47 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	base := strings.TrimRight(tg.server.URL, "/")
-	q := url.Values{"userId": {in.AccountID}}
-	res, err := playerFetch(ctx, tg.server, in, http.MethodPost, base+"/Items/"+url.PathEscape(tg.item)+"/PlaybackInfo?"+q.Encode(), playbackRequest(in.AccountID))
-	if err != nil {
-		log.Printf("player: %s: asking for a stream: %v", tg.server.Name, err)
-		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server did not answer")
-		return
+	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, in: in, item: tg.item}
+	// Played as it is when the browser can (step 4), else transcoded.
+	if req := directRequest(in.AccountID, deref(body.Can)); req != nil && !body.Transcode {
+		pi, ok := askPlayback(ctx, w, tg, in, req)
+		if !ok {
+			return
+		}
+		if len(pi.MediaSources) > 0 && pi.MediaSources[0].SupportsDirectPlay && pi.ErrorCode == "" {
+			src := pi.MediaSources[0]
+			ps.source, ps.runtime, ps.session = src.ID, src.RunTimeTicks, pi.PlaySessionID
+			ps.file = directFile(base, tg.item, src.ID, pi.PlaySessionID, in.DeviceID, src.ETag)
+		}
 	}
-	defer res.Body.Close()
-	switch {
-	case res.StatusCode == http.StatusUnauthorized:
-		failPlayer(w, http.StatusConflict, "sign_in", "Jellyfin refused your sign-in: reconnect Jellyfin in My account")
-		return
-	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusForbidden:
-		failPlayer(w, http.StatusNotFound, "not_found", "this movie is not in your Jellyfin libraries")
-		return
-	case res.StatusCode/100 != 2:
-		log.Printf("player: %s: asking for a stream: the server answered %d", tg.server.Name, res.StatusCode)
-		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server could not start this movie")
-		return
+	if ps.file == "" {
+		pi, ok := askPlayback(ctx, w, tg, in, playbackRequest(in.AccountID))
+		if !ok {
+			return
+		}
+		if pi.ErrorCode != "" || len(pi.MediaSources) == 0 || pi.MediaSources[0].TranscodingURL == "" {
+			log.Printf("player: %s: no stream offered (%s)", tg.server.Name, pi.ErrorCode)
+			failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered no stream for this movie")
+			return
+		}
+		src := pi.MediaSources[0]
+		// The stream address is a path under the server's own address (as
+		// Jellyfin's web app joins it), even when that address has a path.
+		ref := src.TranscodingURL
+		if strings.HasPrefix(ref, "/") {
+			ref = base + ref
+		}
+		master, ok := serverAddress(base, ref)
+		if !ok {
+			failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered a stream somewhere else")
+			return
+		}
+		ps.source, ps.runtime, ps.session, ps.master = src.ID, src.RunTimeTicks, pi.PlaySessionID, withoutStartTime(master)
 	}
-	var pi playbackInfo
-	if err := json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(&pi); err != nil {
-		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server's answer could not be read")
-		return
-	}
-	if pi.ErrorCode != "" || len(pi.MediaSources) == 0 || pi.MediaSources[0].TranscodingURL == "" {
-		log.Printf("player: %s: no stream offered (%s)", tg.server.Name, pi.ErrorCode)
-		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered no stream for this movie")
-		return
-	}
-	src := pi.MediaSources[0]
-	// The stream address is a path under the server's own address (as
-	// Jellyfin's web app joins it), even when that address has a path.
-	ref := src.TranscodingURL
-	if strings.HasPrefix(ref, "/") {
-		ref = base + ref
-	}
-	master, ok := serverAddress(base, ref)
-	if !ok {
-		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered a stream somewhere else")
-		return
-	}
-	master = withoutStartTime(master)
-	if src.RunTimeTicks > 0 && start >= src.RunTimeTicks {
+	if ps.runtime > 0 && start >= ps.runtime {
 		start = 0
 	}
-	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, in: in, item: tg.item, source: src.ID,
-		runtime: src.RunTimeTicks, position: start, session: pi.PlaySessionID, master: master}
+	ps.position = start
 	ended, err := h.plays.add(ps)
 	for _, o := range ended {
 		go endPlay(o, o.position)
@@ -497,13 +610,25 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	go report(ps, "/Sessions/Playing", start, false, "")
+	addr, method := "/master.m3u8", "transcode"
+	if ps.file != "" {
+		addr, method = "/file", "direct"
+	}
 	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{
 		"play":          ps.id,
-		"url":           webserver.URLBaseFrom(r.Context()) + "/api/v1/player/plays/" + ps.id + "/master.m3u8",
+		"url":           webserver.URLBaseFrom(r.Context()) + "/api/v1/player/plays/" + ps.id + addr,
+		"method":        method,
 		"title":         tg.name,
-		"runtime_ticks": src.RunTimeTicks,
+		"runtime_ticks": ps.runtime,
 		"start_ticks":   start,
 	})
+}
+
+func deref(c *browserCan) browserCan {
+	if c == nil {
+		return browserCan{}
+	}
+	return *c
 }
 
 // titleParam reads the Library title id in the address.
@@ -601,6 +726,9 @@ func playerFetch(ctx context.Context, m domain.MediaServer, in accounts.PlayerSi
 // stopEncoding tells Jellyfin the play is over, so its transcode stops
 // (and its files in the transcode folder go).
 func stopEncoding(ps *playSession) {
+	if ps.file != "" {
+		return // nothing was transcoded
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	q := url.Values{"DeviceId": {ps.in.DeviceID}}
@@ -703,6 +831,94 @@ func (h *Handlers) relay(w http.ResponseWriter, r *http.Request, ps *playSession
 				return
 			}
 			sent += int64(k)
+			_ = rc.Flush()
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+// method is how Jellyfin is told the play reaches the browser.
+func (ps *playSession) method() string {
+	if ps.file != "" {
+		return "DirectPlay"
+	}
+	return "Transcode"
+}
+
+// playerFile relays a file played as it is: the browser's range is passed
+// on and Jellyfin's partial answer passed back, so seeking is the browser
+// asking for another range. It has no size or overall time limit (a film
+// is large and may stream for hours); an answer that sends nothing for
+// playerFileIdle (a long pause) ends, and the browser asks again.
+func (h *Handlers) playerFile(w http.ResponseWriter, r *http.Request) {
+	who, _ := webserver.From(r.Context())
+	ps, err := h.plays.begin(who.UserID, r.PathValue("play"))
+	if err != nil {
+		webserver.FailNoStore(w, http.StatusNotFound, "no such play")
+		return
+	}
+	defer h.plays.done(ps)
+	if ps.file == "" {
+		webserver.FailNoStore(w, http.StatusNotFound, "no such part")
+		return
+	}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, ps.file, nil)
+	if err != nil {
+		webserver.FailNoStore(w, http.StatusBadGateway, "the Jellyfin server did not answer")
+		return
+	}
+	req.Header.Set("Authorization", playerHeader(ps.in))
+	for _, k := range []string{"Range", "If-Range"} {
+		if v := r.Header.Get(k); v != "" {
+			req.Header.Set(k, v)
+		}
+	}
+	res, err := playerClient(ps.server).Do(req)
+	if err != nil {
+		if r.Context().Err() == nil {
+			log.Printf("player: %s: relaying a file: %v", ps.server.Name, err)
+		}
+		webserver.FailNoStore(w, http.StatusBadGateway, "the Jellyfin server did not answer")
+		return
+	}
+	defer res.Body.Close()
+	switch {
+	case res.StatusCode == http.StatusRequestedRangeNotSatisfiable:
+		if v := res.Header.Get("Content-Range"); v != "" {
+			w.Header().Set("Content-Range", v)
+		}
+		w.WriteHeader(res.StatusCode)
+		return
+	case res.StatusCode != http.StatusOK && res.StatusCode != http.StatusPartialContent:
+		webserver.FailNoStore(w, http.StatusBadGateway, "the Jellyfin server answered "+strconv.Itoa(res.StatusCode))
+		return
+	}
+	ct := strings.ToLower(res.Header.Get("Content-Type"))
+	if !strings.HasPrefix(ct, "video/") && !strings.HasPrefix(ct, "audio/") {
+		ct = "application/octet-stream"
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Accept-Ranges", "bytes")
+	for _, k := range []string{"Content-Range", "Content-Length", "Last-Modified", "ETag"} {
+		if v := res.Header.Get(k); v != "" {
+			w.Header().Set(k, v)
+		}
+	}
+	rc := http.NewResponseController(w)
+	_ = rc.SetWriteDeadline(time.Now().Add(playerFileIdle))
+	w.WriteHeader(res.StatusCode)
+	buf := make([]byte, 256<<10)
+	for {
+		k, err := res.Body.Read(buf)
+		if k > 0 {
+			_ = rc.SetWriteDeadline(time.Now().Add(playerFileIdle))
+			if _, werr := w.Write(buf[:k]); werr != nil {
+				return
+			}
 			_ = rc.Flush()
 		}
 		if err != nil {
@@ -868,7 +1084,7 @@ func report(ps *playSession, path string, pos int64, paused bool, event string) 
 func reportCtx(ctx context.Context, ps *playSession, path string, pos int64, paused bool, event string) {
 	body := map[string]any{
 		"ItemId": ps.item, "MediaSourceId": ps.source, "PlaySessionId": ps.session, "PositionTicks": pos,
-		"IsPaused": paused, "PlayMethod": "Transcode", "CanSeek": true,
+		"IsPaused": paused, "PlayMethod": ps.method(), "CanSeek": true,
 	}
 	if event != "" {
 		body["EventName"] = event

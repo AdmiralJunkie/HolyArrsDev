@@ -25568,6 +25568,84 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/player/plays/{play}/file": {
+      "get": {
+        "description": "HolyArrsDev fork. When the play's start answered method \"direct\", the movie's file as it is, relayed from Jellyfin. Send Range (and If-Range) to ask for part of it; the answer is 206 with Content-Range, or 200 for the whole file. HolyArrs signs the request to Jellyfin itself. Only the person who started the play can read it. Private, no-store.",
+        "operationId": "getPlayerFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Range",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The whole file."
+          },
+          "206": {
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The range asked for."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such play, not this person's, or the play is transcoded."
+          },
+          "416": {
+            "description": "The range is past the end of the file."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Jellyfin failed."
+          }
+        },
+        "summary": "Relayed file (direct play)",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/player/plays/{play}/master.m3u8": {
       "get": {
         "description": "HolyArrsDev fork. The play's master playlist from Jellyfin, rewritten: every address becomes part/{n} of this play, and the api key Jellyfin writes into its addresses is gone (HolyArrs signs each relayed request itself). Only the person who started the play can read it. Private, no-store.",
@@ -25882,8 +25960,30 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "can": {
+                    "description": "What the browser plays as it is: video codecs (h264) and audio codecs (aac, mp3, opus, flac, ac3, eac3). When Jellyfin says the file plays as it is, the play is direct; without it the movie is transcoded.",
+                    "properties": {
+                      "audio": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "video": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "start_ticks": {
                     "type": "integer"
+                  },
+                  "transcode": {
+                    "description": "Transcode even if the file would play as it is (after the browser failed to play it).",
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -25898,6 +25998,13 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "method": {
+                      "enum": [
+                        "direct",
+                        "transcode"
+                      ],
+                      "type": "string"
+                    },
                     "play": {
                       "type": "string"
                     },
@@ -25918,7 +26025,7 @@
                 }
               }
             },
-            "description": "The play: its id, its master playlist address, the title, its length and where it starts, in ticks (10,000,000 a second)."
+            "description": "The play: its id, its address (the file itself when method is direct, else its master playlist), how it plays, the title, its length and where it starts, in ticks (10,000,000 a second)."
           },
           "404": {
             "content": {

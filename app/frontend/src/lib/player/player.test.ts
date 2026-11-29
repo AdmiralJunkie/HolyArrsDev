@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '#lib/core/api.ts';
 import { closePlayer, openPlayer, player } from '#lib/core/player.svelte.ts';
-import { clock, offerResume, TICKS, whyNot } from './player-api.ts';
+import { browserCan, clock, offerResume, TICKS, whyNot } from './player-api.ts';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -72,7 +72,7 @@ describe('resume', () => {
 	});
 	it('the player reports progress and starts where I pick', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/startPlay\(open\.titleId, from\)/);
+		expect(p).toMatch(/startPlay\(open\.titleId, from, /);
 		expect(p).toMatch(/if \(Date\.now\(\) - lastSent >= 10_000\) send\('timeupdate'\);/);
 		expect(p).toMatch(/startPosition: startAt > 0 \? startAt : -1/);
 	});
@@ -80,6 +80,26 @@ describe('resume', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/if \(gone\(\) \|\| started \|\| \(v\.paused && v\.readyState >= 3\)\) return;\s*stalled = true;/);
 		expect(p).toMatch(/\{#if stalled\}<Button variant="primary" onclick=\{fromBeginning\}/);
-		expect(p).toMatch(/if \(p && offerResume\(p\) && !skip\)/);
+		expect(p).toMatch(/if \(p && offerResume\(p\) && !again\)/);
+	});
+});
+
+// HolyArrsDev: step 4, direct play.
+describe('direct play', () => {
+	it('counts only codecs the browser is sure of', () => {
+		const answers: Record<string, string> = {
+			'video/mp4; codecs="avc1.640028"': 'probably',
+			'audio/mp4; codecs="mp4a.40.2"': 'probably',
+			'audio/mp4; codecs="opus"': 'maybe',
+			'audio/mp4; codecs="ac-3"': ''
+		};
+		expect(browserCan({ canPlayType: (t: string) => (answers[t] ?? '') as CanPlayTypeResult })).toEqual({ video: ['h264'], audio: ['aac'] });
+		expect(browserCan(null)).toEqual({ video: [], audio: [] });
+	});
+	it('the player offers direct play, and plays a file it fails on again as a transcode from where it got to', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/startPlay\(open\.titleId, from, again\?\.transcode \? \{ transcode: true \} : \{ can: browserCan\(\) \}\)/);
+		expect(p).toMatch(/const ticks = \(v\.currentTime > 0 \? v\.currentTime : startAt\) \* TICKS;\s*again\(ticks, true\);/);
+		expect(p).toMatch(/v\.removeEventListener\('error', failed\);/);
 	});
 });

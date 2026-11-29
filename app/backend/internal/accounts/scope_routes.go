@@ -255,7 +255,7 @@ func init() {
 		"GET /api/v1/library/copies",
 		"GET /api/v1/reports",
 		// HolyArrsDev: the built-in player's reads.
-		"GET /api/v1/player/titles/{id}", "GET /api/v1/player/plays/{play}/master.m3u8", "GET /api/v1/player/plays/{play}/part/{n}",
+		"GET /api/v1/player/titles/{id}", "GET /api/v1/player/plays/{play}/master.m3u8", "GET /api/v1/player/plays/{play}/part/{n}", "GET /api/v1/player/plays/{play}/file",
 		// The Allow page reads what is asking; allowing it needs a fresh password.
 		"GET /api/v1/auth/ai-connect",
 

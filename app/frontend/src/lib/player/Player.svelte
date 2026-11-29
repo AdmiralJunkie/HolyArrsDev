@@ -1,8 +1,10 @@
 <script lang="ts">
-	// HolyArrsDev: the built-in Jellyfin player, steps 2 and 3. Mounted once in the app frame; shows over everything
+	// HolyArrsDev: the built-in Jellyfin player, steps 2 to 4. Mounted once in the app frame; shows over everything
 	// while player.open is set (a Play button sets it). It asks Jellyfin where I stopped this movie and offers to
-	// resume there, starts the movie with my own kept Jellyfin sign-in, plays the HLS stream HolyArrs relays (hls.js
-	// where the browser has Media Source, the browser's own HLS otherwise) with the browser's own controls, tells
+	// resume there, starts the movie with my own kept Jellyfin sign-in, plays the file as it is when this browser can
+	// (direct play; a file it then fails on is played again as a transcode, from the same place), else the HLS stream
+	// HolyArrs relays (hls.js where the browser has Media Source, the browser's own HLS otherwise) with the browser's
+	// own controls, tells
 	// Jellyfin where I am every 10 seconds and on pause, play and seek, and ends the play at the last position when
 	// closed, finished or when the page goes, so Jellyfin keeps the resume point and stops transcoding.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -10,15 +12,16 @@
 	import Button from '#lib/ui/Button.svelte';
 	import { player, closePlayer } from '#lib/core/player.svelte.ts';
 	import { loadHls } from '#lib/core/trailer/hls-player.ts';
-	import { canPlay, clock, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type ProgressEvent } from './player-api.ts';
+	import { browserCan, canPlay, clock, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type ProgressEvent } from './player-api.ts';
 
 	let video = $state<HTMLVideoElement>();
 	let closeBtn = $state<HTMLButtonElement>();
 	let phase = $state<'starting' | 'asking' | 'playing' | 'failed'>('starting');
 	// The stream didn't start in time: the failure offers the beginning too.
 	let stalled = $state(false);
-	// Set by "Start from the beginning" after a stall: the next start skips the resume question.
-	let startOver = false;
+	// Set to start again without the resume question: from the beginning after a stall, or as a transcode from where
+	// a file played as it is failed.
+	let next: { from: number; transcode: boolean } | null = null;
 	let watchdog: ReturnType<typeof setTimeout> | undefined;
 	let started = false;
 	let startedFrom = 0;
@@ -46,10 +49,10 @@
 				// Where I stopped last; a failed look just starts from the beginning.
 				const p = await canPlay(open.titleId).catch(() => null);
 				if (gone) return;
-				let from = 0;
-				const skip = startOver;
-				startOver = false;
-				if (p && offerResume(p) && !skip) {
+				const again = next;
+				next = null;
+				let from = again?.from ?? 0;
+				if (p && offerResume(p) && !again) {
 					resumeAt = p.resume_ticks ?? 0;
 					phase = 'asking';
 					from = await new Promise<number>((done) => (choose = done));
@@ -57,13 +60,13 @@
 					if (gone) return;
 					phase = 'starting';
 				}
-				const s = await startPlay(open.titleId, from);
+				const s = await startPlay(open.titleId, from, again?.transcode ? { transcode: true } : { can: browserCan() });
 				if (gone) {
 					void stopPlay(s.play, s.start_ticks);
 					return;
 				}
 				current = s.play;
-				await attach(s.url, s.start_ticks / TICKS, () => gone);
+				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
 			} catch (e) {
 				if (!gone) {
 					phase = 'failed';
@@ -78,9 +81,28 @@
 		};
 	});
 
-	async function attach(url: string, startAt: number, gone: () => boolean) {
+	async function attach(url: string, method: 'direct' | 'transcode', startAt: number, gone: () => boolean) {
 		const v = video;
 		if (!v) return;
+		if (method === 'direct') {
+			// The file as it is: the browser seeks by asking for ranges. If it can't play it after all, play it again
+			// as a transcode from where it got to.
+			const failed = () => {
+				if (gone()) return;
+				const ticks = (v.currentTime > 0 ? v.currentTime : startAt) * TICKS;
+				again(ticks, true);
+			};
+			if (startAt > 0) v.addEventListener('loadedmetadata', () => (v.currentTime = startAt), { once: true });
+			v.addEventListener('error', failed, { once: true });
+			v.src = url;
+			detach = () => {
+				v.removeEventListener('error', failed);
+				v.removeAttribute('src');
+				v.load();
+			};
+			play(v, startAt, gone);
+			return;
+		}
 		const Hls = await loadHls().catch(() => null);
 		if (gone()) return;
 		if (Hls?.isSupported()) {
@@ -122,6 +144,10 @@
 			error = t('mediaservers.player.whyBrowser');
 			return;
 		}
+		play(v, startAt, gone);
+	}
+
+	function play(v: HTMLVideoElement, startAt: number, gone: () => boolean) {
 		phase = 'playing';
 		// Starting with sound may need a tap first; the controls are there for it.
 		void v.play().catch(() => {});
@@ -156,12 +182,17 @@
 		if (Date.now() - lastSent >= 10_000) send('timeupdate');
 	}
 
-	/** After a stall: end this play and start the movie again at 0:00, without asking. */
-	function fromBeginning() {
+	/** Ends this play and starts the movie again at from, without asking. */
+	function again(from: number, transcode: boolean) {
 		const open = player.open;
 		if (!open) return;
-		startOver = true;
+		next = { from, transcode };
 		player.open = { ...open };
+	}
+
+	/** After a stall: start the movie again at 0:00. */
+	function fromBeginning() {
+		again(0, false);
 	}
 
 	function finish() {
