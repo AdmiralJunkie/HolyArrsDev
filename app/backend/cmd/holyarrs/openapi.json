@@ -25913,6 +25913,34 @@
                     },
                     "runtime_ticks": {
                       "type": "integer"
+                    },
+                    "server": {
+                      "description": "The server Play offers first: the one the person last played from, else the first.",
+                      "type": "integer"
+                    },
+                    "servers": {
+                      "description": "The servers the person can play the title from: connected, keeping their sign-in, and having it, each with their resume point there.",
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "resume_ticks": {
+                            "type": "integer"
+                          },
+                          "runtime_ticks": {
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "type": "object"
@@ -25978,6 +26006,10 @@
                     },
                     "type": "object"
                   },
+                  "server": {
+                    "description": "The server to play from (an id from servers); none plays from the one used last, else the first.",
+                    "type": "integer"
+                  },
                   "start_ticks": {
                     "type": "integer"
                   },
@@ -26009,6 +26041,9 @@
                       "type": "string"
                     },
                     "runtime_ticks": {
+                      "type": "integer"
+                    },
+                    "server": {
                       "type": "integer"
                     },
                     "start_ticks": {

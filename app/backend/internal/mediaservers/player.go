@@ -33,7 +33,6 @@ package mediaservers
 import (
 	"context"
 	"errors"
-	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -42,8 +41,6 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 const (
@@ -62,13 +59,14 @@ const (
 
 // PlayerSignInFunc gives the Jellyfin sign-in kept for a person's player
 // (accounts.Auth.JellyfinPlayer).
-type PlayerSignInFunc func(ctx context.Context, userID int64) (accounts.PlayerSignIn, bool, error)
+type PlayerSignInFunc func(ctx context.Context, kind string, userID int64) (accounts.PlayerSignIn, bool, error)
 
 // playSession is one movie being played by one person.
 type playSession struct {
 	id       string
 	user     int64
 	server   domain.MediaServer
+	srv      playServer // how to talk to that kind of server
 	in       accounts.PlayerSignIn
 	item     string
 	source   string // Jellyfin's MediaSourceId
@@ -235,52 +233,10 @@ type playerTarget struct {
 	name   string
 }
 
-// findPlayable finds the movie on a Jellyfin server; reason says why not.
-// A title above a Kid account's age limit (maxRating) is not there at all,
-// as on its page: HolyArrs's limit holds whatever Jellyfin's own allows.
-func (h *Handlers) findPlayable(ctx context.Context, titleID int64, maxRating string) (playerTarget, string, error) {
-	var t mediafiles.Title
-	if err := mediafiles.LoadTitle(ctx, h.Store.Read(), titleID, &t); err != nil {
-		return playerTarget{}, "", err
-	}
-	if !metadata.RatingAllows(maxRating, t.Kind, t.Rating) {
-		return playerTarget{}, "", database.ErrNotFound
-	}
-	if t.Kind != "movie" {
-		return playerTarget{}, "kind", nil
-	}
-	ms, err := enabledServers(ctx, h.Store.Read())
-	if err != nil {
-		return playerTarget{}, "", err
-	}
-	ids := showIDs(t.SourceIDs)
-	reason := "no_server"
-	for _, m := range ms {
-		if m.Kind != "jellyfin" || m.TokenSecretID == nil {
-			continue
-		}
-		reason = "not_found"
-		if len(ids) == 0 {
-			continue
-		}
-		item, _, err := h.Linker.findItem(ctx, m, t.Kind, ids)
-		if err != nil {
-			if ctx.Err() != nil {
-				return playerTarget{}, "", ctx.Err()
-			}
-			log.Printf("player: %s: finding a movie: %v", m.Name, err)
-			reason = "server"
-			continue
-		}
-		if item != "" {
-			return playerTarget{server: m, item: item, name: t.Name}, "", nil
-		}
-	}
-	return playerTarget{}, reason, nil
-}
-
 // playerTitle answers whether the signed-in person can play a Library
-// title here: playable, or why not (reason).
+// title here: the servers they can play it from (each with their resume
+// point there), the one Play offers first (server: the one they used last,
+// else the first), and that one's resume point; or why not (reason).
 func (h *Handlers) playerTitle(w http.ResponseWriter, r *http.Request) {
 	id, ok := titleParam(w, r)
 	if !ok {
@@ -289,29 +245,30 @@ func (h *Handlers) playerTitle(w http.ResponseWriter, r *http.Request) {
 	who, _ := webserver.From(r.Context())
 	ctx, cancel := context.WithTimeout(r.Context(), playerStartWait)
 	defer cancel()
-	if h.Player == nil {
-		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": false, "reason": "sign_in"})
-		return
-	}
-	in, kept, err := h.Player(ctx, who.UserID)
-	if err != nil {
-		internalError(w, err)
-		return
-	} else if !kept {
-		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": false, "reason": "sign_in"})
-		return
-	}
-	tg, reason, err := h.findPlayable(ctx, id, accounts.KidMax(r))
+	opts, reason, err := h.playableOn(ctx, id, accounts.KidMax(r), who.UserID)
 	switch {
 	case errors.Is(err, database.ErrNotFound):
 		webserver.Fail(w, http.StatusNotFound, "no such title")
+		return
 	case err != nil:
 		internalError(w, err)
+		return
 	case reason != "":
 		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": false, "reason": reason})
-	default:
-		// The person's own resume point on Jellyfin; none when it cannot be read.
-		resume, runtime := userPosition(ctx, tg, in)
-		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": true, "resume_ticks": resume, "runtime_ticks": runtime})
+		return
 	}
+	first, _ := pickOption(opts, 0, h.lastPlayServer(ctx, who.UserID))
+	servers := make([]map[string]any, 0, len(opts))
+	var resume, runtime int64
+	for _, o := range opts {
+		// The person's own resume point there; none when it cannot be read.
+		at, length := o.srv.position(ctx, o.tg, o.in)
+		if o.id() == first.id() {
+			resume, runtime = at, length
+		}
+		servers = append(servers, map[string]any{"id": o.id(), "kind": o.tg.server.Kind, "name": o.tg.server.Name, "resume_ticks": at, "runtime_ticks": length})
+	}
+	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{
+		"playable": true, "servers": servers, "server": first.id(), "resume_ticks": resume, "runtime_ticks": runtime,
+	})
 }

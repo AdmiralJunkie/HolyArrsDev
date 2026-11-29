@@ -74,7 +74,7 @@ func (h *Handlers) playerPart(w http.ResponseWriter, r *http.Request) {
 func (h *Handlers) relay(w http.ResponseWriter, r *http.Request, ps *playSession, addr string) {
 	ctx, cancel := context.WithTimeout(r.Context(), playerRequest)
 	defer cancel()
-	res, err := playerFetch(ctx, ps.server, ps.in, http.MethodGet, addr, nil)
+	res, err := ps.fetch(ctx, http.MethodGet, addr)
 	if err != nil {
 		if r.Context().Err() == nil {
 			log.Printf("player: %s: relaying: %v", ps.server.Name, err)
@@ -167,7 +167,7 @@ func (h *Handlers) playerFile(w http.ResponseWriter, r *http.Request) {
 		webserver.FailNoStore(w, http.StatusBadGateway, "the Jellyfin server did not answer")
 		return
 	}
-	req.Header.Set("Authorization", playerHeader(ps.in))
+	req.Header.Set("Authorization", ps.srv.sign(ps.in))
 	for _, k := range []string{"Range", "If-Range"} {
 		if v := r.Header.Get(k); v != "" {
 			req.Header.Set(k, v)

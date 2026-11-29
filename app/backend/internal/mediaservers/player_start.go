@@ -222,31 +222,22 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		StartTicks int64       `json:"start_ticks"`
 		Can        *browserCan `json:"can"`
 		Transcode  bool        `json:"transcode"`
+		Server     int64       `json:"server"` // the server to play from; none: the one used last, else the first
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&body)
 	start := max(body.StartTicks, 0)
 	ctx, cancel := context.WithTimeout(r.Context(), playerStartWait)
 	defer cancel()
-	if h.Player == nil {
-		failPlayer(w, http.StatusConflict, "sign_in", "link Jellyfin in My account and keep it for playing here")
-		return
-	}
-	in, kept, err := h.Player(ctx, who.UserID)
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	if !kept {
-		failPlayer(w, http.StatusConflict, "sign_in", "link Jellyfin in My account and keep it for playing here")
-		return
-	}
-	tg, reason, err := h.findPlayable(ctx, id, accounts.KidMax(r))
+	opts, reason, err := h.playableOn(ctx, id, accounts.KidMax(r), who.UserID)
 	switch {
 	case errors.Is(err, database.ErrNotFound):
 		webserver.Fail(w, http.StatusNotFound, "no such title")
 		return
 	case err != nil:
 		internalError(w, err)
+		return
+	case reason == "sign_in":
+		failPlayer(w, http.StatusConflict, reason, "link Jellyfin in My account and keep it for playing here")
 		return
 	case reason == "kind":
 		failPlayer(w, http.StatusConflict, reason, "only movies play here for now")
@@ -261,43 +252,15 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		failPlayer(w, http.StatusNotFound, reason, "Jellyfin does not have this movie yet")
 		return
 	}
-	base := strings.TrimRight(tg.server.URL, "/")
-	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, in: in, item: tg.item}
-	// Played as it is when the browser can (step 4), else transcoded.
-	if req := directRequest(in.AccountID, deref(body.Can)); req != nil && !body.Transcode {
-		pi, ok := askPlayback(ctx, w, tg, in, req)
-		if !ok {
-			return
-		}
-		if len(pi.MediaSources) > 0 && pi.MediaSources[0].SupportsDirectPlay && pi.ErrorCode == "" {
-			src := pi.MediaSources[0]
-			ps.source, ps.runtime, ps.session = src.ID, src.RunTimeTicks, pi.PlaySessionID
-			ps.file = directFile(base, tg.item, src.ID, pi.PlaySessionID, in.DeviceID, src.ETag)
-		}
+	opt, ok := pickOption(opts, body.Server, h.lastPlayServer(ctx, who.UserID))
+	if !ok {
+		failPlayer(w, http.StatusNotFound, "not_found", "Jellyfin does not have this movie yet")
+		return
 	}
-	if ps.file == "" {
-		pi, ok := askPlayback(ctx, w, tg, in, playbackRequest(in.AccountID))
-		if !ok {
-			return
-		}
-		if pi.ErrorCode != "" || len(pi.MediaSources) == 0 || pi.MediaSources[0].TranscodingURL == "" {
-			log.Printf("player: %s: no stream offered (%s)", tg.server.Name, pi.ErrorCode)
-			failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered no stream for this movie")
-			return
-		}
-		src := pi.MediaSources[0]
-		// The stream address is a path under the server's own address (as
-		// Jellyfin's web app joins it), even when that address has a path.
-		ref := src.TranscodingURL
-		if strings.HasPrefix(ref, "/") {
-			ref = base + ref
-		}
-		master, ok := serverAddress(base, ref)
-		if !ok {
-			failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered a stream somewhere else")
-			return
-		}
-		ps.source, ps.runtime, ps.session, ps.master = src.ID, src.RunTimeTicks, pi.PlaySessionID, withoutStartTime(master)
+	tg := opt.tg
+	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, srv: opt.srv, in: opt.in, item: tg.item}
+	if !opt.srv.open(ctx, w, tg, ps, deref(body.Can), body.Transcode) {
+		return
 	}
 	if ps.runtime > 0 && start >= ps.runtime {
 		start = 0
@@ -308,11 +271,12 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		go endPlay(o, o.position)
 	}
 	if err != nil {
-		go stopEncoding(ps)
+		go ps.srv.endStream(ps)
 		failPlayer(w, http.StatusTooManyRequests, "busy", "too many movies are playing on this server; try again soon")
 		return
 	}
-	go report(ps, "/Sessions/Playing", start, false, "")
+	go report(ps, playStarted, start, false, "")
+	h.keepLastPlayServer(r, who.UserID, opt.id())
 	addr, method := "/master.m3u8", "transcode"
 	if ps.file != "" {
 		addr, method = "/file", "direct"
@@ -321,6 +285,7 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		"play":          ps.id,
 		"url":           webserver.URLBaseFrom(r.Context()) + "/api/v1/player/plays/" + ps.id + addr,
 		"method":        method,
+		"server":        opt.id(),
 		"title":         tg.name,
 		"runtime_ticks": ps.runtime,
 		"start_ticks":   start,
@@ -407,6 +372,18 @@ func playerClient(m domain.MediaServer) *http.Client {
 
 // playerFetch sends one request as the person's player to the server.
 func playerFetch(ctx context.Context, m domain.MediaServer, in accounts.PlayerSignIn, method, addr string, body []byte) (*http.Response, error) {
+	return fetchSigned(ctx, m, playerHeader(in), method, addr, body)
+}
+
+// fetch sends one request for a play, signed as the person's player in the
+// way the play's kind of server wants.
+func (ps *playSession) fetch(ctx context.Context, method, addr string) (*http.Response, error) {
+	return fetchSigned(ctx, ps.server, ps.srv.sign(ps.in), method, addr, nil)
+}
+
+// fetchSigned sends one request to a media server with the Authorization
+// header auth (a JSON body when body is set).
+func fetchSigned(ctx context.Context, m domain.MediaServer, auth, method, addr string, body []byte) (*http.Response, error) {
 	var rd io.Reader
 	if body != nil {
 		rd = bytes.NewReader(body)
@@ -415,7 +392,7 @@ func playerFetch(ctx context.Context, m domain.MediaServer, in accounts.PlayerSi
 	if err != nil {
 		return nil, ErrURL
 	}
-	req.Header.Set("Authorization", playerHeader(in))
+	req.Header.Set("Authorization", auth)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -424,4 +401,48 @@ func playerFetch(ctx context.Context, m domain.MediaServer, in accounts.PlayerSi
 		return nil, withoutAddress(err)
 	}
 	return res, nil
+}
+
+// jellyfinOpen asks Jellyfin for a stream of tg for ps: played as it is when
+// the browser can (step 4), else transcoded.
+func jellyfinOpen(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, can browserCan, transcode bool) bool {
+	in := ps.in
+	base := strings.TrimRight(tg.server.URL, "/")
+	// Played as it is when the browser can (step 4), else transcoded.
+	if req := directRequest(in.AccountID, can); req != nil && !transcode {
+		pi, ok := askPlayback(ctx, w, tg, in, req)
+		if !ok {
+			return false
+		}
+		if len(pi.MediaSources) > 0 && pi.MediaSources[0].SupportsDirectPlay && pi.ErrorCode == "" {
+			src := pi.MediaSources[0]
+			ps.source, ps.runtime, ps.session = src.ID, src.RunTimeTicks, pi.PlaySessionID
+			ps.file = directFile(base, tg.item, src.ID, pi.PlaySessionID, in.DeviceID, src.ETag)
+		}
+	}
+	if ps.file == "" {
+		pi, ok := askPlayback(ctx, w, tg, in, playbackRequest(in.AccountID))
+		if !ok {
+			return false
+		}
+		if pi.ErrorCode != "" || len(pi.MediaSources) == 0 || pi.MediaSources[0].TranscodingURL == "" {
+			log.Printf("player: %s: no stream offered (%s)", tg.server.Name, pi.ErrorCode)
+			failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered no stream for this movie")
+			return false
+		}
+		src := pi.MediaSources[0]
+		// The stream address is a path under the server's own address (as
+		// Jellyfin's web app joins it), even when that address has a path.
+		ref := src.TranscodingURL
+		if strings.HasPrefix(ref, "/") {
+			ref = base + ref
+		}
+		master, ok := serverAddress(base, ref)
+		if !ok {
+			failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered a stream somewhere else")
+			return false
+		}
+		ps.source, ps.runtime, ps.session, ps.master = src.ID, src.RunTimeTicks, pi.PlaySessionID, withoutStartTime(master)
+	}
+	return true
 }

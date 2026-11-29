@@ -58,7 +58,7 @@ func (h *Handlers) playerProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
-	reportCtx(ctx, ps, "/Sessions/Playing/Progress", pos, body.Paused, event)
+	ps.srv.report(ctx, ps, playProgress, pos, body.Paused, event)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -85,15 +85,16 @@ func (p *players) moveTo(ps *playSession, pos int64) int64 {
 	return pos
 }
 
-// report sends one playback report (Playing, Playing/Progress or
-// Playing/Stopped) as the person's player; failures are only logged.
-func report(ps *playSession, path string, pos int64, paused bool, event string) {
+// report sends one playback report (started, progress or stopped) to the
+// play's server as the person's player; failures are only logged.
+func report(ps *playSession, ev playEvent, pos int64, paused bool, event string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	reportCtx(ctx, ps, path, pos, paused, event)
+	ps.srv.report(ctx, ps, ev, pos, paused, event)
 }
 
-func reportCtx(ctx context.Context, ps *playSession, path string, pos int64, paused bool, event string) {
+// jellyfinReport sends Jellyfin one Sessions report (path).
+func jellyfinReport(ctx context.Context, ps *playSession, path string, pos int64, paused bool, event string) {
 	body := map[string]any{
 		"ItemId": ps.item, "MediaSourceId": ps.source, "PlaySessionId": ps.session, "PositionTicks": pos,
 		"IsPaused": paused, "PlayMethod": ps.method(), "CanSeek": true,
@@ -113,12 +114,12 @@ func reportCtx(ctx context.Context, ps *playSession, path string, pos int64, pau
 	}
 }
 
-// endPlay tells Jellyfin a play stopped at pos (its resume point, or
-// watched near the end), then stops the transcode.
+// endPlay tells the server a play stopped at pos (its resume point, or
+// watched near the end), then stops what the server still does for it.
 func endPlay(ps *playSession, pos int64) {
 	if ps.runtime > 0 {
 		pos = min(max(pos, 0), ps.runtime)
 	}
-	report(ps, "/Sessions/Playing/Stopped", pos, false, "")
-	stopEncoding(ps)
+	report(ps, playStopped, pos, false, "")
+	ps.srv.endStream(ps)
 }

@@ -148,8 +148,8 @@ func playerWorld(t *testing.T, kept *bool) (*world, *fakeJellyfinPlayer, *Handle
 		t.Fatal(err)
 	}
 	h := &Handlers{Store: w.s, Vault: w.v, Linker: &Linker{Store: w.s, Vault: w.v},
-		Player: func(_ context.Context, userID int64) (accounts.PlayerSignIn, bool, error) {
-			if !*kept || userID != 1 {
+		Player: func(_ context.Context, kind string, userID int64) (accounts.PlayerSignIn, bool, error) {
+			if !*kept || userID != 1 || kind != "jellyfin" {
 				return accounts.PlayerSignIn{}, false, nil
 			}
 			return accounts.PlayerSignIn{AccountID: "jf-user-1", Token: playerTok, DeviceID: "dev-player-1", Device: "HolyArrs player"}, true, nil
@@ -572,5 +572,99 @@ func TestPlayerDirectFallsBack(t *testing.T) {
 	// Asked as it is once (the first start); the others went straight to the transcode.
 	if n != 5 {
 		t.Fatalf("PlaybackInfo asked %d times", n)
+	}
+}
+
+// The Play menu: a person can play from every connected server that keeps
+// their sign-in and has the movie; titles lists them with the one Play
+// offers first, start plays from the one asked for, and the last one used
+// is offered first afterwards (for every device: it is kept per person).
+func TestPlayerChoosesServer(t *testing.T) {
+	kept := true
+	w, den, h := playerWorld(t, &kept)
+	attic := &fakeJellyfinPlayer{}
+	srv := attic.serve(t)
+	second, err := Add(context.Background(), w.s, w.v, Input{Name: "Attic", Kind: "jellyfin", URL: srv.URL, Token: tok}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	me := playerAs(h, 1)
+	id := strconv.FormatInt(w.title, 10)
+	type answer struct {
+		Playable bool
+		Server   int64
+		Servers  []struct {
+			ID     int64
+			Kind   string
+			Name   string
+			Resume int64 `json:"resume_ticks"`
+		}
+	}
+	look := func() answer {
+		t.Helper()
+		rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+id)
+		var a answer
+		if err := json.Unmarshal(rec.Body.Bytes(), &a); err != nil || rec.Code != 200 || !a.Playable {
+			t.Fatalf("titles: %d %s", rec.Code, rec.Body)
+		}
+		return a
+	}
+	a := look()
+	if len(a.Servers) != 2 || a.Servers[0].Name != "Den" || a.Servers[1].Name != "Attic" || a.Servers[1].ID != second.ID ||
+		a.Servers[0].Kind != "jellyfin" || a.Servers[1].Resume != 600000000 || a.Server != a.Servers[0].ID {
+		t.Fatalf("servers before any play: %+v", a)
+	}
+	start := func(body string) (int, string) {
+		t.Helper()
+		rec := playerSend(t, me, "POST", "/api/v1/player/titles/"+id+"/start", body)
+		var s struct{ Server int64 }
+		_ = json.Unmarshal(rec.Body.Bytes(), &s)
+		return rec.Code, strconv.FormatInt(s.Server, 10)
+	}
+	if code, got := start(`{"server":` + strconv.FormatInt(second.ID, 10) + `}`); code != 200 || got != strconv.FormatInt(second.ID, 10) {
+		t.Fatalf("start on Attic: %d %s", code, got)
+	}
+	attic.mu.Lock()
+	asked, denAsked := len(attic.infos), 0
+	attic.mu.Unlock()
+	den.mu.Lock()
+	denAsked = len(den.infos)
+	den.mu.Unlock()
+	if asked != 1 || denAsked != 0 {
+		t.Fatalf("PlaybackInfo: Attic %d, Den %d", asked, denAsked)
+	}
+	if a := look(); a.Server != second.ID {
+		t.Fatalf("last used not offered first: %+v", a)
+	}
+	if code, got := start(`{}`); code != 200 || got != strconv.FormatInt(second.ID, 10) {
+		t.Fatalf("start without a choice: %d %s", code, got)
+	}
+	if code, _ := start(`{"server":99999}`); code != 404 {
+		t.Fatalf("a server that can't play it: %d", code)
+	}
+	// Someone else's last server is their own.
+	if v := h.lastPlayServer(context.Background(), 2); v != 0 {
+		t.Fatalf("user 2's last server: %d", v)
+	}
+}
+
+func TestPlayerPickOption(t *testing.T) {
+	opt := func(id int64) playOption {
+		o := playOption{}
+		o.tg.server.ID = id
+		return o
+	}
+	opts := []playOption{opt(3), opt(5)}
+	for _, c := range []struct {
+		want, last, got int64
+		ok              bool
+	}{{0, 0, 3, true}, {0, 5, 5, true}, {0, 9, 3, true}, {5, 3, 5, true}, {9, 5, 0, false}} {
+		o, ok := pickOption(opts, c.want, c.last)
+		if ok != c.ok || ok && o.id() != c.got {
+			t.Errorf("pick(want %d, last %d) = %d %v", c.want, c.last, o.id(), ok)
+		}
+	}
+	if _, ok := pickOption(nil, 0, 0); ok {
+		t.Error("picked from none")
 	}
 }

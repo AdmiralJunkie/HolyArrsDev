@@ -98,7 +98,13 @@ func buildHandlers(s services) *handlers {
 		a.media.PlexServerToken = s.Auth.PlexServerToken
 		a.media.MediaSignInKey = s.Auth.MediaSignInKey
 		a.media.Removing = s.Auth.PlayerServerRemoving
-		a.media.Player = s.Auth.JellyfinPlayer
+		// HolyArrsDev: the player's kept sign-in for a kind of server (Jellyfin only so far).
+		a.media.Player = func(ctx context.Context, kind string, userID int64) (accounts.PlayerSignIn, bool, error) {
+			if kind != "jellyfin" {
+				return accounts.PlayerSignIn{}, false, nil
+			}
+			return s.Auth.JellyfinPlayer(ctx, userID)
+		}
 		a.media.NameCase = accounts.RealCase
 	}
 	a.mf = &mediafiles.Handlers{Deps: mediafiles.Deps{Store: s.Store, Queue: s.Queue, Metadata: s.Metadata, KidMax: a.kidMax, RouteUsable: routeUsable}}
