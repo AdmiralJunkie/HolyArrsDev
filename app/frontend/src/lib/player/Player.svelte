@@ -15,6 +15,13 @@
 	let video = $state<HTMLVideoElement>();
 	let closeBtn = $state<HTMLButtonElement>();
 	let phase = $state<'starting' | 'asking' | 'playing' | 'failed'>('starting');
+	// The stream didn't start in time: the failure offers the beginning too.
+	let stalled = $state(false);
+	// Set by "Start from the beginning" after a stall: the next start skips the resume question.
+	let startOver = false;
+	let watchdog: ReturnType<typeof setTimeout> | undefined;
+	let started = false;
+	let startedFrom = 0;
 	let error = $state('');
 	let resumeAt = $state(0);
 	let current: string | null = null;
@@ -31,6 +38,7 @@
 		const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		phase = 'starting';
 		error = '';
+		stalled = false;
 		let gone = false;
 		queueMicrotask(() => closeBtn?.focus());
 		void (async () => {
@@ -39,7 +47,9 @@
 				const p = await canPlay(open.titleId).catch(() => null);
 				if (gone) return;
 				let from = 0;
-				if (p && offerResume(p)) {
+				const skip = startOver;
+				startOver = false;
+				if (p && offerResume(p) && !skip) {
 					resumeAt = p.resume_ticks ?? 0;
 					phase = 'asking';
 					from = await new Promise<number>((done) => (choose = done));
@@ -115,6 +125,16 @@
 		phase = 'playing';
 		// Starting with sound may need a tap first; the controls are there for it.
 		void v.play().catch(() => {});
+		// If no picture comes (the time never moves and nothing is ready to show), say so rather than stay black.
+		started = false;
+		startedFrom = startAt;
+		clearTimeout(watchdog);
+		watchdog = setTimeout(() => {
+			if (gone() || started || (v.paused && v.readyState >= 3)) return;
+			stalled = true;
+			phase = 'failed';
+			error = t('mediaservers.player.whyStalled');
+		}, 20_000);
 	}
 
 	function pick(ticks: number) {
@@ -129,10 +149,23 @@
 	}
 
 	function ontimeupdate() {
+		if (!started && video && !video.paused && Math.abs(video.currentTime - startedFrom) > 0.5) {
+			started = true;
+			clearTimeout(watchdog);
+		}
 		if (Date.now() - lastSent >= 10_000) send('timeupdate');
 	}
 
+	/** After a stall: end this play and start the movie again at 0:00, without asking. */
+	function fromBeginning() {
+		const open = player.open;
+		if (!open) return;
+		startOver = true;
+		player.open = { ...open };
+	}
+
 	function finish() {
+		clearTimeout(watchdog);
 		// The position first: detaching resets the video's time.
 		const ticks = at();
 		detach?.();
@@ -188,7 +221,10 @@
 		{#if phase === 'failed'}
 			<div class="note failed" role="alert" data-testid="player-failed">
 				<p>{error}</p>
-				<Button variant="secondary" onclick={closePlayer}>{t('mediaservers.player.close')}</Button>
+				<div class="choices">
+					{#if stalled}<Button variant="primary" onclick={fromBeginning} data-testid="player-from-start">{t('mediaservers.player.fromStart')}</Button>{/if}
+					<Button variant="secondary" onclick={closePlayer}>{t('mediaservers.player.close')}</Button>
+				</div>
 			</div>
 		{/if}
 	</div>

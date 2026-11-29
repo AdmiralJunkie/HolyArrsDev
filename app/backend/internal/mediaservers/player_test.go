@@ -381,8 +381,9 @@ func TestPlayerResumeAndReports(t *testing.T) {
 	f.mu.Lock()
 	asked := f.info["StartTimeTicks"]
 	f.mu.Unlock()
-	if asked != float64(600000000) {
-		t.Fatalf("PlaybackInfo start: %v", asked)
+	// A resume is a seek by the player, never a start time (see playbackRequest).
+	if _, has := f.info["StartTimeTicks"]; has || asked != nil {
+		t.Fatalf("PlaybackInfo sent a start time: %v", asked)
 	}
 	waitFor(t, func() bool { return len(f.reported()) >= 1 })
 	if r := f.reported(); len(r) != 1 || !strings.HasPrefix(r[0], "/Sessions/Playing {") || !strings.Contains(r[0], `"PositionTicks":600000000`) ||
@@ -439,5 +440,12 @@ func TestPlayerStopKeepsLastPosition(t *testing.T) {
 	r := f.reported()
 	if last := r[len(r)-1]; !strings.HasPrefix(last, "/Sessions/Playing/Stopped ") || !strings.Contains(last, `"PositionTicks":3000000000`) {
 		t.Fatalf("stopped report: %v", r)
+	}
+}
+
+func TestPlayerWithoutStartTime(t *testing.T) {
+	got := withoutStartTime("http://jf:8096/videos/mv-9/master.m3u8?DeviceId=d&starttimeticks=5&PlaySessionId=ps-1")
+	if strings.Contains(strings.ToLower(got), "starttimeticks") || !strings.Contains(got, "PlaySessionId=ps-1") || !strings.Contains(got, "DeviceId=d") {
+		t.Fatalf("got %s", got)
 	}
 }

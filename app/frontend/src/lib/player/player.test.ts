@@ -76,4 +76,10 @@ describe('resume', () => {
 		expect(p).toMatch(/if \(Date\.now\(\) - lastSent >= 10_000\) send\('timeupdate'\);/);
 		expect(p).toMatch(/startPosition: startAt > 0 \? startAt : -1/);
 	});
+	it('a stream that never starts says so after 20 s and offers the beginning', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/if \(gone\(\) \|\| started \|\| \(v\.paused && v\.readyState >= 3\)\) return;\s*stalled = true;/);
+		expect(p).toMatch(/\{#if stalled\}<Button variant="primary" onclick=\{fromBeginning\}/);
+		expect(p).toMatch(/if \(p && offerResume\(p\) && !skip\)/);
+	});
 });

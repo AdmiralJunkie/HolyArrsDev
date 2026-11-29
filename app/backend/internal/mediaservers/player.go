@@ -357,11 +357,17 @@ type playbackInfo struct {
 // AAC in TS segments, two audio channels, any browser plays it. Direct play
 // and direct stream are off, so a file a browser could play as it is is
 // still repackaged (copied, not re-encoded) into the same kind of stream.
-func playbackRequest(userID string, start int64) []byte {
+//
+// It carries no start time, even on a resume: the player asks for the segment
+// at the resume point, and Jellyfin starts that segment the way it does for a
+// seek. Given a start time, Jellyfin starts ffmpeg at that exact point rather
+// than at a segment's start, and with the video copied (an H.264 file) the
+// first segment's frames then don't line up with the playlist and browsers
+// show black.
+func playbackRequest(userID string) []byte {
 	b, _ := json.Marshal(map[string]any{
 		"UserId":              userID,
 		"MaxStreamingBitrate": playerBitrate,
-		"StartTimeTicks":      start,
 		"EnableDirectPlay":    false,
 		"EnableDirectStream":  false,
 		"EnableTranscoding":   true,
@@ -434,7 +440,7 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 	}
 	base := strings.TrimRight(tg.server.URL, "/")
 	q := url.Values{"userId": {in.AccountID}}
-	res, err := playerFetch(ctx, tg.server, in, http.MethodPost, base+"/Items/"+url.PathEscape(tg.item)+"/PlaybackInfo?"+q.Encode(), playbackRequest(in.AccountID, start))
+	res, err := playerFetch(ctx, tg.server, in, http.MethodPost, base+"/Items/"+url.PathEscape(tg.item)+"/PlaybackInfo?"+q.Encode(), playbackRequest(in.AccountID))
 	if err != nil {
 		log.Printf("player: %s: asking for a stream: %v", tg.server.Name, err)
 		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server did not answer")
@@ -475,6 +481,7 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered a stream somewhere else")
 		return
 	}
+	master = withoutStartTime(master)
 	if src.RunTimeTicks > 0 && start >= src.RunTimeTicks {
 		start = 0
 	}
@@ -538,6 +545,23 @@ func serverAddress(base, ref string) (string, bool) {
 	}
 	u.RawQuery, u.Fragment = q.Encode(), ""
 	return u.String(), true
+}
+
+// withoutStartTime drops a start time from a stream address (see
+// playbackRequest), so every segment starts at its own place in the movie.
+func withoutStartTime(addr string) string {
+	u, err := url.Parse(addr)
+	if err != nil {
+		return addr
+	}
+	q := u.Query()
+	for k := range q {
+		if strings.EqualFold(k, "StartTimeTicks") {
+			q.Del(k)
+		}
+	}
+	u.RawQuery = q.Encode()
+	return u.String()
 }
 
 // playerHeader signs a relayed request as the person's player device.
