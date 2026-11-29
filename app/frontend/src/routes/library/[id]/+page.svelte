@@ -50,8 +50,7 @@
 	import { scrollToStart } from '#lib/core/motion.ts';
 	import type { EventPage, EventRecord, ReleasePage, ReleaseView, TitleView, VersionView } from '#lib/core/types.ts';
 	import { t as tr } from '#lib/core/i18n/i18n.svelte.ts';
-	import { WatchLinks } from '#lib/mediaservers/index.ts';
-	import { PlayButton } from '#lib/player/index.ts';
+	import { PlayButton, WatchLinks } from '#lib/mediaservers/index.ts';
 
 	const id = $derived(Number(page.params.id));
 	const libraryBack = $derived.by(() => {

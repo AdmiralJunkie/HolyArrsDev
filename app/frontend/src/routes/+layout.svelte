@@ -49,7 +49,7 @@
 	import { trackInputModality } from './(frame)/focus.ts';
 	import { focusField, pluginScope, rememberReturn, searchField } from '#lib/core/search-field.svelte.ts';
 	import AskHost from './(frame)/AskHost.svelte';
-	import { Player } from '#lib/player/index.ts';
+	import { Player } from '#lib/mediaservers/index.ts';
 	import { player, closePlayer } from '#lib/core/player.svelte.ts';
 	import {
 		buildNav,

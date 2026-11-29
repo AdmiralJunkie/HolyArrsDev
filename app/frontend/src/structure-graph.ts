@@ -15,7 +15,6 @@ export const LAYER: Record<string, number> = {
 	downloads: 5,
 	subtitles: 6,
 	mediaservers: 6,
-	player: 6,
 	alerts: 6,
 	movies: 7,
 	shows: 7,

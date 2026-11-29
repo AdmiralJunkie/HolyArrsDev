@@ -53,10 +53,7 @@ func (a *Auth) JellyfinPlayer(ctx context.Context, userID int64) (PlayerSignIn, 
 	if a.vault == nil {
 		return PlayerSignIn{}, false, nil
 	}
-	var ext, state string
-	var ref sql.NullInt64
-	err := a.s.Read().QueryRowContext(ctx, `SELECT l.external_id, l.token_secret_id, u.state FROM user_links l JOIN users u ON u.id = l.user_id
-		WHERE l.provider = 'jellyfin' AND l.user_id = ?`, userID).Scan(&ext, &ref, &state)
+	ext, ref, state, err := playerLinkOf(ctx, a.s.Read(), userID)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return PlayerSignIn{}, false, nil
@@ -76,8 +73,7 @@ func (a *Auth) JellyfinPlayer(ctx context.Context, userID int64) (PlayerSignIn, 
 // tok: the one kept before goes, and "" keeps none. A link that is not there
 // keeps nothing (sql.ErrNoRows is not returned: linkMediaTx just made it).
 func (a *Auth) keepPlayerTokenTx(ctx context.Context, tx *sql.Tx, userID int64, kind, extID, tok string) error {
-	ids, err := tokenIDs(ctx, tx, "SELECT token_secret_id FROM user_links WHERE token_secret_id IS NOT NULL AND user_id = ? AND provider = ? AND external_id = ?",
-		userID, kind, extID)
+	ids, err := linkTokenRefs(ctx, tx, userID, kind, extID)
 	if err != nil {
 		return err
 	}
@@ -92,8 +88,7 @@ func (a *Auth) keepPlayerTokenTx(ctx context.Context, tx *sql.Tx, userID int64, 
 		}
 		ref = id
 	}
-	if _, err := tx.ExecContext(ctx, "UPDATE user_links SET token_secret_id = ? WHERE user_id = ? AND provider = ? AND external_id = ?",
-		ref, userID, kind, extID); err != nil {
+	if err := setLinkTokenRef(ctx, tx, userID, kind, extID, ref); err != nil {
 		return err
 	}
 	if kind != ProviderJellyfin {
@@ -108,8 +103,7 @@ func (a *Auth) playerTokenOf(ctx context.Context, userID int64) string {
 	if a.vault == nil {
 		return ""
 	}
-	var ref sql.NullInt64
-	err := a.s.Read().QueryRowContext(ctx, "SELECT token_secret_id FROM user_links WHERE provider = 'jellyfin' AND user_id = ?", userID).Scan(&ref)
+	ref, err := playerTokenRefOf(ctx, a.s.Read(), userID)
 	if err != nil || !ref.Valid {
 		return ""
 	}
@@ -181,20 +175,11 @@ func (a *Auth) PlayerServerRemoving(ctx context.Context, kind, serverURL string)
 			return // another Jellyfin server stays connected
 		}
 	}
-	rows, err := a.s.Read().QueryContext(ctx, "SELECT user_id, token_secret_id FROM user_links WHERE provider = 'jellyfin' AND token_secret_id IS NOT NULL")
+	all, err := keptPlayerTokens(ctx, a.s.Read())
 	if err != nil {
 		log.Printf("auth: player sign-ins on a removed server: %v", err)
 		return
 	}
-	type kept struct{ user, ref int64 }
-	var all []kept
-	for rows.Next() {
-		var k kept
-		if err := rows.Scan(&k.user, &k.ref); err == nil {
-			all = append(all, k)
-		}
-	}
-	_ = rows.Close()
 	if len(all) == 0 {
 		return
 	}
@@ -208,7 +193,7 @@ func (a *Auth) PlayerServerRemoving(ctx context.Context, kind, serverURL string)
 			if err := secrets.DeleteTx(ctx, tx, k.ref); err != nil {
 				return err
 			}
-			if _, err := tx.ExecContext(ctx, "UPDATE user_links SET token_secret_id = NULL WHERE provider = 'jellyfin' AND user_id = ? AND token_secret_id = ?", k.user, k.ref); err != nil {
+			if err := dropPlayerTokenRef(ctx, tx, k.user, k.ref); err != nil {
 				return err
 			}
 			if err := database.PutSetting(tx, settingsGroup, playerLostKey(k.user), "1", domain.System, a.now()); err != nil {

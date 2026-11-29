@@ -4,13 +4,16 @@ AppName
 Category
 CollectionType
 Configuration
+Container
 DeleteStatus
 DestDir
 DownloadPaused
 DownloadRate
 DownloadRateHi
 DownloadRateLo
+ETag
 Error
+ErrorCode
 ExParStatus
 FileSizeHi
 FileSizeLo
@@ -29,6 +32,7 @@ Locations
 MarkStatus
 MaxParentalRating
 MediaContainer
+MediaSources
 Metadata
 Metascore
 MinPostTime
@@ -41,6 +45,8 @@ ParStatus
 Parameters
 Path
 PlayCount
+PlaySessionId
+PlaybackPositionTicks
 Policy
 ProductName
 Progress
@@ -49,12 +55,15 @@ Ratings
 RemainingSizeHi
 RemainingSizeLo
 Response
+RunTimeTicks
 ScriptStatus
 SeriesId
 ServerName
 Source
 Status
+SupportsDirectPlay
 TotalRecordCount
+TranscodingUrl
 Type
 UnpackStatus
 UpdateType
@@ -326,6 +335,7 @@ cache_hours
 callback_url
 calls
 calls_24h
+can
 can_act
 can_import
 can_read
@@ -963,6 +973,7 @@ k
 kbpersec
 kdf
 keep
+keep_for_playback
 keep_specials
 keep_up_to_date
 kept
@@ -1338,6 +1349,7 @@ ocr
 off
 off_reason
 official
+offline
 offset
 offset_ms
 ok
@@ -1509,6 +1521,7 @@ pop
 popularity
 port
 position
+position_ticks
 posted_at
 poster
 poster_path
@@ -1950,6 +1963,7 @@ stars
 start
 start_dir
 start_error
+start_ticks
 started
 started_at
 starts
@@ -2131,6 +2145,7 @@ traits
 trakt
 trakt_rating
 trakt_votes
+transcode
 translate_from
 translated
 translations
@@ -2254,6 +2269,7 @@ version_label
 versions
 via
 via_plugin
+video
 videoDetails
 video_codec
 videoname

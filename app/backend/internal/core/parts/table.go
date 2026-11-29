@@ -777,13 +777,4 @@ var routeOwners = map[string]Owner{
 	"POST /api/v1/reports":             Core,
 	"POST /api/v1/reports/{id}/fix":    Core,
 	"POST /api/v1/reports/{id}/reopen": Core,
-
-	// HolyArrsDev: the built-in player.
-	"GET /api/v1/player/titles/{id}":              Media,
-	"POST /api/v1/player/titles/{id}/start":       Media,
-	"GET /api/v1/player/plays/{play}/master.m3u8": Media,
-	"GET /api/v1/player/plays/{play}/part/{n}":    Media,
-	"POST /api/v1/player/plays/{play}/progress":   Media,
-	"POST /api/v1/player/plays/{play}/stop":       Media,
-	"GET /api/v1/player/plays/{play}/file":        Media,
 }
