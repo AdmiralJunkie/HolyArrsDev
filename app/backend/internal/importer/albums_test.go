@@ -331,6 +331,19 @@ func TestPlanTracksShortTitleOnTwoTracksNeedsADecision(t *testing.T) {
 	}
 }
 
+func TestPlanTracksAndSignTwinsNeedADecision(t *testing.T) {
+	at := AlbumTarget{LibraryPath: "/lib", ArtistFolder: "A", Album: "B", Tracks: []Track{
+		{ItemID: 1, Disc: 1, Number: 1, Name: "Rock and Roll", SlotID: 11, Wanted: true},
+		{ItemID: 2, Disc: 1, Number: 2, Name: "Rock & Roll", SlotID: 12, Wanted: true},
+	}}
+	for _, f := range []string{"A1 Rock & Roll.flac", "A2 Rock and Roll.flac"} {
+		st := PlanTracks([]Candidate{{Path: "/d/" + f, Size: 10}}, at)[0]
+		if st.Method == "hardlink" || !strings.Contains(strings.Join(st.Why, " "), "more than one track") {
+			t.Errorf("%s: %s %v (%v), want a decision", f, st.Method, st.TargetSlotIDs, st.Why)
+		}
+	}
+}
+
 func (w albumWorld) haveTracks(t *testing.T, ext, listing string) {
 	t.Helper()
 	names := []string{"Dawn", "Glass River", "Night Train"}

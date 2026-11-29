@@ -172,11 +172,12 @@ func PlanTracks(cands []Candidate, t AlbumTarget) []mediafiles.PlanStep {
 			if len(n) < 3 || !in || disc != 0 && t.Tracks[i].Disc != disc {
 				continue
 			}
-			if hit != nil && fold(hit.Name) == n {
+			k := foldAnd(t.Tracks[i].Name)
+			if hit != nil && foldAnd(hit.Name) == k {
 				same = append(same, &t.Tracks[i])
 				continue
 			}
-			if hit != nil && len(fold(hit.Name)) >= len(n) {
+			if hit != nil && len(foldAnd(hit.Name)) >= len(k) {
 				continue
 			}
 			hit, same = &t.Tracks[i], []*Track{&t.Tracks[i]}
