@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "flutt inn áður{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "mappan {dir} tilheyrir annarri mynd í Safninu",
 	"server.library.emptied-from-in-the-holding-folder": "Tæmdi {removed} úr {name} í biðmöppu {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Náðist ekki í viðbótavefinn",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

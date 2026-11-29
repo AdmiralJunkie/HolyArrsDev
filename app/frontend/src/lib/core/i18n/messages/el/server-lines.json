@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "εισήχθη παλαιότερα{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "ο φάκελός του {dir} ανήκει σε άλλη ταινία στη Βιβλιοθήκη",
 	"server.library.emptied-from-in-the-holding-folder": "Αδειάστηκαν {removed} από το «{name}» στον φάκελο αναμονής του {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Δεν ήταν δυνατή η πρόσβαση στον ιστότοπο πρόσθετων",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "importerad tidigare{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "dess mapp {dir} tillhör en annan film i Biblioteket",
 	"server.library.emptied-from-in-the-holding-folder": "Tömde {removed} från {name} i väntemappen för {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Kunde inte nå plugin-webbplatsen",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

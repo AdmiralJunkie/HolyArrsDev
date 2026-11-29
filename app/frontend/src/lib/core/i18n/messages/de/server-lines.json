@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "schon früher importiert{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "sein Ordner {dir} gehört zu einem anderen Film in der Bibliothek",
 	"server.library.emptied-from-in-the-holding-folder": "{removed} aus {name} im Ordner für Zurückgehaltenes von {label} geleert",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Plugin-Seite nicht erreichbar",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

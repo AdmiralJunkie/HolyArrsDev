@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "تم استيراده من قبل{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "مجلده {dir} يخص فيلمًا آخر في المكتبة",
 	"server.library.emptied-from-in-the-holding-folder": "أُفرغ {removed} من {name} في مجلد الاحتفاظ لـ {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "تعذّر الوصول إلى موقع الإضافات",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

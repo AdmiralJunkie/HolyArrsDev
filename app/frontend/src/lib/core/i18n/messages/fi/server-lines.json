@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "tuotu aiemmin{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "sen kansio {dir} kuuluu toiselle Kirjaston elokuvalle",
 	"server.library.emptied-from-in-the-holding-folder": "Tyhjennetty {removed} kohteesta {name} kansion {label} säilytyskansiossa",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Laajennussivustoon ei saatu yhteyttä",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

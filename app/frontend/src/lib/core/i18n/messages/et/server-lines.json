@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "varem imporditud{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "selle kaust {dir} kuulub Kogus teisele filmile",
 	"server.library.emptied-from-in-the-holding-folder": "{removed} tühjendati kaustast {name} kausta {label} ooteruumis",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Pluginate saidiga ei saanud ühendust",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

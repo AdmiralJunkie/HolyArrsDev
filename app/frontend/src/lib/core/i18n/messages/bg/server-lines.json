@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "внесено преди{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "папката му {dir} принадлежи на друг филм в Библиотеката",
 	"server.library.emptied-from-in-the-holding-folder": "Изпразнени {removed} от {name} в папката за задържане на {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Сайтът с добавки не е достъпен",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

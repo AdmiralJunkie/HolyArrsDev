@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "импортировано ранее{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "его папка {dir} принадлежит другому фильму в Библиотеке",
 	"server.library.emptied-from-in-the-holding-folder": "Очищено {removed} из {name} в папке отложенных в {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Не удалось связаться с сайтом плагинов",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

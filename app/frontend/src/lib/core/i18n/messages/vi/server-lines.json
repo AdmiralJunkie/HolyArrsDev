@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "đã nhập trước đây{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "thư mục {dir} của nó thuộc về một phim khác trong Thư viện",
 	"server.library.emptied-from-in-the-holding-folder": "Đã dọn {removed} khỏi {name} trong thư mục lưu giữ của {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Không thể kết nối tới trang plugin",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

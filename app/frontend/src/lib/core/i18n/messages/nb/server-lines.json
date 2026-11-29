@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "importert før{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "mappen {dir} tilhører en annen film i Biblioteket",
 	"server.library.emptied-from-in-the-holding-folder": "Tømte {removed} fra {name} i oppbevaringsmappen til {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Fikk ikke kontakt med utvidelsessiden",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

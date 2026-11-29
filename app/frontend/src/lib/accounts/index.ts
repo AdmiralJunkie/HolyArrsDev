@@ -76,3 +76,5 @@ export { createSigninWays } from './signin-ways.svelte.ts';
 export { playerStatus, loadPlayerStatus, playerPins } from './player-status.svelte.ts';
 export { default as LinkLogo } from './LinkLogo.svelte';
 export { hasLinkLogo } from './media-link.ts';
+export { default as NewPeopleCard } from './NewPeopleCard.svelte';
+export type { NewPeople } from './NewPeopleCard.svelte';

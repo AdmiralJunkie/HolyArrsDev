@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "importēts agrāk{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "tā mape {dir} pieder citai Bibliotēkas filmai",
 	"server.library.emptied-from-in-the-holding-folder": "{removed} iztukšoti no {name} aizturēšanas mapē: {label}",
+	"server.plugins.couldn-t-reach-the-plugin-site": "Neizdevās sasniegt spraudņu vietni",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

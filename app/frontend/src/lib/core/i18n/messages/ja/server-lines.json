@@ -2471,6 +2471,7 @@
 	"server.migrate.imported-before-2": "以前にインポート済み{title}",
 	"server.migrate.its-folder-belongs-to-another-movie": "フォルダー {dir} はライブラリ内の別の映画のものです",
 	"server.library.emptied-from-in-the-holding-folder": "{label} の保留フォルダー内の {name} から {removed} を空にしました",
+	"server.plugins.couldn-t-reach-the-plugin-site": "プラグインサイトに接続できませんでした",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",
