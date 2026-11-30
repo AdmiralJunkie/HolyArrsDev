@@ -99,7 +99,7 @@
 			{#if serverName(first)}<span class="name">{serverName(first)}</span>{/if}
 		</button>
 		{#if others.length || links.length}
-			<Popover label={t('mediaservers.player.moreWays')} icon="chevronDown" align="end" width={260} bind:open haspopup="menu" panelRole="none" onopen={focusFirst}>
+			<Popover label={t('mediaservers.player.moreWays')} icon="chevronDown" align="end" width={200} bind:open haspopup="menu" panelRole="none" onopen={focusFirst}>
 				{#snippet children(close)}
 					<div class="menu" role="menu" aria-label={t('mediaservers.player.moreWays')} tabindex="-1" onkeydown={nav}>
 						{#each others as s (s.id)}
@@ -137,11 +137,12 @@
 	.play-menu :global(.ui-pop > .trigger:hover), .play-menu :global(.ui-pop > .trigger[aria-expanded='true']) { background: rgb(0 0 0 / 6%); color: #111; }
 	/* The menu itself, as upstream's Menu draws its entries. */
 	.menu { display: flex; flex-direction: column; outline: none; }
-	.item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding-inline: 8px 10px; border-radius: 8px; color: var(--text); font: var(--t-callout); font-size: 15px; text-align: start; text-decoration: none; }
+	.item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding-inline: 8px 10px; border-radius: 8px; color: var(--text); font: var(--t-callout); font-size: 15px; text-align: start; text-decoration: none; }
 	.item:hover, .item:focus-visible { background: var(--surface-3); outline: none; }
 	.item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 	.ic { width: 20px; display: grid; place-items: center; color: var(--text-muted); flex: none; }
-	.grow { flex: 1; min-width: 0; padding-block: 6px; }
+	/* The logo sits right after the words ("Open in [logo]"), not pushed to the far edge. */
+	.grow { flex: none; padding-block: 6px; }
 	.item .name { color: var(--text-muted); font-size: 13px; }
 	.sep { height: 1px; margin: 5px 8px; background: var(--line); }
 	@media (pointer: coarse) { .item { min-height: 44px; } }
