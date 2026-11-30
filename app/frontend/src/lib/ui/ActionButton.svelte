@@ -1,11 +1,14 @@
 <script lang="ts">
 	// A glass action button or link, round with a hover label or a pill with text.
 	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import type { Snippet } from 'svelte';
 	import Icon, { type IconName } from './Icon.svelte';
 	import { press } from '../core/motion.ts';
 
 	type Props = Omit<HTMLButtonAttributes, 'children'> & {
 		icon: IconName;
+		// Drawn in place of the icon (HolyArrsDev: the kept bell).
+		glyph?: Snippet;
 		label: string;
 		caption?: string;
 		href?: string;
@@ -16,7 +19,7 @@
 		// A link to another app (a media server) opens in a new tab.
 		target?: '_blank';
 	};
-	let { icon, label, caption, href, target, primary = false, pill = false, pressed, busy = false, type = 'button', class: cls = '', ...rest }: Props = $props();
+	let { icon, glyph, label, caption, href, target, primary = false, pill = false, pressed, busy = false, type = 'button', class: cls = '', ...rest }: Props = $props();
 	// Icon-only round button unless it is primary or a pill.
 	const round = $derived(!primary && !pill);
 	const word = $derived(caption ?? label);
@@ -26,7 +29,7 @@
 
 <!-- Shared body for the link and button forms. -->
 {#snippet inner()}
-	<Icon name={icon} size={round ? 20 : 18} />
+	{#if glyph}{@render glyph()}{:else}<Icon name={icon} size={round ? 20 : 18} />{/if}
 	{#if round}<span class="tip" aria-hidden="true">{word}</span>{:else}<span class="cap">{word}</span>{/if}
 {/snippet}
 
