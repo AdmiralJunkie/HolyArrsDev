@@ -81,6 +81,21 @@
 	// A Kid account asked for a title above its age-rating limit (403).
 	let blocked = $state(false);
 
+	// HolyArrsDev: the kept bell's line break. It only opens a new line when the buttons before it fit on one; if they have already wrapped, the bell joins their last line rather than starting a third.
+	function lineBreak(el: HTMLElement) {
+		const row = el.parentElement;
+		if (!row || typeof ResizeObserver === 'undefined') return;
+		const check = () => {
+			const first = row.firstElementChild;
+			let prev = el.previousElementSibling;
+			while (prev && !prev.getBoundingClientRect().height) prev = prev.previousElementSibling;
+			el.classList.toggle('off', !!first && !!prev && prev.getBoundingClientRect().top >= first.getBoundingClientRect().bottom);
+		};
+		const ro = new ResizeObserver(check);
+		ro.observe(row);
+		check();
+		return { destroy: () => ro.disconnect() };
+	}
 	const own = createOwnedTitle();
 	const manage = $derived(own.manage);
 	const owned = $derived(own.owned);
@@ -502,8 +517,8 @@
 					<!-- HolyArrsDev: the kept bell starts a second line, Following and the trailer after it. A manager switches a movie's keep here; otherwise (TV, for now) it opens the Library tab. -->
 					{@const look = keepLook(owned)}
 					{@const flip = d.kind === 'movie' && manage}
-					<span class="hero-break" aria-hidden="true"></span>
-					<ActionButton icon="bell" label={keepWords(owned)} pressed={flip ? look === 'on' : undefined} busy={own.busyAction === 'keep'} onclick={() => (flip ? own.ownRun('keep') : own.setTab('library'))} data-testid="hero-keep">
+					<span class="hero-break" aria-hidden="true" use:lineBreak></span>
+					<ActionButton icon="bell" label={keepWords(owned)} tipAt="above-start" busy={own.busyAction === 'keep'} onclick={() => (flip ? own.ownRun('keep') : own.setTab('library'))} data-testid="hero-keep">
 						{#snippet glyph()}<span class="hero-keep {look}"><KeepBell {look} size={20} bare /></span>{/snippet}
 					</ActionButton>
 				{/if}
@@ -657,7 +672,8 @@
 	.all-grid.people { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 	/* HolyArrsDev: a line break in the hero's buttons; what follows it rises by one gap, since the empty line adds a second. */
 	.hero-break { flex-basis: 100%; height: 0; }
-	.hero-break ~ :global(*) { margin-top: calc(-1 * clamp(10px, .6vw, 14px)); }
+	.hero-break:global(.off) { display: none; }
+	.hero-break:not(:global(.off)) ~ :global(*) { margin-top: calc(-1 * clamp(10px, .6vw, 14px)); }
 	.hero-keep { display: grid; place-items: center; }
 	.hero-keep.on, .hero-keep.part { color: #5fd38d; }
 	.lead { max-width: 72ch; margin: 0; font: 400 16px/1.55 var(--font-ui); color: var(--text); }
