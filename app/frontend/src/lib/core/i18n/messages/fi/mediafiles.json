@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "Koskematon tila on päällä, joten tiedostot jäävät lataajaan.",
 	"mediafiles.releaseSheet.openPage": "Avaa kohteen {name} sivu lähteessä {source}",
 	"mediafiles.byHand.moved": "Siirretty Kirjastoon",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

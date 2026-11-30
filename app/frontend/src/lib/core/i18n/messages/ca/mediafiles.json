@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "El mode sense intervenció està activat, així que els fitxers es queden al gestor de baixades.",
 	"mediafiles.releaseSheet.openPage": "Obre la pàgina de {name} a {source}",
 	"mediafiles.byHand.moved": "Mogut a la Biblioteca",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

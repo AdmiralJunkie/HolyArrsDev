@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "Режим «без втручання» увімкнено, тож файли лишаються в завантажувачі.",
 	"mediafiles.releaseSheet.openPage": "Відкрити сторінку {name} на {source}",
 	"mediafiles.byHand.moved": "Переміщено до Бібліотеки",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

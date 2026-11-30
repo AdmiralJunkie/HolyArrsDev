@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "Hands-off-Modus ist an, daher bleiben die Dateien im Downloader.",
 	"mediafiles.releaseSheet.openPage": "Seite zu {name} auf {source} öffnen",
 	"mediafiles.byHand.moved": "In die Bibliothek verschoben",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

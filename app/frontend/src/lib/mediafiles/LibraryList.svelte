@@ -112,7 +112,7 @@
 	const actsW = $derived(12 + (touchActs ? 48 : 0));
 	const factCols = $derived(chosenCols.filter((c) => c.id !== 'status'));
 	const rowStatus = $derived(kind === 'all' || chosenCols.some((c) => c.id === 'status'));
-	const rowW = (c: Column) => (c.id === 'status' ? 168 : colPx(c));
+	const rowW = (c: Column) => colPx(c);
 	// All mixes kinds, so its rows show the status, and the score only while sorted by it.
 	const rowPool = $derived(kind === 'all' ? [columnsFor('movie')[0], ...factCols.filter((c) => c.id === 'score' && sort.key === 'score')] : chosenCols);
 	const rowFit = $derived.by(() => {
@@ -132,7 +132,9 @@
 	const rowH = (k: string) => bannerHeight(bannerW, k) + ART_GAP;
 	// Music's square art packs a little tighter; the All view keeps the 2:3 columns.
 	const gridMin = $derived(posterMinFor(posterSize, kind === 'artist' ? 'artist' : 'movie'));
-	const colWidths = $derived([`${bannerW}px`, '28px', 'minmax(180px, 1fr)', ...(kind === 'all' ? [] : shownCols.map((c) => c.width))]);
+	// Banners: each column keeps its width as a floor and takes a share of any spare room in proportion to it (the title's 180px floor makes its 2fr), so the columns spread across the row together.
+	const flexWidth = (c: Column) => (/^\d+px$/.test(c.width) ? `minmax(${c.width}, ${parseInt(c.width, 10) / 90}fr)` : c.width);
+	const colWidths = $derived([`${bannerW}px`, '28px', 'minmax(180px, 2fr)', ...(kind === 'all' ? [] : shownCols.map(flexWidth))]);
 	const gridCols = $derived(colWidths.join(' '));
 	// One width for every row (header included), so columns line up.
 	const tableMin = $derived(tableMinWidth(colWidths));
@@ -647,9 +649,8 @@
 	.h.more { position: absolute; right: 6px; top: 50%; translate: 0 -50%; padding: 3px 5px; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); letter-spacing: 0; cursor: help; }
 	/* In Rows the mark has its own 28 px track at the end of the facts. */
 	.lh .h.more { position: static; translate: none; justify-self: start; }
-	.h.num, .c.num { text-align: right; justify-self: end; }
+	/* Numbers read from the left, as in Rows, so the last column sits beside the one before it, not against the far edge. */
 	.sort { display: inline-flex; align-items: center; gap: 4px; padding: 6px 0; border: 0; background: none; cursor: pointer; }
-	.sort.num { justify-content: flex-end; }
 	.sort[aria-pressed='true'] { color: var(--text); }
 	.sort:hover { color: var(--text); }
 	.sort:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
