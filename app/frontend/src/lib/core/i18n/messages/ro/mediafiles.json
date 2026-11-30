@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Vezi ce au Sursele tale înainte să-l adaugi. Nimic nu se adaugă până nu alegi una.",
 	"mediafiles.delete.handsOffKept": "Modul fără intervenție este activ, deci fișierele rămân în programul de descărcare.",
 	"mediafiles.releaseSheet.openPage": "Deschide pagina pentru {name} pe {source}",
-	"mediafiles.byHand.moved": "Mutat în Bibliotecă"
+	"mediafiles.byHand.moved": "Mutat în Bibliotecă",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

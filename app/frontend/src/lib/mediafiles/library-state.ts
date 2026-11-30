@@ -64,8 +64,36 @@ export function partlyKept(t: TitleView): boolean {
 	return t.kind === 'show' && !t.keep_up_to_date && (t.show?.seasons ?? []).some((x) => !x.dropped && (x.keep_up_to_date || (x.kept ?? 0) > 0));
 }
 
-// Not kept, or kept in part when a season or episode still is.
-const notKept = (t: TitleView) => make('not_kept', tr(partlyKept(t) ? 'mediafiles.state.keptInPart' : 'mediafiles.state.notKept'));
+// The quality a title was added at (its first Version), shown with Missing and on the kept bell.
+export const wantedQuality = (t: Pick<TitleView, 'versions'>): string | undefined => t.versions?.[0]?.label || undefined;
+
+// Missing, at the quality it was added at.
+const missingWords = (t: TitleView) => {
+	const q = wantedQuality(t);
+	return q ? tr('mediafiles.state.missingQ', { q }) : tr('mediafiles.state.missing');
+};
+
+// Not kept up to date and nothing there: the status says Missing, as for a kept title, but it keeps the quiet not_kept
+// state, so it is no problem to fix and sorts with the other titles that are switched off. Whether a title is kept is
+// the bell's to say (keepLook), not the status's.
+const notKept = (t: TitleView) => make('not_kept', missingWords(t));
+
+// The kept bell: on (kept up to date), part (a show off as a whole that still keeps a season or an episode) or off.
+export type KeepLook = 'on' | 'part' | 'off';
+
+export function keepLook(t: TitleView): KeepLook {
+	if (t.keep_up_to_date) return 'on';
+	return partlyKept(t) ? 'part' : 'off';
+}
+
+// The bell's words: Kept up to date · 4K, Not kept up to date · 4K, or Partly kept up to date.
+export function keepWords(t: TitleView): string {
+	const look = keepLook(t);
+	if (look === 'part') return tr('mediafiles.keep.part');
+	const q = wantedQuality(t);
+	if (look === 'on') return q ? tr('mediafiles.keep.onQ', { q }) : tr('mediafiles.poster.kept');
+	return q ? tr('mediafiles.keep.offQ', { q }) : tr('mediafiles.poster.notKept');
+}
 
 // Anything ranked at or above Better copy needs attention.
 export function isProblem(s: LibState | null): boolean {
@@ -117,15 +145,16 @@ function movieState(t: TitleView, now: number): LibState {
 	const q = quality(t);
 	if (st('better_wanted')) return make('better_wanted', q ? tr('mediafiles.state.betterCopyQ', { q }) : tr('mediafiles.state.betterCopy'));
 	const has = slots.some((s) => s.state === 'in_library' || s.state === 'no_hardlink' || !!s.file);
-	if (!t.keep_up_to_date) return make('not_kept', has && q ? tr('mediafiles.state.notKeptQ', { q }) : tr('mediafiles.state.notKept'));
+	// A file there is In library, kept up to date or not.
 	if (has) return make('in_library', q ? tr('mediafiles.state.inLibraryQ', { q }) : tr('mediafiles.state.inLibrary'));
+	if (!t.keep_up_to_date) return notKept(t);
 	const ask = askState(askOf(t));
 	if (ask) return ask;
 	if (st('not_out_yet') || st('waiting')) {
 		const d = t.digital_date ?? t.physical_date ?? t.cinema_date;
 		return make('not_out_yet', d && Date.parse(d) > now ? tr('mediafiles.state.upcomingOn', { date: date(d) }) : tr('mediafiles.state.upcoming'));
 	}
-	return make('missing', tr('mediafiles.state.missing'));
+	return make('missing', missingWords(t));
 }
 
 // Same idea as movieState, using the show or artist counts.
@@ -144,7 +173,7 @@ function groupState(t: TitleView, now: number): LibState | null {
 		const ask = askState(askOf(t));
 		if (ask) return ask;
 	}
-	if (!t.keep_up_to_date && s.missing === 0) return notKept(t);
+	if (!t.keep_up_to_date && s.missing === 0) return s.in_library > 0 ? make('in_library', tr('mediafiles.state.inLibrary')) : notKept(t);
 	if (show && t.show) {
 		const kept = t.show.seasons.filter((x) => x.keep_up_to_date && !x.dropped);
 		if (kept.length > 0 && kept.every((x) => x.number === 0)) return make('specials_only', tr('mediafiles.state.specialsOnly', { n: t.show.in_library }));

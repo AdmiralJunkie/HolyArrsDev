@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Se hvad dine Kilder har, før du tilføjer den. Intet tilføjes, før du vælger en.",
 	"mediafiles.delete.handsOffKept": "Hands-off-tilstand er slået til, så filerne bliver i Downloader.",
 	"mediafiles.releaseSheet.openPage": "Åbn siden for {name} på {source}",
-	"mediafiles.byHand.moved": "Flyttet til Biblioteket"
+	"mediafiles.byHand.moved": "Flyttet til Biblioteket",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

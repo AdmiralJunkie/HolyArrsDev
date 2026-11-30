@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Vaata enne lisamist, mis sinu Allikatel on. Midagi ei lisata enne, kui sa ühe valid.",
 	"mediafiles.delete.handsOffKept": "Sekkumiseta režiim on sees, seega jäävad failid allalaadijasse.",
 	"mediafiles.releaseSheet.openPage": "Ava {name} leht saidil {source}",
-	"mediafiles.byHand.moved": "Teisaldatud Kogusse"
+	"mediafiles.byHand.moved": "Teisaldatud Kogusse",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

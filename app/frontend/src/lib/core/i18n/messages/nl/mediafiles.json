@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Kijk wat je Bronnen hebben voordat je hem toevoegt. Er wordt niets toegevoegd tot je er een kiest.",
 	"mediafiles.delete.handsOffKept": "Handen-af-modus staat aan, dus de bestanden blijven in de Downloader.",
 	"mediafiles.releaseSheet.openPage": "Pagina van {name} openen op {source}",
-	"mediafiles.byHand.moved": "Naar de Bibliotheek verplaatst"
+	"mediafiles.byHand.moved": "Naar de Bibliotheek verplaatst",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

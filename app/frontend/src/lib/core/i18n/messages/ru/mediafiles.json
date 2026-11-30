@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Посмотрите, что есть у ваших Источников, прежде чем добавлять. Ничего не добавится, пока вы не выберете релиз.",
 	"mediafiles.delete.handsOffKept": "Режим «без вмешательства» включён, поэтому файлы остаются в загрузчике.",
 	"mediafiles.releaseSheet.openPage": "Открыть страницу {name} на {source}",
-	"mediafiles.byHand.moved": "Перемещено в Библиотеку"
+	"mediafiles.byHand.moved": "Перемещено в Библиотеку",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+
+describe('the kept bell in the Library views', () => {
+	const list = read('./LibraryList.svelte');
+	it('is one component in every view, and the Kept column is gone', () => {
+		expect(list.match(/<KeepBell look=\{keepLook\(t\)\} label=\{keepWords\(t\)\}/g)).toHaveLength(3);
+		expect(list).not.toMatch(/c\.id === 'kept'/);
+		expect(read('./table.ts')).not.toMatch(/col\('kept'/);
+		expect(read('./LibraryPoster.svelte')).toMatch(/<KeepBell look=\{keep\} size=\{15\} bare \/>/);
+	});
+	it('has its own column in Rows, after the title, with a slim end', () => {
+		expect(list).toMatch(/\.lh, \.lr \{ display: grid; grid-template-columns: 52px minmax\(120px, 1fr\) 26px var\(--facts, 150px\) var\(--acts-w, 12px\);/);
+		expect(list).toMatch(/<span class="lk"><KeepBell look=\{keepLook\(t\)\} label=\{keepWords\(t\)\} \/><\/span>\{#if !rowCols\.length\}/);
+		expect(list).toMatch(/const actsW = \$derived\(12 \+ \(touchActs \? 48 : 0\)\);/);
+	});
+	it('draws kept as a solid bell with the tick cut out', () => {
+		const bell = read('./KeepBell.svelte');
+		expect(bell).toMatch(/<mask id="keep-tick-\{id\}"/);
+		expect(bell).toMatch(/<g mask="url\(#keep-tick-\{id\}\)">\s*<path d="M6\.75[^"]*z" fill="currentColor"/);
+		expect(bell).toMatch(/<Icon name=\{look === 'part' \? 'bellOn' : 'bell'\} \{size\} \/>/);
+	});
+});
