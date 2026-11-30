@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "Режимът „без намеса“ е включен, затова файловете остават в програмата за изтегляне.",
 	"mediafiles.releaseSheet.openPage": "Отвори страницата на {name} в {source}",
 	"mediafiles.byHand.moved": "Преместено в Библиотеката",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

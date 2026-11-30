@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "La modalità senza intervento è attiva, quindi i file restano nel Downloader.",
 	"mediafiles.releaseSheet.openPage": "Apri la pagina di {name} su {source}",
 	"mediafiles.byHand.moved": "Spostato nella Libreria",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

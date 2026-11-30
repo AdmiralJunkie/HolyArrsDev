@@ -3,7 +3,6 @@
 import type { TitleView } from '../core/types.ts';
 import type { StatusKind } from '#lib/ui/StatusPill.svelte';
 import type { IconName } from '#lib/ui/Icon.svelte';
-import { quality } from '#lib/ui/title-cards.ts';
 import { serverWords } from '../core/i18n/server-words.ts';
 import { date } from '../core/format.ts';
 import { t as tr } from '../core/i18n/i18n.svelte.ts';
@@ -64,19 +63,14 @@ export function partlyKept(t: TitleView): boolean {
 	return t.kind === 'show' && !t.keep_up_to_date && (t.show?.seasons ?? []).some((x) => !x.dropped && (x.keep_up_to_date || (x.kept ?? 0) > 0));
 }
 
-// The quality a title was added at (its first Version), shown with Missing and on the kept bell.
-export const wantedQuality = (t: Pick<TitleView, 'versions'>): string | undefined => t.versions?.[0]?.label || undefined;
-
-// Missing, at the quality it was added at.
-const missingWords = (t: TitleView) => {
-	const q = wantedQuality(t);
-	return q ? tr('mediafiles.state.missingQ', { q }) : tr('mediafiles.state.missing');
-};
+// The quality a title is kept at (its quality profile), named on the kept bell. The status leaves it out: the
+// Quality column says it.
+export const wantedQuality = (t: Pick<TitleView, 'pick_rules_name'>): string | undefined => t.pick_rules_name || undefined;
 
 // Not kept up to date and nothing there: the status says Missing, as for a kept title, but it keeps the quiet not_kept
 // state, so it is no problem to fix and sorts with the other titles that are switched off. Whether a title is kept is
 // the bell's to say (keepLook), not the status's.
-const notKept = (t: TitleView) => make('not_kept', missingWords(t));
+const notKept = () => make('not_kept', tr('mediafiles.state.missing'));
 
 // The kept bell: on (kept up to date), part (a show off as a whole that still keeps a season or an episode) or off.
 export type KeepLook = 'on' | 'part' | 'off';
@@ -142,19 +136,18 @@ function movieState(t: TitleView, now: number): LibState {
 		return make('downloading', tr('mediafiles.state.downloadingPct', { p }), p);
 	}
 	if (slots.some((s) => s.file?.State === 'missing')) return make('missing_file', tr('mediafiles.state.missingFile'));
-	const q = quality(t);
-	if (st('better_wanted')) return make('better_wanted', q ? tr('mediafiles.state.betterCopyQ', { q }) : tr('mediafiles.state.betterCopy'));
+	if (st('better_wanted')) return make('better_wanted', tr('mediafiles.state.betterCopy'));
 	const has = slots.some((s) => s.state === 'in_library' || s.state === 'no_hardlink' || !!s.file);
-	// A file there is In library, kept up to date or not.
-	if (has) return make('in_library', q ? tr('mediafiles.state.inLibraryQ', { q }) : tr('mediafiles.state.inLibrary'));
-	if (!t.keep_up_to_date) return notKept(t);
+	// A file there is In library, kept up to date or not; the quality is the Quality column's to show.
+	if (has) return make('in_library', tr('mediafiles.state.inLibrary'));
+	if (!t.keep_up_to_date) return notKept();
 	const ask = askState(askOf(t));
 	if (ask) return ask;
 	if (st('not_out_yet') || st('waiting')) {
 		const d = t.digital_date ?? t.physical_date ?? t.cinema_date;
 		return make('not_out_yet', d && Date.parse(d) > now ? tr('mediafiles.state.upcomingOn', { date: date(d) }) : tr('mediafiles.state.upcoming'));
 	}
-	return make('missing', missingWords(t));
+	return make('missing', tr('mediafiles.state.missing'));
 }
 
 // Same idea as movieState, using the show or artist counts.
@@ -168,12 +161,12 @@ function groupState(t: TitleView, now: number): LibState | null {
 	const failed = s.failed ?? 0;
 	if (failed > 0) return make('failed', tr('mediafiles.state.failedN', { n: failed }));
 	if (dl > 0) return make('downloading', tr('mediafiles.state.downloadingN', { n: dl }));
-	if (!s.in_library && !s.missing && !s.not_out_yet && !s.better_wanted && !askOf(t)) return t.keep_up_to_date ? null : notKept(t);
+	if (!s.in_library && !s.missing && !s.not_out_yet && !s.better_wanted && !askOf(t)) return t.keep_up_to_date ? null : notKept();
 	if (s.in_library === 0 && s.missing === 0) {
 		const ask = askState(askOf(t));
 		if (ask) return ask;
 	}
-	if (!t.keep_up_to_date && s.missing === 0) return s.in_library > 0 ? make('in_library', tr('mediafiles.state.inLibrary')) : notKept(t);
+	if (!t.keep_up_to_date && s.missing === 0) return s.in_library > 0 ? make('in_library', tr('mediafiles.state.inLibrary')) : notKept();
 	if (show && t.show) {
 		const kept = t.show.seasons.filter((x) => x.keep_up_to_date && !x.dropped);
 		if (kept.length > 0 && kept.every((x) => x.number === 0)) return make('specials_only', tr('mediafiles.state.specialsOnly', { n: t.show.in_library }));

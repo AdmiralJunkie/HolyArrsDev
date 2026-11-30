@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "Nesikišimo režimas įjungtas, todėl failai lieka atsisiuntėjuje.",
 	"mediafiles.releaseSheet.openPage": "Atidaryti {name} puslapį svetainėje {source}",
 	"mediafiles.byHand.moved": "Perkelta į Biblioteką",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

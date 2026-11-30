@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "免操作模式已开启，所以文件留在下载器中。",
 	"mediafiles.releaseSheet.openPage": "在 {source} 上打开 {name} 的页面",
 	"mediafiles.byHand.moved": "已移到媒体库",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

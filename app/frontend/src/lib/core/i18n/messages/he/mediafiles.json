@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "מצב ללא התערבות פעיל, ולכן הקבצים נשארים במוריד.",
 	"mediafiles.releaseSheet.openPage": "פתיחת הדף של {name} ב-{source}",
 	"mediafiles.byHand.moved": "הועבר לספרייה",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

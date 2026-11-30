@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "ハンズオフモードがオンのため、ファイルはダウンローダーに残ります。",
 	"mediafiles.releaseSheet.openPage": "{source} で {name} のページを開く",
 	"mediafiles.byHand.moved": "ライブラリへ移動しました",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

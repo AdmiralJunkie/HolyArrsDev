@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "Η λειτουργία χωρίς παρέμβαση είναι ενεργή, οπότε τα αρχεία μένουν στο πρόγραμμα λήψης.",
 	"mediafiles.releaseSheet.openPage": "Άνοιγμα της σελίδας του {name} στο {source}",
 	"mediafiles.byHand.moved": "Μετακινήθηκε στη Βιβλιοθήκη",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

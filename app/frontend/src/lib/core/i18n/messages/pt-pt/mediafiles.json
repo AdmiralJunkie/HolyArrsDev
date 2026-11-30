@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "O modo sem intervenção está ativo, por isso os ficheiros ficam no gestor de downloads.",
 	"mediafiles.releaseSheet.openPage": "Abrir a página de {name} em {source}",
 	"mediafiles.byHand.moved": "Movido para a Biblioteca",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"

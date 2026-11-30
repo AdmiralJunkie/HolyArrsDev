@@ -577,7 +577,6 @@
 	"mediafiles.delete.handsOffKept": "हैंड्स-ऑफ़ मोड चालू है, इसलिए फ़ाइलें डाउनलोडर में ही रहती हैं।",
 	"mediafiles.releaseSheet.openPage": "{source} पर {name} का पेज खोलें",
 	"mediafiles.byHand.moved": "लाइब्रेरी में ले जाया गया",
-	"mediafiles.state.missingQ": "Missing · {q}",
 	"mediafiles.keep.onQ": "Kept up to date · {q}",
 	"mediafiles.keep.offQ": "Not kept up to date · {q}",
 	"mediafiles.keep.part": "Partly kept up to date"
