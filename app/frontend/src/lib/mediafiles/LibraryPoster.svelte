@@ -183,7 +183,7 @@
 			<div class="g-acts">
 				{#if canManage}
 					<button type="button" class="g-btn" onclick={() => onsearch?.()} aria-label={t('mediafiles.poster.searchFor', { title })} title={t('mediafiles.select.searchNow')}><Icon name="search" size={15} /></button>
-					<button type="button" class="g-btn" class:on={kept} aria-pressed={kept} onclick={() => onkeep?.(!kept)} aria-label={t('mediafiles.poster.keepFor', { title })} title={keepLabel || t(kept ? 'mediafiles.poster.kept' : 'mediafiles.poster.notKept')}><KeepBell look={keep} size={15} bare /></button>
+					<button type="button" class="g-btn" class:on={keep !== 'off'} aria-pressed={kept} onclick={() => onkeep?.(!kept)} aria-label={t('mediafiles.poster.keepFor', { title })} title={keepLabel || t(kept ? 'mediafiles.poster.kept' : 'mediafiles.poster.notKept')}><KeepBell look={keep} size={15} bare /></button>
 				{/if}
 				<a class="g-open" {href} tabindex="-1">{t('mediafiles.poster.open')}<Icon name="chevronRight" size={14} /></a>
 			</div>
