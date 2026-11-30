@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Tingnan kung ano ang meron sa iyong mga Source bago ito idagdag. Walang idadagdag hangga't hindi ka pumipili.",
 	"mediafiles.delete.handsOffKept": "Naka-on ang hands-off mode, kaya nananatili ang mga file sa Downloader.",
 	"mediafiles.releaseSheet.openPage": "Buksan ang page ng {name} sa {source}",
-	"mediafiles.byHand.moved": "Inilipat sa Library"
+	"mediafiles.byHand.moved": "Inilipat sa Library",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

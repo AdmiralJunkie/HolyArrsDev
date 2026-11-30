@@ -9,7 +9,7 @@ export type LibKind = 'movie' | 'show' | 'artist';
 
 export type ColumnId =
 	| 'status' | 'network' | 'rules' | 'next' | 'last' | 'seasons' | 'episodes' | 'added' | 'year' | 'size' | 'genres' | 'rating' | 'score' | 'path'
-	| 'release' | 'runtime' | 'series' | 'albums' | 'tracks' | 'latest' | 'requested' | 'quality' | 'kept' | 'showstate' | 'activity' | 'codec' | 'audio';
+	| 'release' | 'runtime' | 'series' | 'albums' | 'tracks' | 'latest' | 'requested' | 'quality' | 'showstate' | 'activity' | 'codec' | 'audio';
 
 export interface Column {
 	id: ColumnId;
@@ -106,7 +106,6 @@ export function columnsFor(kind: LibKind): Column[] {
 			col('score', '84px', false, true),
 			col('requested', '130px', false),
 			col('quality', '130px', false),
-			col('kept', '72px', false),
 			col('showstate', '100px', false),
 			col('activity', '110px', false, true),
 			col('path', 'minmax(160px, 1fr)', false)
@@ -121,7 +120,6 @@ export function columnsFor(kind: LibKind): Column[] {
 			col('rules', '120px', true),
 			col('albums', '84px', false, true),
 			col('requested', '130px', false),
-			col('kept', '72px', false),
 			col('activity', '110px', false, true),
 			col('path', 'minmax(160px, 1fr)', false)
 		];
@@ -141,7 +139,6 @@ export function columnsFor(kind: LibKind): Column[] {
 		col('quality', '130px', false),
 		col('codec', '84px', false),
 		col('audio', '150px', false),
-		col('kept', '72px', false),
 		col('activity', '110px', false, true),
 		col('path', 'minmax(160px, 1fr)', false)
 	];

@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Eklemeden önce Kaynaklarınızda ne olduğunu görün. Birini seçene kadar hiçbir şey eklenmez.",
 	"mediafiles.delete.handsOffKept": "Dokunmama modu açık, bu yüzden dosyalar indiricide kalır.",
 	"mediafiles.releaseSheet.openPage": "{source} üzerinde {name} sayfasını aç",
-	"mediafiles.byHand.moved": "Kütüphaneye taşındı"
+	"mediafiles.byHand.moved": "Kütüphaneye taşındı",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

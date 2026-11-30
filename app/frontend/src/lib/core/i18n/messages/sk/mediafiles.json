@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Pozrite sa, čo majú vaše Zdroje, skôr než ho pridáte. Nič sa nepridá, kým jedno nevyberiete.",
 	"mediafiles.delete.handsOffKept": "Režim bez zásahu je zapnutý, takže súbory zostávajú v sťahovači.",
 	"mediafiles.releaseSheet.openPage": "Otvoriť stránku {name} na {source}",
-	"mediafiles.byHand.moved": "Presunuté do Knižnice"
+	"mediafiles.byHand.moved": "Presunuté do Knižnice",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

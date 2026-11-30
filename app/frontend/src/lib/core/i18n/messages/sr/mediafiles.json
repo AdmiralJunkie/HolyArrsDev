@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Погледајте шта ваши Извори имају пре додавања. Ништа се не додаје док не изаберете једно.",
 	"mediafiles.delete.handsOffKept": "Режим без мешања је укључен, па датотеке остају у преузимачу.",
 	"mediafiles.releaseSheet.openPage": "Отвори страницу за {name} на {source}",
-	"mediafiles.byHand.moved": "Premešteno u Biblioteku"
+	"mediafiles.byHand.moved": "Premešteno u Biblioteku",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

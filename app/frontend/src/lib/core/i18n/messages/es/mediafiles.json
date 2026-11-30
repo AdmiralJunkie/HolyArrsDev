@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Mira lo que tienen tus Fuentes antes de añadirla. No se añade nada hasta que elijas uno.",
 	"mediafiles.delete.handsOffKept": "El modo sin intervención está activado, así que los archivos se quedan en el gestor de descargas.",
 	"mediafiles.releaseSheet.openPage": "Abrir la página de {name} en {source}",
-	"mediafiles.byHand.moved": "Movido a la Biblioteca"
+	"mediafiles.byHand.moved": "Movido a la Biblioteca",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

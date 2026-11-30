@@ -576,5 +576,9 @@
 	"mediafiles.releaseSheet.checkHint": "Sieh dir an, was deine Quellen haben, bevor du ihn hinzufügst. Nichts wird hinzugefügt, bis du eins auswählst.",
 	"mediafiles.delete.handsOffKept": "Hands-off-Modus ist an, daher bleiben die Dateien im Downloader.",
 	"mediafiles.releaseSheet.openPage": "Seite zu {name} auf {source} öffnen",
-	"mediafiles.byHand.moved": "In die Bibliothek verschoben"
+	"mediafiles.byHand.moved": "In die Bibliothek verschoben",
+	"mediafiles.state.missingQ": "Missing · {q}",
+	"mediafiles.keep.onQ": "Kept up to date · {q}",
+	"mediafiles.keep.offQ": "Not kept up to date · {q}",
+	"mediafiles.keep.part": "Partly kept up to date"
 }

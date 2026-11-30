@@ -34,11 +34,12 @@
 	import { whenLoaded } from '#lib/ui/lazy-art.ts';
 	import { boxWidth } from '#lib/ui/box-width.ts';
 	import { tiltFor, type BarTone, type PosterDetail } from './poster.ts';
-	import type { LibState } from './library-state.ts';
+	import type { KeepLook, LibState } from './library-state.ts';
 	import { reducedMotion, viewTransitionName } from '../core/motion.ts';
 	import { sized } from '../core/tmdb-image.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import WatchedMark from './WatchedMark.svelte';
+	import KeepBell from './KeepBell.svelte';
 	import { watchedWords, type WatchedMark as WatchedMarkT } from './watched.ts';
 
 	let {
@@ -64,7 +65,9 @@
 		onseen,
 		onsearch,
 		onkeep,
-		watched = null
+		watched = null,
+		keep = 'off',
+		keepLabel = ''
 	}: {
 		title: string;
 		year?: number | string;
@@ -94,6 +97,9 @@
 		onseen?: () => void;
 		onsearch?: () => void;
 		onkeep?: (keep: boolean) => void;
+		// The kept bell's look and words (keepLook, keepWords in library-state.ts).
+		keep?: KeepLook;
+		keepLabel?: string;
 		// What the signed-in person has watched of this title.
 		watched?: WatchedMarkT | null;
 	} = $props();
@@ -171,7 +177,7 @@
 			<div class="g-acts">
 				{#if canManage}
 					<button type="button" class="g-btn" onclick={() => onsearch?.()} aria-label={t('mediafiles.poster.searchFor', { title })} title={t('mediafiles.select.searchNow')}><Icon name="search" size={15} /></button>
-					<button type="button" class="g-btn" class:on={kept} aria-pressed={kept} onclick={() => onkeep?.(!kept)} aria-label={t('mediafiles.poster.keepFor', { title })} title={kept ? t('mediafiles.poster.kept') : t('mediafiles.poster.notKept')}><Icon name={kept ? 'bellOn' : 'bell'} size={15} /></button>
+					<button type="button" class="g-btn" class:on={kept} aria-pressed={kept} onclick={() => onkeep?.(!kept)} aria-label={t('mediafiles.poster.keepFor', { title })} title={keepLabel || t(kept ? 'mediafiles.poster.kept' : 'mediafiles.poster.notKept')}><KeepBell look={keep} size={15} bare /></button>
 				{/if}
 				<a class="g-open" {href} tabindex="-1">{t('mediafiles.poster.open')}<Icon name="chevronRight" size={14} /></a>
 			</div>

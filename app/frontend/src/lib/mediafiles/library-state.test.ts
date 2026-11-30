@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { libraryState, partlyKept } from './library-state.ts';
+import { keepLook, keepWords, libraryState, partlyKept } from './library-state.ts';
 import type { TitleView, SlotView, ShowInfo } from '../core/types.ts';
 
 const now = Date.parse('2026-10-21T00:00:00Z');
@@ -23,9 +23,17 @@ describe('libraryState: movies', () => {
 		expect(label(movie([slot('in_library', { file: { RelativePath: 'a', Size: 1, AddedAt: '', State: 'missing' } })]))).toBe('Missing file');
 		expect(label(movie([slot('better_wanted', { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 720 } } })]))).toBe('Better copy · 720p');
 	});
-	it('says not kept up to date, in Library with quality, asks and not out yet', () => {
-		expect(label(movie([slot('wanted')], { keep_up_to_date: false }))).toBe('Not kept');
+	it('says In library or Missing whether kept up to date or not, with asks and not out yet', () => {
+		// Not kept and nothing there: Missing, at the quality it was added at; still the quiet not_kept state, not a problem.
+		const fourK = [{ label: '4K' }] as unknown as TitleView['versions'];
+		expect(label(movie([slot('wanted')], { keep_up_to_date: false }))).toBe('Missing');
+		expect(label(movie([slot('wanted')], { keep_up_to_date: false, versions: fourK }))).toBe('Missing · 4K');
+		expect(libraryState(movie([slot('wanted')], { keep_up_to_date: false }), now)?.key).toBe('not_kept');
 		expect(libraryState(movie([slot('wanted')], { keep_up_to_date: false }), now)?.icon).toBe('x');
+		// A file there is In library, kept up to date or not.
+		const file = { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 2160 } } };
+		expect(label(movie([slot('in_library', file)], { keep_up_to_date: false }))).toBe('In library · 4K');
+		expect(label(movie([slot('wanted')], { versions: fourK }))).toBe('Missing · 4K');
 		expect(label(movie([slot('in_library', { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 2160 } } })]))).toBe('In library · 4K');
 		const ask = (state: string) => [{ state, title_id: 1 }] as unknown as TitleView['asks'];
 		expect(label(movie([slot('wanted')], { asks: ask('approved') }))).toBe('Searching');
@@ -44,16 +52,18 @@ describe('libraryState: movies', () => {
 describe('libraryState: shows', () => {
 	it('shows episodes downloading, not kept up to date and specials only', () => {
 		expect(label(show({ downloading: 2, missing: 3 }))).toBe('Downloading · 2');
-		expect(label(show({ missing: 0, in_library: 0, not_out_yet: 37 }, { keep_up_to_date: false }))).toBe('Not kept');
+		expect(label(show({ missing: 0, in_library: 0, not_out_yet: 37 }, { keep_up_to_date: false }))).toBe('Missing');
 		const seasons = [0, 1].map((n) => ({ number: n, name: '', keep_up_to_date: n === 0, episodes: 1, aired: 1, in_library: 0, missing: 0, not_out_yet: 0, better_wanted: 0 }));
 		expect(label(show({ missing: 195, in_library: 4, seasons }))).toBe('Specials only · 4');
 	});
-	it('says kept in part when the show is off but a season or episode is kept (#927)', () => {
+	it('leaves kept in part to the bell when the show is off but a season or episode is kept (#927)', () => {
 		const se = (n: number, keep: boolean, kept = 0) => ({ number: n, name: '', keep_up_to_date: keep, kept, episodes: 10, aired: 10, in_library: 0, missing: 0, not_out_yet: 0, better_wanted: 0 });
 		const off = { keep_up_to_date: false };
-		expect(label(show({ missing: 0, in_library: 1, seasons: [se(1, false, 1)] }, off))).toBe('Kept in part');
-		expect(label(show({ missing: 0, in_library: 0, not_out_yet: 0, seasons: [se(1, true, 10), se(2, false)] }, off))).toBe('Kept in part');
-		expect(label(show({ missing: 0, in_library: 1, seasons: [se(1, false)] }, off))).toBe('Not kept');
+		expect(label(show({ missing: 0, in_library: 1, seasons: [se(1, false, 1)] }, off))).toBe('In library');
+		expect(label(show({ missing: 0, in_library: 0, not_out_yet: 0, seasons: [se(1, true, 10), se(2, false)] }, off))).toBe('Missing');
+		expect(label(show({ missing: 0, in_library: 1, seasons: [se(1, false)] }, off))).toBe('In library');
+		expect(keepLook(show({ missing: 0, in_library: 1, seasons: [se(1, false, 1)] }, off))).toBe('part');
+		expect(keepWords(show({ missing: 0, in_library: 1, seasons: [se(1, false, 1)] }, off))).toBe('Partly kept up to date');
 		expect(partlyKept(show({ seasons: [se(1, false, 1)] }, off))).toBe(true);
 		expect(partlyKept(show({ seasons: [se(1, false, 1)] }))).toBe(false);
 	});
@@ -90,4 +100,18 @@ it('summarizes missing download paths while preserving the repair instructions',
  const s = libraryState(movie([slot('needs_a_decision', { reason })]), now);
  expect(s?.label).toBe('Downloaded file not found');
  expect(s?.detail).toBe(reason);
+});
+
+describe('the kept bell', () => {
+	const fourK = [{ label: '4K' }] as unknown as TitleView['versions'];
+	it('is on, off or part, apart from the status', () => {
+		expect(keepLook(movie([slot('wanted')]))).toBe('on');
+		expect(keepLook(movie([slot('wanted')], { keep_up_to_date: false }))).toBe('off');
+	});
+	it('says so with the quality the title was added at', () => {
+		expect(keepWords(movie([slot('wanted')], { versions: fourK }))).toBe('Kept up to date · 4K');
+		expect(keepWords(movie([slot('wanted')], { keep_up_to_date: false, versions: fourK }))).toBe('Not kept up to date · 4K');
+		expect(keepWords(movie([slot('wanted')]))).toBe('Kept up to date');
+		expect(keepWords(movie([slot('wanted')], { keep_up_to_date: false }))).toBe('Not kept up to date');
+	});
 });
