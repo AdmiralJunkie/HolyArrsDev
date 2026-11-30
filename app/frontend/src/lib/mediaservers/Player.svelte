@@ -28,6 +28,8 @@
 	let error = $state('');
 	let resumeAt = $state(0);
 	let current: string | null = null;
+	// The server the play is on, so starting again (from the beginning, or as a transcode) stays there.
+	let playingOn: number | undefined;
 	let detach: (() => void) | null = null;
 	let lastSent = 0;
 	// Picks where to start while asking; null while not asking.
@@ -49,23 +51,28 @@
 				// Where I stopped last; a failed look just starts from the beginning.
 				const p = await canPlay(open.titleId).catch(() => null);
 				if (gone) return;
+				// My resume point on the server I play from: the one I picked, else the one Play offers first.
+				const on = p?.servers?.find((sv) => sv.id === open.server) ?? p?.servers?.find((sv) => sv.id === p.server);
+				const here = on ? { playable: true, resume_ticks: on.resume_ticks, runtime_ticks: on.runtime_ticks } : p;
 				const again = next;
 				next = null;
 				let from = again?.from ?? 0;
-				if (p && offerResume(p) && !again) {
-					resumeAt = p.resume_ticks ?? 0;
+				if (here && offerResume(here) && !again) {
+					resumeAt = here.resume_ticks ?? 0;
 					phase = 'asking';
 					from = await new Promise<number>((done) => (choose = done));
 					choose = null;
 					if (gone) return;
 					phase = 'starting';
 				}
-				const s = await startPlay(open.titleId, from, again?.transcode ? { transcode: true } : { can: browserCan() });
+				const server = open.server ?? on?.id;
+				const s = await startPlay(open.titleId, from, again?.transcode ? { transcode: true, server } : { can: browserCan(), server });
 				if (gone) {
 					void stopPlay(s.play, s.start_ticks);
 					return;
 				}
 				current = s.play;
+				playingOn = s.server;
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
 			} catch (e) {
 				if (!gone) {
@@ -187,7 +194,7 @@
 		const open = player.open;
 		if (!open) return;
 		next = { from, transcode };
-		player.open = { ...open };
+		player.open = { ...open, server: open.server ?? playingOn };
 	}
 
 	/** After a stall: start the movie again at 0:00. */

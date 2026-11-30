@@ -4,12 +4,13 @@
 // ready: I have a Jellyfin sign-in kept for playing here and a Jellyfin server is connected (set from My account's
 // links by lib/accounts); Play buttons show only then.
 
-export type PlayerOpen = { titleId: number; title: string };
+// server: the media server to play from (an id from the Play menu); none plays from the one I used last.
+export type PlayerOpen = { titleId: number; title: string; server?: number };
 
 export const player = $state<{ ready: boolean; open: PlayerOpen | null }>({ ready: false, open: null });
 
-export function openPlayer(titleId: number, title: string): void {
-	player.open = { titleId, title };
+export function openPlayer(titleId: number, title: string, server?: number): void {
+	player.open = { titleId, title, server };
 }
 
 export function closePlayer(): void {

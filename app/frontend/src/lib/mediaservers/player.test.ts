@@ -32,11 +32,22 @@ describe('where Play shows', () => {
 		expect(card).toMatch(/const playable = \$derived\(player\.ready && kind === 'movie' && owned\?\.state === 'available' && !!followId\);/);
 		expect(card).toMatch(/<div class="buttons">\s*<!--[^>]*-->\s*\{#if playable\}<IconButton class="play"/);
 	});
-	it('a movie page shows Play when the server says it can play', () => {
-		const btn = read('./PlayButton.svelte');
-		expect(btn).toMatch(/if \(!ready\) return;\s*canPlay\(id\)/);
-		expect(read('../discover/TitlePage.svelte')).toMatch(/\{#if d\.kind === 'movie' && ownState\.kind === 'have'\}<PlayButton titleId=\{owned\.id\} title=\{d\.name\} \/>\{\/if\}/);
-		expect(read('../../routes/library/[id]/+page.svelte')).toMatch(/<PlayButton titleId=\{title!\.id\} title=\{title!\.name\} \/>/);
+	it('a movie page has the Play menu where Open in was, asking the server what I can play', () => {
+		const menu = read('./PlayMenu.svelte');
+		expect(menu).toMatch(/const ready = player\.ready && play;[\s\S]*canPlay\(id\)/);
+		// Play from the server Play offers first (last used, else the first); the others and Open in under the arrow.
+		expect(menu).toMatch(/const first = \$derived\(servers\.find\(\(s\) => s\.id === can\?\.server\) \?\? servers\[0\]\);/);
+		expect(menu).toMatch(/openPlayer\(titleId, title, s\.id\)/);
+		expect(menu).toMatch(/\{:else if checked\}\s*\{#each links as l/);
+		const page = read('../discover/TitlePage.svelte');
+		expect(page).not.toMatch(/<PlayButton|<WatchLinks/);
+		expect(page).toMatch(/data-testid="hero-library" \/>\s*<!--[^>]*-->\s*<PlayMenu titleId=\{owned\.id\} title=\{d\.name\} play=\{d\.kind === 'movie' && ownState\.kind === 'have'\} links=\{manage && ownState\.kind !== 'missing'\} \/>/);
+		expect(read('../../routes/library/[id]/+page.svelte')).toMatch(/<PlayMenu titleId=\{title!\.id\} title=\{title!\.name\} links=\{manage\} \/>/);
+	});
+	it('the player plays from the server picked, and starts again there', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/const server = open\.server \?\? on\?\.id;/);
+		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn \};/);
 	});
 	it('the app frame mounts the player once and closes it at sign-out', () => {
 		const layout = read('../../routes/+layout.svelte');
@@ -80,7 +91,7 @@ describe('resume', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/if \(gone\(\) \|\| started \|\| \(v\.paused && v\.readyState >= 3\)\) return;\s*stalled = true;/);
 		expect(p).toMatch(/\{#if stalled\}<Button variant="primary" onclick=\{fromBeginning\}/);
-		expect(p).toMatch(/if \(p && offerResume\(p\) && !again\)/);
+		expect(p).toMatch(/if \(here && offerResume\(here\) && !again\)/);
 	});
 });
 
@@ -98,7 +109,7 @@ describe('direct play', () => {
 	});
 	it('the player offers direct play, and plays a file it fails on again as a transcode from where it got to', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/startPlay\(open\.titleId, from, again\?\.transcode \? \{ transcode: true \} : \{ can: browserCan\(\) \}\)/);
+		expect(p).toMatch(/startPlay\(open\.titleId, from, again\?\.transcode \? \{ transcode: true, server \} : \{ can: browserCan\(\), server \}\)/);
 		expect(p).toMatch(/const ticks = \(v\.currentTime > 0 \? v\.currentTime : startAt\) \* TICKS;\s*again\(ticks, true\);/);
 		expect(p).toMatch(/v\.removeEventListener\('error', failed\);/);
 	});

@@ -15,5 +15,9 @@
 	"mediaservers.player.resumeAsk": "Carry on where you stopped?",
 	"mediaservers.player.resumeFrom": "Resume from {time}",
 	"mediaservers.player.fromStart": "Start from the beginning",
-	"mediaservers.player.whyStalled": "The movie didn't start. Try again from the beginning, or close the player and play it again."
+	"mediaservers.player.whyStalled": "The movie didn't start. Try again from the beginning, or close the player and play it again.",
+	"mediaservers.player.playFrom": "Play from",
+	"mediaservers.player.playFromTitle": "Play {title} from {server}",
+	"mediaservers.player.moreWays": "More ways to watch",
+	"mediaservers.player.openIn": "Open in"
 }

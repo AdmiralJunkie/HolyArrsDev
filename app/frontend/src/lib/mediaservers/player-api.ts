@@ -3,11 +3,13 @@ import { api, ApiError } from '#lib/core/api.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 /** method: direct plays the file as it is (url is the file), transcode plays HLS (url is the master playlist). */
-export type Started = { play: string; url: string; method: 'direct' | 'transcode'; title: string; runtime_ticks: number; start_ticks: number };
+export type Started = { play: string; url: string; method: 'direct' | 'transcode'; server: number; title: string; runtime_ticks: number; start_ticks: number };
 /** What this browser plays as it is, for Jellyfin to decide on direct play. */
 export type BrowserCan = { video: string[]; audio: string[] };
 /** resume_ticks: where I stopped this movie last, by Jellyfin (0 when not started or watched). 10,000,000 ticks are a second. */
-export type Playable = { playable: boolean; reason?: string; resume_ticks?: number; runtime_ticks?: number };
+export type Playable = { playable: boolean; reason?: string; resume_ticks?: number; runtime_ticks?: number; servers?: PlayServer[]; server?: number };
+/** A server I can play a title from: connected, keeping my sign-in, and having it; with my resume point there. */
+export type PlayServer = { id: number; kind: string; name: string; resume_ticks: number; runtime_ticks: number };
 export type ProgressEvent = 'timeupdate' | 'pause' | 'unpause';
 
 export const TICKS = 10_000_000;
@@ -19,8 +21,13 @@ export const canPlay = (titleId: number) => api.get<Playable>(`/player/titles/${
  * Starts a movie at startTicks (0 is the beginning). With can, Jellyfin plays the file as it is when this browser
  * can; transcode asks for the HLS stream anyway (after the browser failed on the file).
  */
-export const startPlay = (titleId: number, startTicks = 0, opts: { can?: BrowserCan; transcode?: boolean } = {}) =>
-	api.post<Started>(`/player/titles/${titleId}/start`, { start_ticks: Math.max(0, Math.round(startTicks)), ...(opts.can ? { can: opts.can } : {}), ...(opts.transcode ? { transcode: true } : {}) });
+export const startPlay = (titleId: number, startTicks = 0, opts: { can?: BrowserCan; transcode?: boolean; server?: number } = {}) =>
+	api.post<Started>(`/player/titles/${titleId}/start`, {
+		start_ticks: Math.max(0, Math.round(startTicks)),
+		...(opts.can ? { can: opts.can } : {}),
+		...(opts.transcode ? { transcode: true } : {}),
+		...(opts.server ? { server: opts.server } : {})
+	});
 
 // What each codec is called to Jellyfin, and how the browser is asked about it in an MP4 file.
 const VIDEO: [string, string][] = [['h264', 'video/mp4; codecs="avc1.640028"']];

@@ -50,7 +50,7 @@
 	import { scrollToStart } from '#lib/core/motion.ts';
 	import type { EventPage, EventRecord, ReleasePage, ReleaseView, TitleView, VersionView } from '#lib/core/types.ts';
 	import { t as tr } from '#lib/core/i18n/i18n.svelte.ts';
-	import { PlayButton, WatchLinks } from '#lib/mediaservers/index.ts';
+	import { PlayMenu } from '#lib/mediaservers/index.ts';
 
 	const id = $derived(Number(page.params.id));
 	const libraryBack = $derived.by(() => {
@@ -319,15 +319,14 @@
 		>
 			{#snippet byline()}<AskedByLine {askers} />{/snippet}
 			{#snippet actions()}
-				<!-- HolyArrsDev: Play in the built-in player when I can play it here (the button checks). -->
-				<PlayButton titleId={title!.id} title={title!.name} />
 				{#if manage}
 					<ActionButton icon="library" label={tr('shows.page.goLibrary')} caption={tr('shows.page.inLibraryCaption')} primary onclick={toLibrary} data-testid="hero-library" />
 					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />
 				{:else if mayReport}
 					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />
 				{/if}
-				{#if manage}<WatchLinks titleId={title!.id} />{/if}
+				<!-- HolyArrsDev: the Play menu (Play from my last server, others and Open in under ▾) where Open in was. -->
+				<PlayMenu titleId={title!.id} title={title!.name} links={manage} />
 				<FollowButton titleId={title!.id} kind="movie" />
 			{/snippet}
 		</TitleHero>
