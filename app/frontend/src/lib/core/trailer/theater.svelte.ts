@@ -1,5 +1,6 @@
 // State and helpers for the single full-screen trailer.
 import type { TrailerSource } from './autoplay.svelte.ts';
+import { api } from '../api.ts';
 
 export type TheaterFrom = 'hero' | 'hover' | 'panel';
 export interface TheaterOpen {
@@ -145,4 +146,39 @@ export function openPlayer(titleId: number, title: string, server?: number): voi
 
 export function closePlayer(): void {
 	player.open = null;
+}
+
+// HolyArrsDev: which Library titles I can play here, and the server Play offers first for each (GET /player/titles,
+// 500 at a time), asked for in batches as the Library shows them: each Play there calls wantPlay with its title, and
+// one request answers every title shown within a moment. null: asked, and it can't be played here.
+export type LibraryPick = { server: number; kind: string; name: string };
+export const libraryPlay = $state<{ titles: Record<number, LibraryPick | null> }>({ titles: {} });
+const wantedPlay = new Set<number>();
+let wantTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function wantPlay(id: number): void {
+	if (id in libraryPlay.titles || wantedPlay.has(id)) return;
+	wantedPlay.add(id);
+	wantTimer ??= setTimeout(askPlay, 40);
+}
+
+function askPlay(): void {
+	wantTimer = undefined;
+	const ids = [...wantedPlay];
+	wantedPlay.clear();
+	for (let i = 0; i < ids.length; i += 500) {
+		const part = ids.slice(i, i + 500);
+		for (const id of part) libraryPlay.titles[id] = null;
+		api.get<{ titles: Record<string, LibraryPick> }>(`/player/titles?ids=${part.join(',')}`).then(
+			(r) => {
+				for (const id of part) libraryPlay.titles[id] = r.titles[String(id)] ?? null;
+			},
+			() => {}
+		);
+	}
+}
+
+// Forgets the answers, so every Play shown asks again: after I play from another server, or sign out.
+export function forgetPlay(): void {
+	libraryPlay.titles = {};
 }

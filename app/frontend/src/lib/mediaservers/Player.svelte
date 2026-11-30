@@ -10,7 +10,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import { player, closePlayer } from '#lib/core/trailer/theater.svelte.ts';
+	import { player, closePlayer, forgetPlay } from '#lib/core/trailer/theater.svelte.ts';
 	import { loadHls } from '#lib/core/trailer/hls-player.ts';
 	import { browserCan, canPlay, clock, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type ProgressEvent } from './player-api.ts';
 
@@ -73,6 +73,8 @@
 				}
 				current = s.play;
 				playingOn = s.server;
+				// The Library's Play labels name the server I last played from: ask them again.
+				forgetPlay();
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
 			} catch (e) {
 				if (!gone) {

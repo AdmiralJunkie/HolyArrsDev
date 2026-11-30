@@ -39,6 +39,8 @@
 	import { sized } from '../core/tmdb-image.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import WatchedMark from './WatchedMark.svelte';
+	import LibraryPlay from './LibraryPlay.svelte';
+	import type { TitleView } from '#lib/core/types.ts';
 	import { watchedWords, type WatchedMark as WatchedMarkT } from './watched.ts';
 
 	let {
@@ -64,7 +66,8 @@
 		onseen,
 		onsearch,
 		onkeep,
-		watched = null
+		watched = null,
+		playT
 	}: {
 		title: string;
 		year?: number | string;
@@ -94,6 +97,8 @@
 		onseen?: () => void;
 		onsearch?: () => void;
 		onkeep?: (keep: boolean) => void;
+		// HolyArrsDev: the title, for its Play pill on the details (shown only when I can play it here).
+		playT?: TitleView;
 		// What the signed-in person has watched of this title.
 		watched?: WatchedMarkT | null;
 	} = $props();
@@ -166,6 +171,7 @@
 		</a>
 		{#if !touch}
 		<div class="glass" aria-label={t('mediafiles.poster.details', { title })} role="group">
+			{#if playT && !selecting}<LibraryPlay t={playT} look="pill" />{/if}
 			<p class="g-state {bar.tone}">{words || t('mediafiles.poster.inLibrary')}</p>
 			{#each facts.filter(Boolean) as f (f)}<p class="g-fact"><PersonText text={f} /></p>{/each}
 			<div class="g-acts">

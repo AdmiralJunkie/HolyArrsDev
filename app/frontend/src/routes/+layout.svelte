@@ -50,7 +50,7 @@
 	import { focusField, pluginScope, rememberReturn, searchField } from '#lib/core/search-field.svelte.ts';
 	import AskHost from './(frame)/AskHost.svelte';
 	import { Player } from '#lib/mediaservers/index.ts';
-	import { player, closePlayer } from '#lib/core/trailer/theater.svelte.ts';
+	import { player, closePlayer, forgetPlay } from '#lib/core/trailer/theater.svelte.ts';
 	import { openedAtRoot, openingHere } from './(frame)/opening.ts';
 	import {
 		buildNav,
@@ -344,6 +344,7 @@
 			playerStatus.lost = false;
 			player.ready = false;
 			closePlayer();
+			forgetPlay();
 		};
 	});
 	const unseenAlerts = $derived(bellBadge(openFixes, toasts.unseen()));

@@ -114,3 +114,34 @@ describe('direct play', () => {
 		expect(p).toMatch(/v\.removeEventListener\('error', failed\);/);
 	});
 });
+
+// HolyArrsDev: the Play menu's look and the Library's Play.
+describe('play menu and library play', () => {
+	it('the menu says which kind of server to open in, and opens centred under the whole pill', () => {
+		const m = read('./PlayMenu.svelte');
+		expect(m).toMatch(/t\('mediaservers\.openIn', \{ name: kindOf\(l\.kind\) \}\)/);
+		expect(m).toMatch(/const left = Math\.min\(Math\.max\(r\.left \+ r\.width \/ 2 - w \/ 2, 12\), vw - w - 12\);/);
+		expect(m).toMatch(/width: max-content;/);
+		// The Follow button's frosted look, not the white primary pill.
+		expect(m).toMatch(/\.play-menu \{[^}]*background: rgb\(255 255 255 \/ 14%\);[^}]*backdrop-filter: blur\(20px\)/);
+	});
+	it('each Library view shows Play where the design puts it', () => {
+		const list = read('../mediafiles/LibraryList.svelte');
+		// Rows and Banners: first in the hover buttons, for anyone who can play (not only managers).
+		expect(list.match(/<span class="acts">\{#if !selecting\}<LibraryPlay \{t\} look="icon" tabindex=\{ri === active \? 0 : -1\} \/>\{\/if\}/g)).toHaveLength(2);
+		// Overview: right of the kept bell.
+		expect(list).toMatch(/size=\{15\} \/><\/span><LibraryPlay \{t\} look="button" \/><\/h2>/);
+		// Posters: a pill above the details.
+		expect(list).toMatch(/playT=\{t\} \/>/);
+		expect(read('../mediafiles/LibraryPoster.svelte')).toMatch(/\{#if playT && !selecting\}<LibraryPlay t=\{playT\} look="pill" \/>\{\/if\}\s*<p class="g-state/);
+	});
+	it('a Library Play only asks for movies with a file there, all shown titles in one request', () => {
+		const p = read('../mediafiles/LibraryPlay.svelte');
+		expect(p).toMatch(/const have = \$derived\(t\.kind === 'movie' && \(t\.slots \?\? \[\]\)\.some/);
+		expect(p).toMatch(/if \(player\.ready && have && !\(t\.id in libraryPlay\.titles\)\) wantPlay\(t\.id\);/);
+		const core = read('../core/trailer/theater.svelte.ts');
+		expect(core).toMatch(/wantTimer \?\?= setTimeout\(askPlay, 40\);/);
+		expect(core).toMatch(/for \(let i = 0; i < ids\.length; i \+= 500\)/);
+		expect(read('./Player.svelte')).toMatch(/playingOn = s\.server;\s*\/\/[^\n]*\n\s*forgetPlay\(\);/);
+	});
+});
