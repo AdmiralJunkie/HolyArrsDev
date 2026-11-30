@@ -25995,6 +25995,71 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/player/titles": {
+      "get": {
+        "description": "HolyArrsDev fork. For many Library titles at once (ids: a comma list of 1 to 500 title ids), the ones the signed-in person can play here (a connected media server keeps their sign-in and has the title), each with the server Play offers first (the one they last played from, else the first). Titles that can't be played are left out.",
+        "operationId": "getPlayerTitles",
+        "parameters": [
+          {
+            "description": "Comma-separated Library title ids, at most 500.",
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "titles": {
+                      "additionalProperties": {
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "server": {
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Playable titles by id."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No ids, or more than 500."
+          }
+        },
+        "summary": "Which Library titles I can play here",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/player/titles/{id}": {
       "get": {
         "description": "HolyArrsDev fork. Whether the signed-in person can play a Library title in HolyArrs's built-in player: they need a Jellyfin sign-in kept for playing (My account), the title must be a movie, and a switched-on Jellyfin server must have it (matched by its TMDB, TVDB or IMDb id, from the same cached list the open links use). reason says why not: sign_in, kind, no_server, not_found or server (the server did not answer). When playable, resume_ticks is the person's own resume point on Jellyfin (0 for none, or when it cannot be read) and runtime_ticks the movie's length (10,000,000 ticks a second).",

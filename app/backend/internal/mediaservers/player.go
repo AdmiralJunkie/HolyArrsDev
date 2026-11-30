@@ -208,6 +208,7 @@ func (p *players) address(ps *playSession, n int) (string, bool) {
 }
 
 func (h *Handlers) playerRoutes(m *http.ServeMux) {
+	m.HandleFunc("GET /api/v1/player/titles", h.playerTitles)                   // Which of many Library titles I can play here, and from where
 	m.HandleFunc("GET /api/v1/player/titles/{id}", h.playerTitle)               // Can this title play here, and where did I stop it
 	m.HandleFunc("POST /api/v1/player/titles/{id}/start", h.playerStart)        // Start playing a movie: direct play or a transcode
 	m.HandleFunc("GET /api/v1/player/plays/{play}/master.m3u8", h.playerMaster) // A transcoded play's relayed master playlist

@@ -13,10 +13,13 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
@@ -68,6 +71,38 @@ func (o playOption) id() int64 { return o.tg.server.ID }
 // has it) or server (a server did not answer). A title above a Kid
 // account's age limit (maxRating) is not there at all, as on its page.
 func (h *Handlers) playableOn(ctx context.Context, titleID int64, maxRating string, userID int64) ([]playOption, string, error) {
+	l, err := h.newPlayLookup(ctx, userID)
+	if err != nil {
+		return nil, "", err
+	}
+	return l.options(ctx, titleID, maxRating)
+}
+
+// playLookup answers playableOn for one person, title after title, loading
+// the servers once and each kind's sign-in at most once (the Library asks
+// for a page of titles at a time).
+type playLookup struct {
+	h       *Handlers
+	user    int64
+	servers []domain.MediaServer
+	signIns map[string]playSignIn
+}
+
+type playSignIn struct {
+	in   accounts.PlayerSignIn
+	kept bool
+}
+
+func (h *Handlers) newPlayLookup(ctx context.Context, userID int64) (*playLookup, error) {
+	ms, err := enabledServers(ctx, h.Store.Read())
+	if err != nil {
+		return nil, err
+	}
+	return &playLookup{h: h, user: userID, servers: ms, signIns: map[string]playSignIn{}}, nil
+}
+
+func (l *playLookup) options(ctx context.Context, titleID int64, maxRating string) ([]playOption, string, error) {
+	h, userID := l.h, l.user
 	var t mediafiles.Title
 	if err := mediafiles.LoadTitle(ctx, h.Store.Read(), titleID, &t); err != nil {
 		return nil, "", err
@@ -78,15 +113,7 @@ func (h *Handlers) playableOn(ctx context.Context, titleID int64, maxRating stri
 	if t.Kind != "movie" {
 		return nil, "kind", nil
 	}
-	ms, err := enabledServers(ctx, h.Store.Read())
-	if err != nil {
-		return nil, "", err
-	}
-	type signIn struct {
-		in   accounts.PlayerSignIn
-		kept bool
-	}
-	signIns := map[string]signIn{}
+	ms, signIns := l.servers, l.signIns
 	ids := showIDs(t.SourceIDs)
 	reason := "no_server"
 	var out []playOption
@@ -104,7 +131,7 @@ func (h *Handlers) playableOn(ctx context.Context, titleID int64, maxRating stri
 			if err != nil {
 				return nil, "", err
 			}
-			si = signIn{in, kept}
+			si = playSignIn{in, kept}
 			signIns[m.Kind] = si
 		}
 		if !si.kept {
@@ -133,6 +160,50 @@ func (h *Handlers) playableOn(ctx context.Context, titleID int64, maxRating stri
 		return out, "", nil
 	}
 	return nil, reason, nil
+}
+
+// playerTitles answers, for many Library titles at once (ids, a comma
+// list of at most 500), the ones the signed-in person can play here and,
+// for each, the server Play offers first, so the Library shows Play without
+// asking title by title. A title that can't be played is left out.
+func (h *Handlers) playerTitles(w http.ResponseWriter, r *http.Request) {
+	who, _ := webserver.From(r.Context())
+	var ids []int64
+	seen := map[int64]bool{}
+	for _, f := range strings.Split(r.URL.Query().Get("ids"), ",") {
+		n, err := strconv.ParseInt(strings.TrimSpace(f), 10, 64)
+		if err != nil || n <= 0 || seen[n] {
+			continue
+		}
+		seen[n] = true
+		ids = append(ids, n)
+	}
+	if len(ids) == 0 || len(ids) > 500 {
+		webserver.FailNoStore(w, http.StatusBadRequest, "send ids: 1 to 500 title ids")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	l, err := h.newPlayLookup(ctx, who.UserID)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	last, kidMax := h.lastPlayServer(ctx, who.UserID), accounts.KidMax(r)
+	out := map[string]any{}
+	for _, id := range ids {
+		opts, _, err := l.options(ctx, id, kidMax)
+		if err != nil {
+			if ctx.Err() != nil {
+				break
+			}
+			continue
+		}
+		if first, ok := pickOption(opts, 0, last); ok {
+			out[strconv.FormatInt(id, 10)] = map[string]any{"server": first.id(), "kind": first.tg.server.Kind, "name": first.tg.server.Name}
+		}
+	}
+	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"titles": out})
 }
 
 // pickOption chooses the server to play from: want when the person asked

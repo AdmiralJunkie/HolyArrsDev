@@ -668,3 +668,40 @@ func TestPlayerPickOption(t *testing.T) {
 		t.Error("picked from none")
 	}
 }
+
+// The Library asks once for a page of titles: only the ones I can play here
+// come back, each with the server Play offers first.
+func TestPlayerLibraryTitles(t *testing.T) {
+	kept := true
+	w, _, h := playerWorld(t, &kept)
+	id := strconv.FormatInt(w.title, 10)
+	rec := playerCall(t, playerAs(h, 1), "GET", "/api/v1/player/titles?ids="+id+",99999,"+id+",x")
+	var a struct {
+		Titles map[string]struct {
+			Server int64
+			Kind   string
+			Name   string
+		}
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &a); rec.Code != 200 || err != nil {
+		t.Fatalf("titles: %d %s", rec.Code, rec.Body)
+	}
+	if got, ok := a.Titles[id]; len(a.Titles) != 1 || !ok || got.Kind != "jellyfin" || got.Name != "Den" || got.Server == 0 {
+		t.Fatalf("playable titles: %+v", a.Titles)
+	}
+	// Someone without a kept sign-in can play none of them.
+	rec = playerCall(t, playerAs(h, 2), "GET", "/api/v1/player/titles?ids="+id)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"titles":{}`) {
+		t.Fatalf("user 2: %d %s", rec.Code, rec.Body)
+	}
+	if rec := playerCall(t, playerAs(h, 1), "GET", "/api/v1/player/titles"); rec.Code != 400 {
+		t.Fatalf("no ids: %d", rec.Code)
+	}
+	var big []string
+	for i := 1; i <= 501; i++ {
+		big = append(big, strconv.Itoa(i))
+	}
+	if rec := playerCall(t, playerAs(h, 1), "GET", "/api/v1/player/titles?ids="+strings.Join(big, ",")); rec.Code != 400 {
+		t.Fatalf("501 ids: %d", rec.Code)
+	}
+}

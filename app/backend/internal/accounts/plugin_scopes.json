@@ -721,6 +721,7 @@
   "POST /api/v1/player/titles/{id}/start",
   "POST /api/v1/player/plays/{play}/stop",
   "POST /api/v1/player/plays/{play}/progress",
-  "GET /api/v1/player/plays/{play}/file"
+  "GET /api/v1/player/plays/{play}/file",
+  "GET /api/v1/player/titles"
  ]
 }

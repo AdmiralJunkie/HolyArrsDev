@@ -9,6 +9,7 @@ import "github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 // the play belongs to the caller. A read key may use the GETs.
 func init() {
 	for r, need := range map[string]webserver.Perm{
+		"GET /api/v1/player/titles":                   webserver.NeedSignedIn,
 		"GET /api/v1/player/titles/{id}":              webserver.NeedSignedIn,
 		"POST /api/v1/player/titles/{id}/start":       webserver.NeedSignedIn,
 		"GET /api/v1/player/plays/{play}/master.m3u8": webserver.NeedSignedIn,
@@ -20,6 +21,7 @@ func init() {
 		RoutePerms[r] = need
 	}
 	for _, r := range []string{
+		"GET /api/v1/player/titles",
 		"GET /api/v1/player/titles/{id}",
 		"GET /api/v1/player/plays/{play}/master.m3u8",
 		"GET /api/v1/player/plays/{play}/part/{n}",

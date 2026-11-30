@@ -2481,5 +2481,6 @@
 	"server.mediaservers.segment-too-large": "segment too large",
 	"server.mediaservers.the-jellyfin-server-answered": "the Jellyfin server answered {statuscode}",
 	"server.mediaservers.the-jellyfin-server-did-not-answer": "the Jellyfin server did not answer",
-	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read"
+	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read",
+	"server.mediaservers.send-ids-1-to-500-title": "send ids: 1 to 500 title ids"
 }
