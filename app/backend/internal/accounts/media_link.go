@@ -28,6 +28,9 @@ type LinkServer struct {
 	Name string
 	Kind string
 	URL  string
+	// WebURL is the address people open to watch; empty when unset.
+	// Unlike URL it is meant to be shown.
+	WebURL string
 	// Offline: HolyArrs's last call to the server failed (its stored
 	// last_error, as the Status page shows it). HolyArrsDev.
 	Offline bool
@@ -52,6 +55,14 @@ type MediaLinks struct {
 	Linked   func()
 	// Forget deletes the saved media servers of one kind (unlink during first-run setup).
 	Forget func(ctx context.Context, kind string) error
+	// Libraries, Make and Unmake let an invite make the new person's account
+	// on a Jellyfin or Emby server: Libraries lists the libraries a
+	// new account can be given, Make makes one (nil libraries: every one)
+	// and returns its id there, Unmake deletes one again. Make answers
+	// ErrMediaNameTaken when the server has that name already.
+	Libraries func(ctx context.Context, serverID int64) ([]AccountLibrary, error)
+	Make      func(ctx context.Context, serverID int64, name, password string, libraries []string) (string, error)
+	Unmake    func(ctx context.Context, serverID int64, id string) error
 }
 
 // SetMediaLinks wires the media servers in; call it before serving.
@@ -62,6 +73,7 @@ func (a *Auth) mediaLinkRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/auth/media-link/{server}", a.myMediaLink)
 	m.HandleFunc("DELETE /api/v1/auth/media-link/{kind}", a.myMediaUnlink)
 	m.HandleFunc("GET /api/v1/users/media-accounts", a.serverAccounts)
+	m.HandleFunc("GET /api/v1/users/invite-media", a.inviteMediaServers)
 	m.HandleFunc("PUT /api/v1/users/{id}/media-link", a.userMediaLink)
 	m.HandleFunc("DELETE /api/v1/users/{id}/media-link/{kind}", a.userMediaUnlink)
 }
@@ -116,9 +128,14 @@ func (a *Auth) myMediaLinks(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "media link", err)
 		return
 	}
-	servers := []mediaServerView{}
+	// web_url is the address people open to watch, so the home page can offer it.
+	type serverView struct {
+		mediaServerView
+		WebURL string `json:"web_url,omitempty"`
+	}
+	servers := []serverView{}
 	for _, m := range ms {
-		servers = append(servers, mediaServerView{ID: m.ID, Name: m.Name, Kind: m.Kind, Offline: m.Offline})
+		servers = append(servers, serverView{mediaServerView{ID: m.ID, Name: m.Name, Kind: m.Kind, Offline: m.Offline}, m.WebURL})
 	}
 	links, err := mediaLinksOf(r.Context(), a.s.Read(), who.UserID)
 	if err != nil {
