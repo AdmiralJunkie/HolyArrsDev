@@ -34,7 +34,9 @@ describe('where Play shows', () => {
 	});
 	it('a movie page has the Play menu where Open in was, asking the server what I can play', () => {
 		const menu = read('./PlayMenu.svelte');
-		expect(menu).toMatch(/const ready = player\.ready && play;[\s\S]*canPlay\(id\)/);
+		expect(menu).toMatch(/const ready = \$derived\(player\.ready && play\);[\s\S]*canPlay\(id\)/);
+		// A fresh copy of the title (keep switched) asks again without emptying the menu first.
+		expect(menu).toMatch(/if \(id !== answered\) \{\s*can = null;/);
 		// Play from the server Play offers first (last used, else the first); the others and Open in under the arrow.
 		expect(menu).toMatch(/const first = \$derived\(servers\.find\(\(s\) => s\.id === can\?\.server\) \?\? servers\[0\]\);/);
 		expect(menu).toMatch(/openPlayer\(titleId, title, s\.id\)/);

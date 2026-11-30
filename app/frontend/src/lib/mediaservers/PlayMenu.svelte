@@ -31,17 +31,33 @@
 	let panel = $state<HTMLElement>();
 	let at = $state('');
 
+	// Booleans held as derived values: the page passes expressions over the title's state, and a fresh copy of the title
+	// (keep switched, a live update) would otherwise re-run the effects below with the same answers, emptying the menu while
+	// the server is asked again.
+	const ready = $derived(player.ready && play);
+	const wantLinks = $derived(showLinks);
+	// The title the current answer is for: asking again about the same title keeps the menu as it is until the answer comes.
+	let answered = 0;
+	let linksFor = 0;
+
 	$effect(() => {
 		const id = titleId;
-		const ready = player.ready && play;
-		can = null;
-		checked = !ready;
-		if (!ready) return;
+		if (!ready) {
+			can = null;
+			checked = true;
+			answered = 0;
+			return;
+		}
+		if (id !== answered) {
+			can = null;
+			checked = false;
+		}
 		canPlay(id).then(
 			(r) => {
 				if (id !== titleId) return;
 				can = r;
 				checked = true;
+				answered = id;
 			},
 			() => {
 				if (id === titleId) checked = true;
@@ -51,11 +67,17 @@
 
 	$effect(() => {
 		const id = titleId;
-		links = [];
-		if (!showLinks) return;
+		if (!wantLinks) {
+			links = [];
+			linksFor = 0;
+			return;
+		}
+		if (id !== linksFor) links = [];
 		api.get<{ links: WatchLink[] }>(`/media-servers/watch-links?title=${id}`).then(
 			(r) => {
-				if (id === titleId) links = r.links;
+				if (id !== titleId) return;
+				links = r.links;
+				linksFor = id;
 			},
 			() => {}
 		);
