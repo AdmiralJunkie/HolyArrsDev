@@ -51,6 +51,7 @@
 	/* Like the Follow button: frosted and see-through. On a poster it floats on the art, centred just above the details
 	   (it sits in them, so it shows and hides with them, but takes none of their room); it takes clicks though the
 	   details don't. */
-	.pill { position: absolute; bottom: 100%; left: 50%; translate: -50% calc(-1 * clamp(6px, 5cqi, 10px)); height: clamp(24px, 19cqi, 30px); padding: 0 clamp(7px, 6cqi, 10px) 0 clamp(6px, 5cqi, 8px); font-size: clamp(11px, 8cqi, 13px); color: #fff; border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%); pointer-events: auto; }
-	.pill:hover { background: rgb(255 255 255 / 24%); border-color: rgb(255 255 255 / 34%); }
+	.pill { position: absolute; bottom: 100%; left: 50%; translate: -50% calc(-1 * clamp(6px, 5cqi, 10px)); height: clamp(24px, 19cqi, 30px); padding: 0 clamp(7px, 6cqi, 10px) 0 clamp(6px, 5cqi, 8px); font-size: clamp(11px, 8cqi, 13px); color: #fff; border: 1px solid rgb(255 255 255 / 26%); background: rgb(16 16 20 / 58%); box-shadow: 0 6px 18px -6px rgb(0 0 0 / 60%); text-shadow: 0 1px 2px rgb(0 0 0 / 45%); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%); pointer-events: auto; }
+	/* Dark glass, not the Follow button's white tint: on a poster the pill sits on bright art and must still read. */
+	.pill:hover { background: rgb(16 16 20 / 74%); border-color: rgb(255 255 255 / 38%); }
 </style>
