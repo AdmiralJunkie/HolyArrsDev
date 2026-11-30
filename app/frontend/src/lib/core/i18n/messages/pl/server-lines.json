@@ -2472,6 +2472,7 @@
 	"server.migrate.its-folder-belongs-to-another-movie": "jego folder {dir} należy do innego filmu w Bibliotece",
 	"server.library.emptied-from-in-the-holding-folder": "Opróżniono {removed} z {name} w folderze przechowywania: {label}",
 	"server.plugins.couldn-t-reach-the-plugin-site": "Nie udało się połączyć ze stroną wtyczek",
+	"server.library.files-of-linked-to-the-album": "{name}: pliki z {folder} połączone z albumem ręcznie: {linked}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

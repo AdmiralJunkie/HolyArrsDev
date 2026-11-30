@@ -2472,6 +2472,7 @@
 	"server.migrate.its-folder-belongs-to-another-movie": "它的資料夾 {dir} 屬於媒體庫中的另一部電影",
 	"server.library.emptied-from-in-the-holding-folder": "已從 {label} 的暫存資料夾中的 {name} 清空 {removed}",
 	"server.plugins.couldn-t-reach-the-plugin-site": "無法連線到外掛網站",
+	"server.library.files-of-linked-to-the-album": "{name}：已手動將 {folder} 中的 {linked} 個檔案連結到專輯",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

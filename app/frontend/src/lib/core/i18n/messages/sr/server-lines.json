@@ -2472,6 +2472,7 @@
 	"server.migrate.its-folder-belongs-to-another-movie": "његова фасцикла {dir} припада другом филму у Библиотеци",
 	"server.library.emptied-from-in-the-holding-folder": "Испражњено {removed} из {name} у фасцикли за задржавање у {label}",
 	"server.plugins.couldn-t-reach-the-plugin-site": "Сајт са додацима није доступан",
+	"server.library.files-of-linked-to-the-album": "{name}: датотеке из {folder} ручно повезане са албумом: {linked}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

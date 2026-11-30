@@ -12,7 +12,7 @@
 	import LinkLogo from './LinkLogo.svelte';
 	import { playerStatus } from './player-status.svelte.ts';
 	import { accountIssues, mediaServerLabel, playerReady, type MediaLink, type MediaServer } from './media-link.ts';
-	import { player } from '#lib/core/player.svelte.ts';
+	import { player } from '#lib/core/trailer/theater.svelte.ts';
 	import { strong } from './strong-error.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';

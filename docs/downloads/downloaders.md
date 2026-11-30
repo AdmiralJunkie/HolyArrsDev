@@ -113,6 +113,14 @@ HolyArrs files its downloads under this category and only follows that category.
 | aria2 | A folder, not a label: aria2's download folder plus the category. Two apps that use the same folder name share those downloads |
 | NZBGet | Sent as the download category |
 
+### Category after import
+
+For qBittorrent, choose **Leave categories unchanged**, **Single category**, or **Separate categories by type** under **Category after import**. Existing single-category settings keep their behavior.
+
+When enabled, select a destination from the connected client's categories. Movie, show, and music destinations can differ; an empty destination leaves that type in its current category. New connections and clients whose category list cannot be read use text entry. A destination must differ from the main download categories.
+
+HolyArrs moves a torrent once its import is complete. This needs **HolyArrs can change this Downloader** on; an incomplete season pack waits until all its files are imported.
+
 ### Priority and tags
 
 **Priority** runs 1 to 50. The lowest number is used first, and equal numbers take turns. With **Tags**, only titles that share a tag use this Downloader. Untagged titles use untagged Downloaders.
@@ -259,7 +267,7 @@ These settings sit under **When downloads go wrong** on **Settings > Downloaders
 | When you remove a download: **Delete its files** | on | You want the files kept |
 | When you remove a download: **Turn down its Release** | off | You never want that Release picked again for the title |
 | When you remove a download: **Search again** | on | Off if you pick the next Release yourself. Needs **Turn down its Release** |
-| Stalled after (hours) | 6 | Your downloads are slow by nature. Range 1 to 168 |
+| Stalled after (hours) | 6 | Your downloads are slow by nature. Range 0.1 to 168 (6 minutes to 7 days). The stall clock pauses while the Downloader is unreachable or checking the torrent, for 10 minutes after it comes back or HolyArrs starts, and across a gap in polling (the computer slept, or HolyArrs was down). |
 | Try the next Release after (hours) | 24 | You prefer waiting over replacing. Counted from the last progress. Range: the stalled time up to 720 |
 | Fail downloads that hold programs or fakes | on | Rarely. Off lets them reach the import |
 | Replace downloads removed outside HolyArrs | on | You remove downloads on purpose. Off makes the title wait for you |

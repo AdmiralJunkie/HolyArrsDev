@@ -2472,6 +2472,7 @@
 	"server.migrate.its-folder-belongs-to-another-movie": "la sua cartella {dir} appartiene a un altro film nella Libreria",
 	"server.library.emptied-from-in-the-holding-folder": "{removed} svuotati da {name} nella cartella di attesa di {label}",
 	"server.plugins.couldn-t-reach-the-plugin-site": "Impossibile raggiungere il sito dei plugin",
+	"server.library.files-of-linked-to-the-album": "{name}: {linked} file di {folder} collegati all'album a mano",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

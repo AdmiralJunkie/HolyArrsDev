@@ -11,7 +11,7 @@
 	import Popover from '#lib/ui/Popover.svelte';
 	import ActionButton from '#lib/ui/ActionButton.svelte';
 	import { LinkLogo } from '#lib/accounts/index.ts';
-	import { player, openPlayer } from '#lib/core/player.svelte.ts';
+	import { player, openPlayer } from '#lib/core/trailer/theater.svelte.ts';
 	import { canPlay, type PlayServer, type Playable } from './player-api.ts';
 	import type { WatchLink } from './types.ts';
 

@@ -10,7 +10,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import { player, closePlayer } from '#lib/core/player.svelte.ts';
+	import { player, closePlayer } from '#lib/core/trailer/theater.svelte.ts';
 	import { loadHls } from '#lib/core/trailer/hls-player.ts';
 	import { browserCan, canPlay, clock, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type ProgressEvent } from './player-api.ts';
 

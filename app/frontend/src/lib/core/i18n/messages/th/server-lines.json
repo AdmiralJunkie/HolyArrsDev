@@ -2472,6 +2472,7 @@
 	"server.migrate.its-folder-belongs-to-another-movie": "โฟลเดอร์ {dir} เป็นของภาพยนตร์เรื่องอื่นในคลัง",
 	"server.library.emptied-from-in-the-holding-folder": "ล้าง {removed} จาก {name} ในโฟลเดอร์พักไว้ของ {label} แล้ว",
 	"server.plugins.couldn-t-reach-the-plugin-site": "เข้าถึงเว็บไซต์ปลั๊กอินไม่ได้",
+	"server.library.files-of-linked-to-the-album": "{name}: ลิงก์ {linked} ไฟล์จาก {folder} กับอัลบั้มด้วยตนเอง",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

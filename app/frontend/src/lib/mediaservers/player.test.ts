@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '#lib/core/api.ts';
-import { closePlayer, openPlayer, player } from '#lib/core/player.svelte.ts';
+import { closePlayer, openPlayer, player } from '#lib/core/trailer/theater.svelte.ts';
 import { browserCan, clock, offerResume, TICKS, whyNot } from './player-api.ts';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');

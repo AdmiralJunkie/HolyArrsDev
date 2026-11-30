@@ -3,7 +3,7 @@
 // and puts a red dot on Account while it is true.
 import { api } from '#lib/core/api.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
-import { player } from '#lib/core/player.svelte.ts';
+import { player } from '#lib/core/trailer/theater.svelte.ts';
 import { accountIssues, playerReady, type MediaLink, type MediaServer } from './media-link.ts';
 
 /** lost: my player sign-in went with a removed server; issues: my media links that need attention (My account's pill). */

@@ -2472,6 +2472,7 @@
 	"server.migrate.its-folder-belongs-to-another-movie": "njegova mapa {dir} pripada drugom filmu u Knjižnici",
 	"server.library.emptied-from-in-the-holding-folder": "Ispražnjeno: {removed} iz {name} u mapi za zadržavanje ({label})",
 	"server.plugins.couldn-t-reach-the-plugin-site": "Stranica dodataka nije dostupna",
+	"server.library.files-of-linked-to-the-album": "{name}: datoteke iz {folder} ručno povezane s albumom: {linked}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

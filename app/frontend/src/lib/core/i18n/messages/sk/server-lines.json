@@ -2472,6 +2472,7 @@
 	"server.migrate.its-folder-belongs-to-another-movie": "jeho priečinok {dir} patrí inému filmu v Knižnici",
 	"server.library.emptied-from-in-the-holding-folder": "Vyprázdnené: {removed} z {name} v priečinku na uchovanie ({label})",
 	"server.plugins.couldn-t-reach-the-plugin-site": "Stránka s pluginmi nie je dostupná",
+	"server.library.files-of-linked-to-the-album": "{name}: súbory z {folder} ručne prepojené s albumom: {linked}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

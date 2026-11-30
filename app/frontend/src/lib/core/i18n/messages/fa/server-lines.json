@@ -2472,6 +2472,7 @@
 	"server.migrate.its-folder-belongs-to-another-movie": "پوشهٔ آن {dir} متعلق به فیلم دیگری در کتابخانه است",
 	"server.library.emptied-from-in-the-holding-folder": "{removed} از {name} در پوشه نگه‌داری {label} خالی شد",
 	"server.plugins.couldn-t-reach-the-plugin-site": "دسترسی به سایت افزونه‌ها ممکن نشد",
+	"server.library.files-of-linked-to-the-album": "{name}: {linked} فایل از {folder} به‌صورت دستی به آلبوم پیوند خورد",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

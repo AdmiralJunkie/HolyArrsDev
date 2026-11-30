@@ -2,7 +2,6 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	// Hover card that grows out of a poster or tile and plays a trailer after a pause.
 	import IconButton from './IconButton.svelte';
-	import { player, openPlayer } from '../core/player.svelte.ts';
 	import Icon, { type IconName } from './Icon.svelte';
 	import TrailerPlayer from './TrailerPlayer.svelte';
 	import { richMetadata, type RichMeta } from './TitleHero.svelte';
@@ -16,7 +15,7 @@
 	import { proxied, sized } from '../core/tmdb-image.ts';
 	import { minimalLook } from '../core/look.svelte.ts';
 	import { autoplayHere, loadUISettings, trailerSources, type TrailerSource } from '../core/trailer/autoplay.svelte.ts';
-	import { fromHandoff, openTheater } from '../core/trailer/theater.svelte.ts';
+	import { fromHandoff, openTheater, player, openPlayer } from '../core/trailer/theater.svelte.ts';
 	import { THEATER_GROW_MS } from '../core/motion.ts';
 
 	// How long the trailer stays faded out so the card can settle first.
