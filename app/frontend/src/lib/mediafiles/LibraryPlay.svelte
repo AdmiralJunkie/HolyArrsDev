@@ -48,7 +48,9 @@
 	/* Like a poster's Open button. */
 	.button { height: 28px; padding: 0 11px 0 9px; font-size: 13px; font-family: var(--font-text, inherit); color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
 	.button:hover { background: color-mix(in srgb, var(--text) 16%, transparent); }
-	/* Like the Follow button: frosted and see-through, on a poster; it takes clicks though the details under it don't. */
-	.pill { align-self: flex-start; height: clamp(22px, 17cqi, 26px); margin-bottom: 4px; padding: 0 clamp(7px, 6cqi, 10px) 0 clamp(6px, 5cqi, 8px); font-size: clamp(10px, 7.4cqi, 12px); color: #fff; border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%); pointer-events: auto; }
+	/* Like the Follow button: frosted and see-through. On a poster it floats on the art, centred just above the details
+	   (it sits in them, so it shows and hides with them, but takes none of their room); it takes clicks though the
+	   details don't. */
+	.pill { position: absolute; bottom: 100%; left: 50%; translate: -50% calc(-1 * clamp(6px, 5cqi, 10px)); height: clamp(24px, 19cqi, 30px); padding: 0 clamp(7px, 6cqi, 10px) 0 clamp(6px, 5cqi, 8px); font-size: clamp(11px, 8cqi, 13px); color: #fff; border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%); pointer-events: auto; }
 	.pill:hover { background: rgb(255 255 255 / 24%); border-color: rgb(255 255 255 / 34%); }
 </style>
