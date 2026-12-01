@@ -11,7 +11,7 @@
 	import { addedOn, airWords, epFile, fileLangs as langs, pathEnd, epQuality, epTone, getAllMissingShown, nothingQueuedKey, searchQueued, showOffHint, qOrder, qHints, subsCodes } from './title-library-words.ts'; import SeasonPacksRow from './SeasonPacksRow.svelte'; import TitleLeftovers from './TitleLeftovers.svelte';
 	import { ShowVersions, SeasonToolsSheet, EpisodeSheet, chosenWhy, type SheetEpisode } from '#lib/shows/index.ts';
 	import { HistoryLine as CompactRow, isRoutine, groupDownloads, downloadTone, FilePoints } from '#lib/downloads/index.ts';
-	import { followJob, followTicks, KeepBell, keepLook, leftInDownloader, partlyKept, qualityBadges, saveHref, seasonLook, ShowDeleteDialog, splitSteps, standInFolder, TitleHeldCopies, type JobView, type RenameStep } from '#lib/mediafiles/index.ts';
+	import { followJob, followTicks, ticksKey, ticksMoved, KeepBell, keepLook, leftInDownloader, partlyKept, qualityBadges, saveHref, seasonLook, ShowDeleteDialog, splitSteps, standInFolder, TitleHeldCopies, type JobView, type RenameStep } from '#lib/mediafiles/index.ts';
 	import { copyBadges, MovieVersions } from '#lib/movies/index.ts';
 	import { SubtitlePanel, type TitleSubtitles } from '#lib/subtitles/index.ts';
 	import { goto } from '$app/navigation';
@@ -30,7 +30,7 @@
 	import { deriveSeasonPick, type SeasonPick } from './season-pick.ts';
 	let { own, folders, rules }: { own: OwnedTitle; folders: LibraryFolder[]; rules: PickRulesView[] } = $props();
 	const manage = $derived(own.manage);
-	const owned = $derived(own.owned);
+	const owned = $derived(own.owned); let ticks = ''; $effect(() => { const now = ticksKey(owned), was = ticks; ticks = now; if (owned && ticksMoved(now, was)) for (const n of Object.keys(seasonEps)) void loadSeason(owned.id, Number(n)); }); // HolyArrsDev: loaded episode ticks follow the show's (show-keep.ts)
 	const ownTab = $derived(own.ownTab);
 	const ownedEvents = $derived(own.ownedEvents);
 	const busyAction = $derived(own.busyAction);
