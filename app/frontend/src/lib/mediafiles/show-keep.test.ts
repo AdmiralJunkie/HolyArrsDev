@@ -3,15 +3,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SeasonSummary, TitleView } from '../core/types.ts';
 
 const put = vi.fn(async (..._a: unknown[]) => ({}));
-vi.mock('#lib/core/api.ts', () => ({ api: { put: (...a: unknown[]) => put(...a) } }));
-const { followTicks, keepWholeShow, nextShowKeep, ticksKey, ticksMoved } = await import('./show-keep.ts');
+const get = vi.fn(async (..._a: unknown[]) => ({ episodes: [{ id: 31, keep_up_to_date: true }, { id: 32, keep_up_to_date: false }, { id: 33, keep_up_to_date: true }] }));
+vi.mock('#lib/core/api.ts', () => ({ api: { put: (...a: unknown[]) => put(...a), get: (...a: unknown[]) => get(...a) } }));
+const { followTicks, keepWholeShow, nextShowKeep, restoreTicks, snapshotTicks, ticksKey, ticksMoved } = await import('./show-keep.ts');
 
 const se = (number: number, keep: boolean, kept: number, episodes = 10): SeasonSummary => ({ number, name: '', keep_up_to_date: keep, kept, episodes, aired: episodes, in_library: 0, missing: 0, not_out_yet: 0, better_wanted: 0 });
 const show = (keep: boolean, seasons: SeasonSummary[]): TitleView =>
 	({ id: 7, kind: 'show', name: 'S', keep_up_to_date: keep, slots: [], versions: [], artwork: [], show: { seasons, episodes: 0, missing: 0, not_out_yet: 0, in_library: 0, better_wanted: 0, status: 'running', details_source: '', episode_order: '', new_seasons: '' } }) as unknown as TitleView;
 const calls = () => put.mock.calls.map((c) => [c[0], c[1]]);
 
-beforeEach(() => put.mockClear());
+beforeEach(() => {
+	put.mockClear();
+	get.mockClear();
+});
 
 describe('the show switch (HolyArrsDev)', () => {
 	it('Fully kept ticks every season after the specials and keeps new seasons', async () => {
@@ -72,10 +76,48 @@ describe('the show page uses it', () => {
 	});
 	it('brings the switch in line after a season, an episode or a season choice', () => {
 		expect(lib.match(/if \(own\.owned && \(await followTicks\(own\.owned\)\)\) await own\.loadOwned/g)?.length).toBe(3);
-		expect(lib).toMatch(/class="lib-switch" class:on=\{keepLook\(o\) === 'on'\} class:part=\{keepLook\(o\) === 'part'\}/);
+		expect(lib).toMatch(/class="lib-switch" class:on=\{keepLook\(o\) === 'on'\} aria-hidden/);
 	});
 	it('switches a whole show from its own page, the ⋯ menu and the Library', () => {
 		expect(readFileSync(new URL('../discover/title-owned.svelte.ts', import.meta.url), 'utf8')).toMatch(/o\.kind === 'show'\) \{[\s\S]*?await keepWholeShow\(o, nextShowKeep\(o\)\);/);
 		expect(readFileSync(new URL('../../routes/library/+page.svelte', import.meta.url), 'utf8')).toMatch(/t\?\.kind === 'show' \? keepWholeShow\(t, keep\)/);
+	});
+});
+
+describe('the three-position show switch (HolyArrsDev)', () => {
+	const sw = readFileSync(new URL('../discover/ShowKeepSwitch.svelte', import.meta.url), 'utf8');
+	const lib = readFileSync(new URL('../discover/TitleLibrary.svelte', import.meta.url), 'utf8');
+	it('remembers a partly kept selection: whole seasons as ticks, a partly ticked season as its kept episodes', async () => {
+		const snap = await snapshotTicks(show(true, [se(0, false, 0), se(1, true, 10), se(2, true, 2)]));
+		expect(get.mock.calls).toEqual([['/titles/7/episodes?season=2']]);
+		expect(snap.seasons).toEqual([{ number: 0, keep: false }, { number: 1, keep: true }, { number: 2, keep: true, episodes: [31, 33] }]);
+	});
+	it('puts it back: the show on, each season as it was, then the kept episodes one by one', async () => {
+		await restoreTicks(show(false, []), { newSeasons: 'none', seasons: [{ number: 1, keep: true }, { number: 2, keep: true, episodes: [31, 33] }] });
+		expect(calls()).toEqual([
+			['/titles/7', { keep_up_to_date: true, new_seasons: 'none' }],
+			['/titles/7/seasons/1', { keep_up_to_date: true }],
+			['/titles/7/seasons/2', { keep_up_to_date: false }],
+			['/episodes/31', { keep_up_to_date: true }],
+			['/episodes/33', { keep_up_to_date: true }]
+		]);
+	});
+	it('goes Not · Partly · Fully, and Partly kept is only open to go back to a remembered selection', () => {
+		expect(sw).toMatch(/\{ v: 'off'[\s\S]*\{ v: 'part'[\s\S]*\{ v: 'on'/);
+		expect(sw).toMatch(/const open = \(v: KeepLook\) => v !== 'part' \|\| !!snap \|\| look === 'part';/);
+		expect(sw).toMatch(/title=\{open\(s\.v\) \? s\.label : tr\('mediafiles\.keep\.partHint'\)\}/);
+	});
+	it('remembers only when leaving Partly kept, and forgets on a tick by hand', () => {
+		expect(sw).toMatch(/if \(look === 'part'\) snap = await snapshotTicks\(t\);/);
+		expect(sw).toMatch(/if \(snap && !working && now !== mine\) snap = null;/);
+	});
+	it('asks before leaving the page or the Library tab while it remembers', () => {
+		expect(sw).toMatch(/guardTab\(leave\);/);
+		expect(sw).toMatch(/beforeNavigate\(\(nav\) => \{\s*if \(!snap\) return;\s*nav\.cancel\(\);/);
+		expect(sw).toMatch(/if \(said === null\) return false;\s*if \(said === false\) await pick\('part'\);/);
+		expect(readFileSync(new URL('../discover/title-owned.svelte.ts', import.meta.url), 'utf8')).toMatch(/ownTab === 'library' && v !== 'library' \? leaveLibrary : null/);
+	});
+	it('is the switch for shows in the Library tab; a movie keeps its on/off switch', () => {
+		expect(lib).toMatch(/\{#if o\.kind === 'show'\}<div class="lib-row static">[\s\S]*?<ShowKeepSwitch t=\{o\} [\s\S]*?guardTab=\{own\.guardTab\} \/><\/div>\{:else\}/);
 	});
 });

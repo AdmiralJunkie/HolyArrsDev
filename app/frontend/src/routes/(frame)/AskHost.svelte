@@ -8,11 +8,13 @@
 	let open = $state(false);
 	let said = $state('');
 	let yes = $state('');
+	let no = $state('');
 	let danger = $state(false);
 	$effect(() => {
 		if (asking.now) {
 			said = asking.now.message;
 			yes = asking.now.yes || t('ui.confirm.confirm');
+			no = asking.now.no || t('ui.confirm.cancel');
 			danger = asking.now.danger;
 			open = true;
 		}
@@ -23,10 +25,10 @@
 	}
 </script>
 
-<Sheet bind:open title={t('ui.confirm.confirm')} hideTitle size="sm" placement="center" onclose={() => asking.now && answer(false)}>
+<Sheet bind:open title={t('ui.confirm.confirm')} hideTitle size="sm" placement="center" onclose={() => asking.now && answer(null)}>
 	<p class="ask-text" data-testid="ask-text">{said}</p>
 	{#snippet footer()}
-		<Button variant="secondary" onclick={() => done(false)} data-testid="ask-no">{t('ui.confirm.cancel')}</Button>
+		<Button variant="secondary" onclick={() => done(false)} data-testid="ask-no">{no}</Button>
 		<Button variant={danger ? 'destructive' : 'primary'} onclick={() => done(true)} data-testid="ask-yes">{yes}</Button>
 	{/snippet}
 </Sheet>

@@ -40,8 +40,19 @@ export function createOwnedTitle() {
 		}
 		let ownedFailed = $state(false);
 		let ownTab = $state<'overview' | 'library'>(typeof location !== 'undefined' && ['episodes', 'library'].includes(new URLSearchParams(location.search).get('tab') ?? '') ? 'library' : 'overview');
-		// Keeps the open tab in the address, so reload and Back land on the same tab.
+		// HolyArrsDev: a question to ask before leaving the Library tab (the show switch's remembered partly kept
+		// selection); it answers whether to go.
+		let leaveLibrary: (() => Promise<boolean>) | null = null;
+		function guardTab(fn: (() => Promise<boolean>) | null) {
+			leaveLibrary = fn;
+		}
 		function setTab(v: typeof ownTab) {
+			const ask = ownTab === 'library' && v !== 'library' ? leaveLibrary : null;
+			if (ask) return void ask().then((go) => go && showTab(v));
+			showTab(v);
+		}
+		// Keeps the open tab in the address, so reload and Back land on the same tab.
+		function showTab(v: typeof ownTab) {
 			ownTab = v;
 			const url = new URL(location.href);
 			if (v === 'overview') url.searchParams.delete('tab');
@@ -277,6 +288,7 @@ export function createOwnedTitle() {
 		},
 		loadOwned,
 		setTab,
+		guardTab,
 		openPick,
 		ownRun,
 		addVersion

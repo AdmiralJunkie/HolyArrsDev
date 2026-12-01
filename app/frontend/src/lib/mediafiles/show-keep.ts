@@ -48,3 +48,37 @@ export function ticksKey(t: TitleView | null | undefined): string {
 
 // Whether two ticksKey strings are for the same show and differ.
 export const ticksMoved = (now: string, was: string): boolean => !!now && !!was && now !== was && now.split('|')[0] === was.split('|')[0];
+
+// A partly kept selection, taken before the show's switch moves to Fully kept or Not kept so the switch's Partly kept
+// position can bring it back: the show's new-seasons and season choices, each season's switch and, for a season with
+// only some episodes kept, which ones.
+export type TickSnapshot = {
+	newSeasons: string;
+	seasonChoice?: string;
+	seasons: { number: number; keep: boolean; episodes?: number[] }[];
+};
+
+export async function snapshotTicks(t: TitleView): Promise<TickSnapshot> {
+	const seasons: TickSnapshot['seasons'] = [];
+	for (const x of t.show?.seasons ?? []) {
+		if (x.dropped) continue;
+		const look = seasonLook(x);
+		if (look !== 'part') {
+			seasons.push({ number: x.number, keep: look === 'on' });
+			continue;
+		}
+		const r = await api.get<{ episodes: { id: number; keep_up_to_date?: boolean }[] }>(`/titles/${t.id}/episodes?season=${x.number}`);
+		seasons.push({ number: x.number, keep: true, episodes: (r.episodes ?? []).filter((e) => e.keep_up_to_date).map((e) => e.id) });
+	}
+	return { newSeasons: t.show?.new_seasons ?? 'none', seasonChoice: t.show?.season_choice, seasons };
+}
+
+// Puts a selection back: the show on with its earlier choices, each season ticked or unticked as it was, and a partly
+// ticked season unticked then its episodes ticked one by one (each tick switches its season on again).
+export async function restoreTicks(t: TitleView, snap: TickSnapshot): Promise<void> {
+	await api.put(`/titles/${t.id}`, { keep_up_to_date: true, new_seasons: snap.newSeasons, ...(snap.seasonChoice ? { season_choice: snap.seasonChoice } : {}) });
+	for (const x of snap.seasons) {
+		await api.put(`/titles/${t.id}/seasons/${x.number}`, { keep_up_to_date: x.keep && !x.episodes });
+		for (const id of x.episodes ?? []) await api.put(`/episodes/${id}`, { keep_up_to_date: true });
+	}
+}
