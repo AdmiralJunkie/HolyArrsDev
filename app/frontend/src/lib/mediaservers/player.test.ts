@@ -132,7 +132,7 @@ describe('play menu and library play', () => {
 		// Rows and Banners: first in the hover buttons, for anyone who can play (not only managers).
 		expect(list.match(/<span class="acts">\{#if !selecting\}<LibraryPlay \{t\} look="icon" tabindex=\{ri === active \? 0 : -1\} \/>\{\/if\}/g)).toHaveLength(2);
 		// Overview: right of the kept bell.
-		expect(list).toMatch(/size=\{15\} \/><\/span><LibraryPlay \{t\} look="button" \/><\/h2>/);
+		expect(list).toMatch(/size=\{15\}( href=\{keepHref\(t\)\})? \/><\/span><LibraryPlay \{t\} look="button" \/><\/h2>/);
 		// Posters: a pill above the details.
 		expect(list).toMatch(/playT=\{t\} \/>/);
 		expect(read('../mediafiles/LibraryPoster.svelte')).toMatch(/\{#if playT && !selecting\}<LibraryPlay t=\{playT\} look="pill" \/>\{\/if\}\s*<p class="g-state/);

@@ -84,6 +84,12 @@ jobs:
           - name: parts
             ref: ''
             run: go test -timeout 40m ./app/backend/internal/core/parts/...
+          - name: shows
+            ref: ''
+            run: go test -timeout 40m ./app/backend/internal/shows/... ./app/backend/internal/mediafiles/...
+          - name: shows on main
+            ref: main
+            run: go test -timeout 40m ./app/backend/internal/shows/... ./app/backend/internal/mediafiles/...
           - name: routes and openapi
             ref: ''
             run: go test -timeout 40m -run 'OpenAPI|EveryServedRoute|Perms|RoutePerm' ./app/backend/cmd/holyarrs
