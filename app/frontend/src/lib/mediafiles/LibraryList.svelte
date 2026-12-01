@@ -469,7 +469,7 @@
 												<Poster src={t.artwork[0]} name={t.name} />{#if phone}<WatchedMark mark={wm} look="bar" />{/if}
 											</span>
 											<span class="lt">
-												<a href={openLink(t)} tabindex="-1" title={t.name} dir="auto">{t.name}</a>
+												<a href={openLink(t)} tabindex="-1" dir="auto">{t.name}</a>
 												{#if !phone && t.year}<small>{t.year}</small>{/if}
 												{#if phone}{@const fc = factCols[0]}<span class="lsub"><PersonText text={[rowStatus ? ls?.label : '', fc ? rowCell(t, fc, p, seriesOf(t)) : ''].filter(Boolean).join(' · ')} /></span>{/if}
 											</span>
@@ -500,7 +500,7 @@
 												{:else}<KeepBell look={keepLook(t)} label={keepWords(t)} href={keepHref(t)} />{/if}
 											</span>
 											<span class="name">
-												<a href={openLink(t)} tabindex="-1" title={t.name} dir="auto">{t.name}</a>
+												<a href={openLink(t)} tabindex="-1" dir="auto">{t.name}</a>
 												<span class="sub">
 													{#if kind === 'all'}{kindLabel(t.kind)}{#if t.year} · {t.year}{/if}{#if sort.key === 'score' && !phone && scoreText(t)} · ★ {scoreText(t)}{/if}{/if}
 													{#if ls && (kind === 'all' || phone || (chosenCols.some((c) => c.id === 'status') && !shownCols.some((c) => c.id === 'status')))}<span class="ls {ls.tone}" class:half={ls.half} title={ls.detail ?? ls.label} data-testid="library-status" data-state={ls.key}><i class="dot" aria-hidden="true"></i>{ls.label}</span>{/if}
@@ -618,7 +618,6 @@
 	.lpick { display: block; margin: 0 auto; }
 	.lt { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 	.lt a { min-width: 0; color: var(--text); font: 600 14px/1.25 var(--font-ui); text-decoration: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-	.lt a:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.lt small { flex: none; color: var(--text-muted); font: 500 12.5px/1 var(--font-ui); }
 	.ls { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: var(--text); font: var(--t-callout); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.ls .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
@@ -686,7 +685,6 @@
 	@media (prefers-reduced-motion: no-preference) { .entry:hover .art :global(img:not(.logo)) { scale: 1.02; } }
 	.name { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 	.name a { color: var(--text); font: var(--t-title3, var(--t-headline)); font-weight: 600; text-decoration: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-	.name a:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-muted); font: var(--t-footnote); }
 	.sub:empty { display: none; }
 	.facts { color: var(--text-muted); font: var(--t-footnote); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

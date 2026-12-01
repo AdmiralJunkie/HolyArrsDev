@@ -113,7 +113,8 @@ describe('the three-position show switch (HolyArrsDev)', () => {
 	it('asks before leaving the page or the Library tab while it remembers', () => {
 		expect(sw).toMatch(/guardTab\(leave\);/);
 		expect(sw).toMatch(/beforeNavigate\(\(nav\) => \{\s*if \(!snap\) return;\s*nav\.cancel\(\);/);
-		expect(sw).toMatch(/if \(said === null\) return false;\s*if \(said === false\) await pick\('part'\);/);
+		expect(sw).toMatch(/if \(said === null\) return false;[\s\S]*?if \(said === false\) \{\s*await pick\('part'\);\s*return false;\s*\}/);
+		expect(sw).toMatch(/leaveRestore'\), center: true \}/);
 		expect(readFileSync(new URL('../discover/title-owned.svelte.ts', import.meta.url), 'utf8')).toMatch(/ownTab === 'library' && v !== 'library' \? leaveLibrary : null/);
 	});
 	it('is the Library tab switch for movies and shows alike', () => {
@@ -124,5 +125,13 @@ describe('the three-position show switch (HolyArrsDev)', () => {
 		expect(sw).toMatch(/\.\.\.\(show \? \[\{ v: 'part' as const/);
 		expect(sw).toMatch(/if \(!show\) \{\s*await toggle\?\.\(\);\s*return;\s*\}/);
 		expect(sw).toMatch(/grid-template-columns: repeat\(var\(--n\), 34px\)/);
+	});
+});
+
+describe('the Library list titles (HolyArrsDev)', () => {
+	const list = readFileSync(new URL('./LibraryList.svelte', import.meta.url), 'utf8');
+	it('Rows and Banners titles get no underline or name tip on hover (the whole row lights up)', () => {
+		expect(list).not.toMatch(/\.(lt|name) a:hover/);
+		expect(list.match(/<a href=\{openLink\(t\)\} tabindex="-1" dir="auto">\{t\.name\}<\/a>/g)?.length).toBe(2);
 	});
 });
