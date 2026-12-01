@@ -3,11 +3,12 @@
 	// on: a solid bell with the tick cut out of it (the colour behind shows through the tick); part: the outlined bell
 	// with a tick, for a show that still keeps a season or an episode; off: the plain grey bell. Its words say the
 	// same, with the quality the title was added at (keepWords in library-state.ts). bare draws just the bell, for a
-	// button that brings its own box and words (a poster's keep button).
+	// button that brings its own box and words (a poster's keep button). href makes it a link (a show's bell opens its
+	// Library settings, where its seasons and episodes are ticked).
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { KeepLook } from './library-state.ts';
 
-	let { look, label = '', size = 16, bare = false }: { look: KeepLook; label?: string; size?: number; bare?: boolean } = $props();
+	let { look, label = '', size = 16, bare = false, href }: { look: KeepLook; label?: string; size?: number; bare?: boolean; href?: string } = $props();
 
 	// The cut-out tick needs a mask with an id of its own on the page.
 	const id = $props.id();
@@ -34,6 +35,8 @@
 
 {#if bare}
 	{@render bell()}
+{:else if href}
+	<a class="keep {look} link" {href} aria-label={label} title={label} data-testid="keep-bell" data-keep={look}>{@render bell()}</a>
 {:else}
 	<span class="keep {look}" role="img" aria-label={label} title={label} data-testid="keep-bell" data-keep={look}>{@render bell()}</span>
 {/if}
@@ -42,4 +45,7 @@
 	.keep { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; color: var(--text-muted); }
 	.keep.on, .keep.part { color: var(--ok, #2fa36b); background: color-mix(in srgb, var(--ok, #2fa36b) 14%, transparent); }
 	.solid { display: block; flex: none; }
+	.link { text-decoration: none; transition: box-shadow var(--dur-fast) var(--ease-out); }
+	.link:hover { box-shadow: 0 0 0 1.5px currentColor; }
+	.link:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
 </style>

@@ -1,4 +1,4 @@
-<!-- Poster card for a library title: lazy fade-in, status bar, hover details and tilt. -->
+<!-- Poster card for a library title: lazy fade-in, status dot, hover details and tilt. -->
 <script lang="ts" module>
 	// One observer shared by every poster; each card registers its own reveal callback.
 	let io: IntersectionObserver | undefined;
@@ -168,11 +168,10 @@
 				<span class="badge score" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 .8l1.6 3.3 3.6.5-2.6 2.5.6 3.6L6 9l-3.2 1.7.6-3.6L.8 4.6l3.6-.5z" fill="currentColor" /></svg><b>{score}</b></span>
 			{/if}
 			<WatchedMark mark={watched} />
-			<span class="line {bar.tone}" aria-hidden="true"><i style="transform: scaleX({bar.fill})"></i></span>
 		</a>
 		{#if !touch}
 		<div class="glass" aria-label={t('mediafiles.poster.details', { title })} role="group">
-			<p class="g-state {bar.tone}">{words || t('mediafiles.poster.inLibrary')}</p>
+			<p class="g-state {bar.tone}" class:half={ls?.half}>{words || t('mediafiles.poster.inLibrary')}</p>
 			{#each facts.filter(Boolean) as f (f)}<p class="g-fact"><PersonText text={f} /></p>{/each}
 			<div class="g-acts">
 				{#if canManage}
@@ -184,7 +183,7 @@
 		</div>
 		{/if}
 	</div>
-	<p class="cap"><span class="t" title={title}>{title}</span>{#if year}<span class="y">{year}</span>{/if}</p>
+	<p class="cap">{#if ls}<i class="cap-dot {bar.tone}" class:half={ls.half} aria-hidden="true"></i>{/if}<span class="t" title={title}>{title}</span>{#if year}<span class="y">{year}</span>{/if}</p>
 	{#if note}<p class="sub" data-testid="poster-note">{note}</p>{/if}
 	{#if detail !== 'title' && attention && ls}<p class="sub {bar.tone}">{ls.label}</p>{/if}
 	{#if detail === 'full' && extra}<p class="sub">{extra}</p>{/if}
@@ -214,13 +213,6 @@
 	.badge.score { right: auto; left: 7px; padding: 0 7px 0 6px; color: #f5c518; }
 
 
-	.line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(0 0 0 / 38%); }
-	.line i { position: absolute; inset: 0; transform-origin: left; background: var(--ok-on-art); transition: transform var(--dur) var(--ease-out); }
-	.line.busy i { background: var(--info-on-art); }
-	.line.gap i { background: var(--wait-on-art, #ffb340); }
-	.line.gap { background: color-mix(in srgb, var(--fail-on-art) 45%, rgb(0 0 0 / 40%)); }
-	.line.fail i { background: var(--fail-on-art); }
-	.line.idle i { background: rgb(255 255 255 / 55%); }
 
 
 	/* Frosted hover panel; the --gp vars carry the light and dark colours. */
@@ -235,6 +227,14 @@
 	.g-state.gap::before { background: var(--wait-text); }
 	.g-state.fail::before { background: var(--fail-text); }
 	.g-state.idle::before { background: var(--gp-fg2); }
+	.g-state.half::before { background: linear-gradient(90deg, var(--ok-text) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--ok-text); }
+	/* HolyArrsDev: the status as a dot before the title, in place of the bar along the art's bottom edge. */
+	.cap-dot { flex: none; align-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+	.cap-dot.busy { background: var(--info); }
+	.cap-dot.gap { background: var(--wait); }
+	.cap-dot.fail { background: var(--fail); }
+	.cap-dot.idle { background: var(--text-faint); }
+	.cap-dot.half { background: linear-gradient(90deg, var(--ok) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--ok); }
 	.g-fact { margin: 0; font-weight: 400; font-size: clamp(9.5px, 6.8cqi, 11px); line-height: 1.35; font-family: var(--font-text, inherit); color: var(--gp-fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	@container (max-width: 200px) { .lp.square .g-fact:nth-child(n + 4) { display: none; } }
@@ -279,7 +279,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.lp, .lp.shown { opacity: 1; transform: none; transition: none; }
-		.frame, .glass, .line i, .badge, img { transition: none !important; }
+		.frame, .glass, .badge, img { transition: none !important; }
 		.frame { --rx: 0deg !important; --ry: 0deg !important; }
 	}
 </style>

@@ -579,5 +579,6 @@
   "mediafiles.byHand.moved": "Fært í Safnið",
   "mediafiles.keep.onQ": "Kept up to date · {q}",
   "mediafiles.keep.offQ": "Not kept up to date · {q}",
-  "mediafiles.keep.part": "Partly kept up to date"
+  "mediafiles.keep.part": "Partly kept up to date",
+  "mediafiles.state.inLibraryOf": "In library · {have}/{total}"
 }

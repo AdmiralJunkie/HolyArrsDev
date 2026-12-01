@@ -1,7 +1,7 @@
 // Library table: column layout, sorting, filtering and saved views.
 import type { ShowInfo, TitleView } from '../core/types.ts';
 import { matches, type Filter } from './library.ts';
-import { libraryState } from './library-state.ts';
+import { airedEpisodes, keepLook, libraryState } from './library-state.ts';
 import { shownScore } from '../core/rating.ts';
 import { t as tr } from '../core/i18n/i18n.svelte.ts';
 
@@ -227,10 +227,10 @@ export function sortName(name: string): string {
 }
 
 // A show's aired episodes, one rule for every count: specials only when kept up to date (as the episodes in the Library count them), and an episode whose air time has not passed is not aired yet.
-export function airedEpisodes(s: ShowInfo): number {
-	if (!s.seasons?.length) return Math.max(0, s.episodes - s.not_out_yet);
-	return s.seasons.reduce((n, x) => n + (x.number > 0 || x.keep_up_to_date ? x.aired : 0), 0);
-}
+export { airedEpisodes };
+
+// HolyArrsDev: a show is kept when anything in it is ticked (keepLook), whatever its switch says.
+const isKept = (t: TitleView) => (t.kind === 'show' ? keepLook(t) !== 'off' : t.keep_up_to_date);
 
 // Episodes and tracks not out yet do not count against completeness.
 export function progressOf(t: TitleView): { have: number; total: number } {
@@ -270,7 +270,7 @@ export function defaultSort(kind: LibKind | 'all'): { key: SortKey; dir: SortDir
 // "skip" leaves one filter out, so its own counts show what picking it would give.
 export function passes(t: TitleView, f: FilterState, ctx: FilterContext, skip?: keyof FilterState): boolean {
 	if (skip !== 'status' && !matches(t, f.status)) return false;
-	if (skip !== 'kept' && f.kept !== 'any' && t.keep_up_to_date !== (f.kept === 'on')) return false;
+	if (skip !== 'kept' && f.kept !== 'any' && isKept(t) !== (f.kept === 'on')) return false;
 	if (skip !== 'asker' && f.asker !== 'anyone') {
 		const id = f.asker === 'me' ? ctx.me : Number(f.asker);
 		if (id === undefined || !ctx.askers(t).includes(id)) return false;
@@ -297,7 +297,7 @@ export function filterCounts(ts: TitleView[], f: FilterState, ctx: FilterContext
 		if (passes(t, f, ctx, 'status')) for (const s of statuses) if (matches(t, s)) out.status[s]++;
 		if (passes(t, f, ctx, 'kept')) {
 			out.kept.any++;
-			out.kept[t.keep_up_to_date ? 'on' : 'off']++;
+			out.kept[isKept(t) ? 'on' : 'off']++;
 		}
 		if (passes(t, f, ctx, 'asker')) for (const id of new Set(ctx.askers(t))) out.askers.set(id, (out.askers.get(id) ?? 0) + 1);
 		if (passes(t, f, ctx, 'series')) {
