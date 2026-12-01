@@ -37,3 +37,14 @@ export async function followTicks(t: TitleView): Promise<boolean> {
 // The switch's next step: Fully kept from Not kept or Partly kept (as a tickbox with a dash ticks everything), Not
 // kept from Fully kept.
 export const nextShowKeep = (t: TitleView): boolean => keepLook(t) !== 'on';
+
+// The show's ticks as one string: per season its number, its switch and how many episodes are kept. When it changes
+// for the same show, episode lists already loaded on its page are out of date (the main switch, the ⋯ menu, the season
+// picker or another device changed whole seasons), so the page loads them again.
+export function ticksKey(t: TitleView | null | undefined): string {
+	if (!t || t.kind !== 'show') return '';
+	return `${t.id}|${t.keep_up_to_date ? 1 : 0}|` + (t.show?.seasons ?? []).map((x) => `${x.number}:${x.keep_up_to_date ? 1 : 0}:${x.kept ?? 0}`).join(',');
+}
+
+// Whether two ticksKey strings are for the same show and differ.
+export const ticksMoved = (now: string, was: string): boolean => !!now && !!was && now !== was && now.split('|')[0] === was.split('|')[0];

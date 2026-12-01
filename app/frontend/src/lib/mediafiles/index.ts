@@ -98,7 +98,7 @@ export { shrink } from './library-view.ts';
 export { anchorOf, lander, listWaits, placeGate, placeTop, reading, untilSettled } from './library-view.ts';
 export { libraryBrief } from './owned.ts';
 export { keepLook, keepWords, libraryState, partlyKept, seasonLook } from './library-state.ts';
-export { followTicks, keepWholeShow, nextShowKeep } from './show-keep.ts';
+export { followTicks, keepWholeShow, nextShowKeep, ticksKey, ticksMoved } from './show-keep.ts';
 export { default as KeepBell } from './KeepBell.svelte';
 export { libraryGrid, libraryTitles } from './owned.ts';
 export { listedName } from './releases.ts';
