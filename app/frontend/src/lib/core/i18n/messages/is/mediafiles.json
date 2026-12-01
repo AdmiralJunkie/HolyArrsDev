@@ -606,8 +606,8 @@
   "mediafiles.keep.notKept": "Not kept",
   "mediafiles.keep.partlyKept": "Partly kept",
   "mediafiles.keep.fullyKept": "Fully kept",
-  "mediafiles.keep.partHint": "Tick seasons or episodes below to keep part of the show",
-  "mediafiles.keep.leaveAsk": "{name} is now {state}. The seasons and episodes it partly kept before will be lost.",
+  "mediafiles.keep.partHint": "Select episodes or seasons individually to keep the show partly up to date",
+  "mediafiles.keep.leaveAsk": "{name} is now {state}. Restore its partly kept settings before you leave?",
   "mediafiles.keep.leaveYes": "Continue",
   "mediafiles.keep.leaveRestore": "Restore partly kept",
   "mediafiles.keep.notSaved": "Couldn't change what's kept"

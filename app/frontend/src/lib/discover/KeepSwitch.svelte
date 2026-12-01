@@ -87,14 +87,18 @@ asks first, and ticking seasons or episodes by hand replaces it. -->
 		}
 	}
 
-	// Leaving with a remembered selection: Continue keeps the show as it is now (the selection is lost); Restore partly
-	// kept puts the selection back first; closing the question stays.
+	// Leaving with a remembered selection: Continue keeps the show as it is now (the selection is lost) and leaves;
+	// Restore partly kept puts the selection back and stays; closing the question stays.
 	async function leave(): Promise<boolean> {
 		if (!snap) return true;
 		const now = look === 'on' ? tr('mediafiles.keep.fullyKept') : tr('mediafiles.keep.notKept');
-		const said = await choose(tr('mediafiles.keep.leaveAsk', { name: t.name, state: now }), { yes: tr('mediafiles.keep.leaveYes'), no: tr('mediafiles.keep.leaveRestore') });
+		const said = await choose(tr('mediafiles.keep.leaveAsk', { name: t.name, state: now }), { yes: tr('mediafiles.keep.leaveYes'), no: tr('mediafiles.keep.leaveRestore'), center: true });
 		if (said === null) return false;
-		if (said === false) await pick('part');
+		// Restore partly kept: put the selection back and stay in the Library tab.
+		if (said === false) {
+			await pick('part');
+			return false;
+		}
 		snap = null;
 		return true;
 	}
