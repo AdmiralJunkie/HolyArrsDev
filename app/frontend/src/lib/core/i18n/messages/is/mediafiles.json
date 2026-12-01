@@ -580,5 +580,13 @@
   "mediafiles.keep.onQ": "Kept up to date · {q}",
   "mediafiles.keep.offQ": "Not kept up to date · {q}",
   "mediafiles.keep.part": "Partly kept up to date",
-  "mediafiles.state.inLibraryOf": "In library · {have}/{total}"
+  "mediafiles.state.inLibraryOf": "In library · {have}/{total}",
+  "mediafiles.keep.notKept": "Not kept",
+  "mediafiles.keep.partlyKept": "Partly kept",
+  "mediafiles.keep.fullyKept": "Fully kept",
+  "mediafiles.keep.partHint": "Tick seasons or episodes below to keep part of the show",
+  "mediafiles.keep.leaveAsk": "{name} is now {state}. The seasons and episodes it partly kept before will be lost.",
+  "mediafiles.keep.leaveYes": "Continue",
+  "mediafiles.keep.leaveRestore": "Restore partly kept",
+  "mediafiles.keep.notSaved": "Couldn't change what's kept"
 }

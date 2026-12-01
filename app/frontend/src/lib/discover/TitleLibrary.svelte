@@ -6,7 +6,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
-	import TitleTags from './TitleTags.svelte';
+	import TitleTags from './TitleTags.svelte'; import ShowKeepSwitch from './ShowKeepSwitch.svelte';
 	import type { OwnedTitle } from './title-owned.svelte.ts';
 	import { addedOn, airWords, epFile, fileLangs as langs, pathEnd, epQuality, epTone, getAllMissingShown, nothingQueuedKey, searchQueued, showOffHint, qOrder, qHints, subsCodes } from './title-library-words.ts'; import SeasonPacksRow from './SeasonPacksRow.svelte'; import TitleLeftovers from './TitleLeftovers.svelte';
 	import { ShowVersions, SeasonToolsSheet, EpisodeSheet, chosenWhy, type SheetEpisode } from '#lib/shows/index.ts';
@@ -523,10 +523,10 @@
 			{#if manage}
 				<h3 class="lib-h">{t('discover.titleLibrary.settings')}</h3>
 				<div class="lib-rows">
-					<button type="button" class="lib-row" role="switch" aria-checked={keepLook(o) === 'on' ? 'true' : keepLook(o) === 'part' ? 'mixed' : 'false'} data-testid="show-keep-switch" disabled={busyAction === 'keep'} onclick={() => own.ownRun('keep')}>
-						<span><b>{t('discover.titleLibrary.keepUpToDate')}</b><small>{t('discover.titleLibrary.newAndBetterCopies')}</small></span>
-						<span class="lib-switch" class:on={keepLook(o) === 'on'} class:part={keepLook(o) === 'part'} aria-hidden="true"></span>
-					</button>
+					{#if o.kind === 'show'}<div class="lib-row static"><span><b>{t('discover.titleLibrary.keepUpToDate')}</b><small>{t('discover.titleLibrary.newAndBetterCopies')}</small></span><ShowKeepSwitch t={o} busy={busyAction === 'keep'} reload={() => own.loadOwned(o.id)} guardTab={own.guardTab} /></div>{:else}
+					<button type="button" class="lib-row" role="switch" aria-checked={keepLook(o) === 'on'} data-testid="movie-keep-switch" disabled={busyAction === 'keep'} onclick={() => own.ownRun('keep')}>
+						<span><b>{t('discover.titleLibrary.keepUpToDate')}</b><small>{t('discover.titleLibrary.newAndBetterCopies')}</small></span><span class="lib-switch" class:on={keepLook(o) === 'on'} aria-hidden="true"></span>
+					</button>{/if}
 					{#if (!o.gate_open || !o.keep_up_to_date) && o.gate_reason}
 						<div class="lib-row static">
 							<span><b>{t('discover.titleLibrary.notLookingYet')}</b><small class="wrap" data-testid="gate-reason">{o.gate_reason}</small></span>
@@ -792,8 +792,6 @@
 	.lib-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 25%); transition: transform var(--dur-fast) var(--ease-out); }
 	.lib-switch.on { background: var(--ok); }
 	.lib-switch.on::after { transform: translateX(18px); }
-	.lib-switch.part { background: color-mix(in srgb, var(--ok) 55%, transparent); }
-	.lib-switch.part::after { transform: translateX(9px); }
 	@media (max-width: 600px) { .lib-status { padding: 18px; } .lib-btn { flex: 1; justify-content: center; } .lib-files { grid-template-columns: 1fr; } }
 	.lib-hist { display: grid; gap: 2px; margin: 0 -12px; }
 	/* A 44px-tall hit area over the 16px link line on touch phones. */
