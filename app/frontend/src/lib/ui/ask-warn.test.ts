@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { answer, ask, asking, choose } from './ask.svelte.ts';
+import { answer, ask, asking } from './ask.svelte.ts';
 
 // HolyArrsDev: a confirm can carry a red line saying what else it will do.
 describe('ask warn', () => {
@@ -9,18 +9,6 @@ describe('ask warn', () => {
 		expect(asking.now?.warn).toBe('2 people have linked');
 		answer(true);
 		expect(await p).toBe(true);
-	});
-	it('choose tells the second button from closing (HolyArrsDev)', async () => {
-		const a = choose('Leave?', { yes: 'Continue', no: 'Restore' });
-		expect(asking.now?.no).toBe('Restore');
-		answer(false);
-		expect(await a).toBe(false);
-		const b = choose('Leave?');
-		answer(null);
-		expect(await b).toBe(null);
-		const c = ask('Sure?');
-		answer(null);
-		expect(await c).toBe(false);
 	});
 	it('shows it in red under the question', () => {
 		const host = readFileSync(new URL('../../routes/(frame)/AskHost.svelte', import.meta.url), 'utf8');

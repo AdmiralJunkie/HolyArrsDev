@@ -76,7 +76,6 @@ describe('the show page uses it', () => {
 	});
 	it('brings the switch in line after a season, an episode or a season choice', () => {
 		expect(lib.match(/if \(own\.owned && \(await followTicks\(own\.owned\)\)\) await own\.loadOwned/g)?.length).toBe(3);
-		expect(lib).toMatch(/class="lib-switch" class:on=\{keepLook\(o\) === 'on'\} aria-hidden/);
 	});
 	it('switches a whole show from its own page, the ⋯ menu and the Library', () => {
 		expect(readFileSync(new URL('../discover/title-owned.svelte.ts', import.meta.url), 'utf8')).toMatch(/o\.kind === 'show'\) \{[\s\S]*?await keepWholeShow\(o, nextShowKeep\(o\)\);/);
@@ -85,7 +84,7 @@ describe('the show page uses it', () => {
 });
 
 describe('the three-position show switch (HolyArrsDev)', () => {
-	const sw = readFileSync(new URL('../discover/ShowKeepSwitch.svelte', import.meta.url), 'utf8');
+	const sw = readFileSync(new URL('../discover/KeepSwitch.svelte', import.meta.url), 'utf8');
 	const lib = readFileSync(new URL('../discover/TitleLibrary.svelte', import.meta.url), 'utf8');
 	it('remembers a partly kept selection: whole seasons as ticks, a partly ticked season as its kept episodes', async () => {
 		const snap = await snapshotTicks(show(true, [se(0, false, 0), se(1, true, 10), se(2, true, 2)]));
@@ -117,7 +116,13 @@ describe('the three-position show switch (HolyArrsDev)', () => {
 		expect(sw).toMatch(/if \(said === null\) return false;\s*if \(said === false\) await pick\('part'\);/);
 		expect(readFileSync(new URL('../discover/title-owned.svelte.ts', import.meta.url), 'utf8')).toMatch(/ownTab === 'library' && v !== 'library' \? leaveLibrary : null/);
 	});
-	it('is the switch for shows in the Library tab; a movie keeps its on/off switch', () => {
-		expect(lib).toMatch(/\{#if o\.kind === 'show'\}<div class="lib-row static">[\s\S]*?<ShowKeepSwitch t=\{o\} [\s\S]*?guardTab=\{own\.guardTab\} \/><\/div>\{:else\}/);
+	it('is the Library tab switch for movies and shows alike', () => {
+		expect(lib).toMatch(/<div class="lib-row static">[\s\S]*?<KeepSwitch t=\{o\} [\s\S]*?guardTab=\{own\.guardTab\} toggle=\{\(\) => own\.ownRun\('keep'\)\} \/><\/div>/);
+		expect(lib).not.toMatch(/lib-switch/);
+	});
+	it('gives a movie two positions, Not kept and Fully kept, that switch keep on or off', () => {
+		expect(sw).toMatch(/\.\.\.\(show \? \[\{ v: 'part' as const/);
+		expect(sw).toMatch(/if \(!show\) \{\s*await toggle\?\.\(\);\s*return;\s*\}/);
+		expect(sw).toMatch(/grid-template-columns: repeat\(var\(--n\), 34px\)/);
 	});
 });
