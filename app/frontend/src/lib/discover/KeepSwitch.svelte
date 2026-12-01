@@ -1,4 +1,5 @@
-<!-- HolyArrsDev: a show's Keep up to date switch in three positions: Not kept · Partly kept · Fully kept. Moving it from
+<!-- HolyArrsDev: the Keep up to date switch. A movie's has two positions (Not kept · Fully kept). A show's has three:
+Not kept · Partly kept · Fully kept. Moving a show's from
 Partly kept to Fully or Not kept remembers the seasons and episodes that were partly kept, and the Partly kept position
 brings them back. That memory lasts while the Library tab is open: leaving with it (another page, or the Overview tab)
 asks first, and ticking seasons or episodes by hand replaces it. -->
@@ -14,10 +15,13 @@ asks first, and ticking seasons or episodes by hand replaces it. -->
 		t,
 		busy = false,
 		reload,
-		guardTab
+		guardTab,
+		toggle
 	}: {
 		t: TitleView;
 		busy?: boolean;
+		// A movie's switch: turns keep on or off (the page reloads the title and shows any failure).
+		toggle?: () => Promise<unknown>;
 		// Loads the title again after a change.
 		reload: () => Promise<unknown>;
 		// Registers the question to ask before leaving the Library tab (null: none).
@@ -35,9 +39,10 @@ asks first, and ticking seasons or episodes by hand replaces it. -->
 		if (snap && !working && now !== mine) snap = null;
 	});
 
+	const show = $derived(t.kind === 'show');
 	const steps = $derived<{ v: KeepLook; label: string }[]>([
 		{ v: 'off', label: tr('mediafiles.keep.notKept') },
-		{ v: 'part', label: tr('mediafiles.keep.partlyKept') },
+		...(show ? [{ v: 'part' as const, label: tr('mediafiles.keep.partlyKept') }] : []),
 		{ v: 'on', label: tr('mediafiles.keep.fullyKept') }
 	]);
 	const at = $derived(steps.findIndex((s) => s.v === look));
@@ -46,6 +51,10 @@ asks first, and ticking seasons or episodes by hand replaces it. -->
 
 	async function pick(to: KeepLook) {
 		if (working || busy || to === look || !open(to)) return;
+		if (!show) {
+			await toggle?.();
+			return;
+		}
 		working = true;
 		try {
 			if (to === 'part' && snap) {
@@ -105,7 +114,7 @@ asks first, and ticking seasons or episodes by hand replaces it. -->
 	});
 </script>
 
-<div class="ksw" class:off={look === 'off'} class:working role="radiogroup" aria-label={tr('discover.titleLibrary.keepUpToDate')} data-testid="show-keep-switch" data-keep={look}>
+<div class="ksw" class:off={look === 'off'} class:working role="radiogroup" aria-label={tr('discover.titleLibrary.keepUpToDate')} style:--n={steps.length} data-testid="keep-switch" data-kind={show ? 'show' : 'movie'} data-keep={look}>
 	{#each steps as s (s.v)}
 		<button type="button" role="radio" class="seg" aria-checked={look === s.v} aria-disabled={!open(s.v) || busy || working} aria-label={s.label} title={open(s.v) ? s.label : tr('mediafiles.keep.partHint')} tabindex={look === s.v ? 0 : -1} onclick={() => pick(s.v)} onkeydown={key} data-step={s.v}>
 			<i class="dot" aria-hidden="true"></i>
@@ -115,8 +124,8 @@ asks first, and ticking seasons or episodes by hand replaces it. -->
 </div>
 
 <style>
-	/* Three segments of 34px; the knob (24px) sits centred in the chosen one. */
-	.ksw { position: relative; flex: none; display: grid; grid-template-columns: repeat(3, 34px); height: 30px; border-radius: 99px; background: var(--ok); transition: background var(--dur) var(--ease-out); }
+	/* Segments of 34px (two for a movie, three for a show); the knob (24px) sits centred in the chosen one. */
+	.ksw { position: relative; flex: none; display: grid; grid-template-columns: repeat(var(--n), 34px); height: 30px; border-radius: 99px; background: var(--ok); transition: background var(--dur) var(--ease-out); }
 	.ksw.off { background: color-mix(in srgb, var(--text) 18%, transparent); }
 	.ksw.working { opacity: 0.7; }
 	.seg { position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 99px; background: none; color: #fff; cursor: pointer; }
