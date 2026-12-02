@@ -26,3 +26,12 @@ describe('the kept bell in the Library views', () => {
 		expect(bell).toMatch(/<Icon name=\{look === 'part' \? 'bellOn' : 'bell'\} \{size\} \/>/);
 	});
 });
+
+describe('the Kept filter chip (HolyArrsDev)', () => {
+	const sf = readFileSync(new URL('./LibrarySortFilter.svelte', import.meta.url), 'utf8');
+	it('has a green bell; Not kept keeps the plain one', () => {
+		expect(sf).toMatch(/<span class="sf-kept"><Chip label=\{t\('mediafiles\.sortFilter\.kept'\)\} icon="bellOn"[^\n]*\/><\/span>/);
+		expect(sf).toMatch(/\.sf-kept :global\(\.main svg\) \{ color: var\(--ok, #2fa36b\); \}/);
+		expect(sf).toMatch(/\t\t\t<Chip label=\{t\('mediafiles\.state\.notKept'\)\} icon="bell"/);
+	});
+});
