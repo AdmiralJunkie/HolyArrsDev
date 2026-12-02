@@ -20,8 +20,9 @@ describe('the kept bell in the Library views', () => {
 	});
 	it('draws kept as a solid bell with the tick cut out', () => {
 		const bell = read('./KeepBell.svelte');
-		expect(bell).toMatch(/<mask id="keep-tick-\{id\}"/);
-		expect(bell).toMatch(/<g mask="url\(#keep-tick-\{id\}\)">\s*<path d="M6\.75[^"]*z" fill="currentColor"/);
+		// One shape with a tick-shaped hole, not an SVG mask (masks in every row left menu ghosts in Chromium browsers).
+		expect(bell).toMatch(/<path d="M[^"]*ZM[^"]*Z" fill="currentColor" fill-rule="evenodd" \/>/);
+		expect(bell).not.toMatch(/<mask|mask=/);
 		expect(bell).toMatch(/<Icon name=\{look === 'part' \? 'bellOn' : 'bell'\} \{size\} \/>/);
 	});
 });
