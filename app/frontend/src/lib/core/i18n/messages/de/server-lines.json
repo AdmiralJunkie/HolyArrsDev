@@ -2500,6 +2500,8 @@
 	"server.health.only-the-owner-may-change-the-2": "nur der Besitzer darf das Log-Level ändern",
 	"server.library.emptied-from-in-the-holding-folder-2": "{k} aus {day} im Ordner für Zurückgehaltenes von {folder} geleert",
 	"server.requests.the-owner-has-not-turned-on-2": "der Besitzer hat das Hinzufügen zu Plex-Merklisten in den Anfrageregeln nicht eingeschaltet",
+	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} hat das Entfernen des Downloads abgelehnt: {why}. HolyArrs fragt nicht mehr nach: Entferne ihn erneut und behalte die Dateien, oder brich das Entfernen ab",
+	"server.downloads.removal-cancelled-the-download-stays-in": "Entfernen abgebrochen; der Download bleibt in {name}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",
