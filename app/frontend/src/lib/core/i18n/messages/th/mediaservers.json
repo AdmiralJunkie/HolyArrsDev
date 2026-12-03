@@ -41,5 +41,9 @@
 	"mediaservers.player.playingIn": "Playing in {n}",
 	"mediaservers.player.playNow": "Play now",
 	"mediaservers.player.cancelNext": "Cancel",
-	"mediaservers.player.playEpFromServer": "{ep} from {server}"
+	"mediaservers.player.playEpFromServer": "{ep} from {server}",
+	"mediaservers.player.cardPlay": "Play",
+	"mediaservers.player.cardResume": "Resume · {n} min left",
+	"mediaservers.player.cardWatched": "Watched · Play again",
+	"mediaservers.player.watchedTag": "Watched"
 }

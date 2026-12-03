@@ -50,6 +50,22 @@ func TestPlayerPlaysAnEpisode(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &can); err != nil || !can.Playable || can.Episode == nil || can.Episode.Season != 1 || can.Episode.Episode != 2 || can.Resume != 600000000 || len(can.Servers) != 1 || can.Servers[0].Episode == nil {
 		t.Fatalf("next up is S1E2, stopped at a minute: %s", rec.Body)
 	}
+	// ?episodes=1 lists what the server has, for the title page's episode cards: S1E4 has no file there.
+	var all struct {
+		Episodes []struct {
+			Season  int   `json:"season"`
+			Episode int   `json:"episode"`
+			Resume  int64 `json:"resume_ticks"`
+			Played  bool  `json:"played"`
+		} `json:"episodes"`
+	}
+	rec = playerCall(t, me, "GET", "/api/v1/player/titles/"+id+"?episodes=1")
+	if err := json.Unmarshal(rec.Body.Bytes(), &all); err != nil || len(all.Episodes) != 4 || all.Episodes[0].Season != 0 || !all.Episodes[1].Played || all.Episodes[2].Resume != 600000000 || all.Episodes[3].Episode != 3 {
+		t.Fatalf("the episode list: %s", rec.Body)
+	}
+	if rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+id); strings.Contains(rec.Body.String(), `"episodes"`) {
+		t.Fatalf("no list unless asked: %s", rec.Body)
+	}
 	rec = playerCall(t, me, "GET", "/api/v1/player/titles/"+id+"?season=1&episode=3")
 	can.Episode = nil
 	if err := json.Unmarshal(rec.Body.Bytes(), &can); err != nil || can.Episode == nil || can.Episode.Episode != 3 || can.Episode.Name != "In Perpetuity" || can.Resume != 0 {

@@ -210,11 +210,14 @@ func episodeQuery(r *http.Request) (season, number *int) {
 // playerShowTitle answers GET titles/{id} for a show: each server the person
 // can play it from with the episode Play plays there (the one asked for, else
 // their next one) and their resume point in it. A server that can't list the
-// episodes, or doesn't have the one asked for, is left out.
+// episodes, or doesn't have the one asked for, is left out. With ?episodes=1
+// it also lists every episode the server Play uses has (season, number, name,
+// resume point, watched), for the title page's episode cards.
 func (h *Handlers) playerShowTitle(ctx context.Context, w http.ResponseWriter, r *http.Request, opts []playOption, first playOption) {
 	season, number := episodeQuery(r)
 	servers := make([]map[string]any, 0, len(opts))
 	var top map[string]any
+	var topEps []playEpisode
 	var resume, runtime int64
 	signIn := false
 	for _, o := range opts {
@@ -231,7 +234,7 @@ func (h *Handlers) playerShowTitle(ctx context.Context, w http.ResponseWriter, r
 		view := ep.view()
 		servers = append(servers, map[string]any{"id": o.id(), "kind": o.tg.server.Kind, "name": o.tg.server.Name, "resume_ticks": ep.resume, "runtime_ticks": ep.runtime, "episode": view})
 		if top == nil || o.id() == first.id() {
-			top, resume, runtime = view, ep.resume, ep.runtime
+			top, resume, runtime, topEps = view, ep.resume, ep.runtime, eps
 		}
 	}
 	if len(servers) == 0 {
@@ -246,9 +249,17 @@ func (h *Handlers) playerShowTitle(ctx context.Context, w http.ResponseWriter, r
 	if !hasServer(servers, server) {
 		server = servers[0]["id"].(int64)
 	}
-	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{
+	out := map[string]any{
 		"playable": true, "servers": servers, "server": server, "resume_ticks": resume, "runtime_ticks": runtime, "episode": top,
-	})
+	}
+	if r.URL.Query().Get("episodes") == "1" {
+		list := make([]map[string]any, 0, len(topEps))
+		for _, e := range topEps {
+			list = append(list, e.view())
+		}
+		out["episodes"] = list
+	}
+	webserver.WriteJSONNoStore(w, http.StatusOK, out)
 }
 
 func hasServer(servers []map[string]any, id int64) bool {

@@ -1,58 +1,38 @@
-// HolyArrsDev: what the episode play buttons need, asked once per show however many episodes are drawn: whether the
-// show plays here (and from which server, for its logo), and which of a season's episodes have a file in the Library.
+// HolyArrsDev: what the episode play buttons and cards need, asked once per show however many episodes are drawn:
+// whether the show plays here, from which server (for its logo), and the episodes that server has, with my resume point
+// and watched mark on each. Asked again after the player closes, since watching moves both on.
 import { api } from '#lib/core/api.ts';
-import { canPlay, type Playable } from './player-api.ts';
+import type { Episode, Playable } from './player-api.ts';
 
-const shows = new Map<number, Promise<Playable | null>>();
+type Asked = { at: number; answer: Promise<Playable | null> };
+const shows = new Map<number, Asked>();
+// When the player last closed: answers from before it are stale.
+let closedAt = 0;
 
-/** The show's play answer (playable, servers, the server Play uses); null when it can't be asked. */
+/** The player closed (or moved to another episode): the next look at a show asks again. */
+export function playerClosed(): void {
+	closedAt = Date.now();
+}
+
+/** The show's play answer, with its episode list (playable, servers, the server Play uses); null when it can't be asked. */
 export function showPlayable(titleId: number): Promise<Playable | null> {
-	let p = shows.get(titleId);
-	if (!p) {
-		p = canPlay(titleId).catch(() => {
-			shows.delete(titleId);
-			return null;
-		});
-		shows.set(titleId, p);
-	}
-	return p;
+	const had = shows.get(titleId);
+	if (had && had.at > closedAt) return had.answer;
+	const answer = api.get<Playable>(`/player/titles/${titleId}?episodes=1`).catch(() => {
+		shows.delete(titleId);
+		return null;
+	});
+	shows.set(titleId, { at: Date.now() + 1, answer });
+	return answer;
 }
 
-/** The kind of server Play uses for this show (jellyfin, plex, emby), for its logo; '' when it doesn't play here. */
-export async function showServerKind(titleId: number): Promise<string> {
+/** The server Play uses for a show (its kind, for the logo) and the episodes it has, keyed "season:episode" (a file
+ * holding two episodes under both numbers); null when the show doesn't play here. */
+export async function showEpisodes(titleId: number): Promise<{ kind: string; episodes: Map<string, Episode> } | null> {
 	const p = await showPlayable(titleId);
-	if (!p?.playable) return '';
-	return p.servers?.find((s) => s.id === p.server)?.kind ?? p.servers?.[0]?.kind ?? '';
-}
-
-const seasons = new Map<string, Promise<Set<number>>>();
-
-/** The numbers of a season's episodes that have a file in the Library (a file holding two counts for both). */
-export function filedEpisodes(titleId: number, season: number): Promise<Set<number>> {
-	const key = `${titleId}:${season}`;
-	let p = seasons.get(key);
-	if (!p) {
-		p = api
-			.get<{ episodes?: { episode: number; last_episode?: number; slots?: { file?: unknown }[] }[] }>(`/titles/${titleId}/episodes?season=${season}&files=1`)
-			.then((r) => {
-				const have = new Set<number>();
-				for (const e of r.episodes ?? []) {
-					if (!e.slots?.some((s) => !!s.file)) continue;
-					for (let n = e.episode; n <= Math.max(e.episode, e.last_episode ?? e.episode); n++) have.add(n);
-				}
-				return have;
-			})
-			.catch(() => {
-				seasons.delete(key);
-				return new Set<number>();
-			});
-		seasons.set(key, p);
-	}
-	return p;
-}
-
-/** Forgets a show's answers, so the next look asks again (a new file, a new sign-in). */
-export function forgetShow(titleId: number): void {
-	shows.delete(titleId);
-	for (const k of [...seasons.keys()]) if (k.startsWith(`${titleId}:`)) seasons.delete(k);
+	if (!p?.playable) return null;
+	const kind = p.servers?.find((s) => s.id === p.server)?.kind ?? p.servers?.[0]?.kind ?? '';
+	const episodes = new Map<string, Episode>();
+	for (const e of p.episodes ?? []) for (let n = e.episode; n <= Math.max(e.episode, e.last); n++) episodes.set(`${e.season}:${n}`, e);
+	return { kind, episodes };
 }

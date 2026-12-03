@@ -15,6 +15,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import { player, closePlayer, forgetPlay } from '#lib/core/trailer/theater.svelte.ts';
 	import { loadHls } from '#lib/core/trailer/hls-player.ts';
+	import { playerClosed } from './episode-play.ts';
 	import { browserCan, canPlay, clock, epCode, epLine, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent } from './player-api.ts';
 
 	let video = $state<HTMLVideoElement>();
@@ -255,6 +256,8 @@
 	function finish() {
 		clearTimeout(watchdog);
 		stopCountdown();
+		// The title page's episode cards ask again: resume points and watched marks have moved on.
+		playerClosed();
 		// The position first: detaching resets the video's time.
 		const ticks = at();
 		detach?.();

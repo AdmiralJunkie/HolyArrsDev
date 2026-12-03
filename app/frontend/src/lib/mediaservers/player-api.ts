@@ -14,7 +14,7 @@ export type Started = { play: string; url: string; method: 'direct' | 'transcode
 /** What this browser plays as it is, for Jellyfin to decide on direct play. */
 export type BrowserCan = { video: string[]; audio: string[] };
 /** resume_ticks: where I stopped this movie last, by Jellyfin (0 when not started or watched). 10,000,000 ticks are a second. */
-export type Playable = { playable: boolean; reason?: string; resume_ticks?: number; runtime_ticks?: number; servers?: PlayServer[]; server?: number; episode?: Episode };
+export type Playable = { playable: boolean; reason?: string; resume_ticks?: number; runtime_ticks?: number; servers?: PlayServer[]; server?: number; episode?: Episode; episodes?: Episode[] };
 /** A server I can play a title from: connected, keeping my sign-in, and having it; with my resume point there (a show's: in the episode Play plays there). */
 export type PlayServer = { id: number; kind: string; name: string; resume_ticks: number; runtime_ticks: number; episode?: Episode };
 export type ProgressEvent = 'timeupdate' | 'pause' | 'unpause';

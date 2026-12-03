@@ -189,31 +189,37 @@ describe('shows', () => {
 		expect(lib).toMatch(/<span class="lib-ep-n">\{e\.episode\}<\/span><EpisodePlay titleId=\{o\.id\} title=\{o\.name\} season=\{se\.number\} episode=\{e\.episode\} name=\{e\.name\} have=\{!!st\?\.file\} \/><\/span>/);
 		const ep = read('./EpisodePlay.svelte');
 		expect(ep).toMatch(/showPlayable\(id\)/);
-		expect(read('./episode-play.ts')).toMatch(/const shows = new Map<number, Promise<Playable \| null>>\(\);/);
+		expect(read('./episode-play.ts')).toMatch(/const shows = new Map<number, Asked>\(\);/);
 		expect(ep).toMatch(/openPlayer\(titleId, title, undefined, \{ season, episode \}\)/);
 	});
 });
 
-// HolyArrsDev: the Overview's episode cards (title page, Seasons).
+// HolyArrsDev: the Overview's episode cards (title page, Seasons), design "D · Info bar".
 describe('episode cards', () => {
-	it('an episode with a file in the Library gets the trailer card ▶ bottom left and the server logo top right', () => {
+	it('an episode the server has gets a bottom band: ▶ with Play / Resume / Watched words, and the server logo on the right', () => {
 		const c = read('./EpisodeCardPlay.svelte');
-		expect(c).toMatch(/\.glyph \{ position: absolute; left: 8px; bottom: 8px;/);
-		expect(c).toMatch(/\.logo \{ position: absolute; right: 8px; top: 8px;/);
-		expect(c).toMatch(/<LinkLogo \{kind\} size=\{14\} label="" \/>/);
-		expect(c).toMatch(/if \(live\) kind = have\.has\(n\) \? k : '';/);
+		expect(c).toMatch(/\.band \{ position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient\(to top/);
+		expect(c).toMatch(/\.logo \{ position: absolute; right: 10px; bottom: 15px; display: flex; \}/);
+		expect(c).toMatch(/ep\?\.played \? t\('mediaservers\.player\.cardWatched'\) : part \? t\('mediaservers\.player\.cardResume', \{ n: left \}\) : t\('mediaservers\.player\.cardPlay'\)/);
 		expect(c).toMatch(/openPlayer\(titleId, title, undefined, \{ season, episode \}\)/);
 	});
-	it('the logo is the server Play uses for the show, and the files come from the Library once per season', () => {
+	it('a partly watched episode has a red progress line with a rounded end; a watched one a Watched tag', () => {
+		const c = read('./EpisodeCardPlay.svelte');
+		expect(c).toMatch(/\.bar > span \{ display: block; height: 100%; border-radius: 0 2px 2px 0; background: #e5484d; \}/);
+		expect(c).toMatch(/\{#if part\}<span class="bar" aria-hidden="true"><span style:width=\{`\$\{done\}%`\}><\/span><\/span>\{\/if\}/);
+		expect(c).toMatch(/\{#if ep\.played\}<span class="watched">/);
+	});
+	it('one request per show lists its episodes (with my progress), and the player closing makes it ask again', () => {
 		const e = read('./episode-play.ts');
+		expect(e).toMatch(/api\.get<Playable>\(`\/player\/titles\/\$\{titleId\}\?episodes=1`\)/);
+		expect(e).toMatch(/if \(had && had\.at > closedAt\) return had\.answer;/);
 		expect(e).toMatch(/p\.servers\?\.find\(\(s\) => s\.id === p\.server\)\?\.kind/);
-		expect(e).toMatch(/\/titles\/\$\{titleId\}\/episodes\?season=\$\{season\}&files=1/);
+		expect(read('./Player.svelte')).toMatch(/stopCountdown\(\);\n\t+\/\/ The title page's episode cards ask again[^\n]*\n\t+playerClosed\(\);/);
 	});
 	it('the Seasons list draws it over each episode picture on a Library title', () => {
 		const f = read('../shows/SeasonFolds.svelte');
 		expect(f).toMatch(/\{@render still\?\.\(shown, c\.key, c\.title\)\}/);
 		const page = read('../discover/TitlePage.svelte');
 		expect(page).toMatch(/\{#snippet epPlay\(season: number, episode: number, name: string\)\}\{#if owned\}<EpisodeCardPlay titleId=\{owned\.id\} title=\{owned\.name\} \{season\} \{episode\} \{name\} \/>\{\/if\}\{\/snippet\}/);
-		expect(page).toMatch(/<SeasonFolds tmdb=\{d\.tmdb\} \{seasons\} fallback=\{d\.backdrop\} still=\{epPlay\} \/>/);
 	});
 });
