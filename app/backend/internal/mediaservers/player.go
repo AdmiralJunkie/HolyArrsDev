@@ -1,6 +1,7 @@
 package mediaservers
 
-// HolyArrsDev: the built-in player (movies, through a connected Jellyfin).
+// HolyArrsDev: the built-in player (movies and shows, through a connected Jellyfin).
+// Shows play episode by episode: player_episodes.go.
 // This file: the plays hub, the routes, and whether a title can play here;
 // player_start.go starts a play, player_relay.go relays it, and
 // player_reports.go reports and ends it.
@@ -11,8 +12,8 @@ package mediaservers
 // HolyArrs, the sign-in never reaches it, and people who play need no
 // route to Jellyfin of their own.
 //
-//	GET  /api/v1/player/titles/{id}             can I play this title here?
-//	POST /api/v1/player/titles/{id}/start       start: a play id and its playlist address
+//	GET  /api/v1/player/titles/{id}             can I play this title here? (a show: ?season=&episode=, else my next one)
+//	POST /api/v1/player/titles/{id}/start       start: a play id and its playlist address (a show: season, episode)
 //	GET  /api/v1/player/plays/{play}/master.m3u8      the relayed master playlist
 //	GET  /api/v1/player/plays/{play}/part/{n}         one address from a relayed playlist
 //	GET  /api/v1/player/plays/{play}/file             the file as it is (direct play, step 4), by ranges
@@ -227,11 +228,13 @@ func failPlayer(w http.ResponseWriter, code int, reason, msg string) {
 }
 
 // playerTarget is where a title plays: the first switched-on Jellyfin
-// server with a key that has it, and its item id there.
+// server with a key that has it, and its item id there (a show's series id,
+// then the episode's once one is picked).
 type playerTarget struct {
 	server domain.MediaServer
 	item   string
 	name   string
+	show   bool
 }
 
 // playerTitle answers whether the signed-in person can play a Library
@@ -259,6 +262,10 @@ func (h *Handlers) playerTitle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	first, _ := pickOption(opts, 0, h.lastPlayServer(ctx, who.UserID))
+	if first.tg.show {
+		h.playerShowTitle(ctx, w, r, opts, first)
+		return
+	}
 	servers := make([]map[string]any, 0, len(opts))
 	var resume, runtime int64
 	for _, o := range opts {

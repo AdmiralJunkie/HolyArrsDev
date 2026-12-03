@@ -47,6 +47,10 @@ func (f *fakeJellyfinPlayer) serve(t *testing.T) *httptest.Server {
 		case r.URL.Path == "/System/Info" && strings.Contains(authz, tok):
 			_, _ = w.Write([]byte(`{"Id":"srv-1"}`))
 			return
+		case r.URL.Path == "/Items" && strings.Contains(authz, tok) && r.URL.Query().Get("IncludeItemTypes") == "Series":
+			// HolyArrsDev: the show packShow makes (tvdb 100), for the episode tests.
+			_, _ = w.Write([]byte(`{"Items":[{"Id":"sr-1","ProviderIds":{"Tvdb":"100"}}]}`))
+			return
 		case r.URL.Path == "/Items" && strings.Contains(authz, tok):
 			_, _ = w.Write([]byte(`{"Items":[{"Id":"mv-9","ProviderIds":{"Tmdb":"329865"}}]}`))
 			return
@@ -81,6 +85,11 @@ func (f *fakeJellyfinPlayer) serve(t *testing.T) *httptest.Server {
 			f.info = body
 			f.mu.Unlock()
 			_, _ = w.Write([]byte(`{"MediaSources":[{"Id":"mv-9","RunTimeTicks":72000000000,"TranscodingUrl":"/videos/mv-9/master.m3u8?DeviceId=dev-player-1&MediaSourceId=mv-9&PlaySessionId=ps-1&ApiKey=secret-key"}],"PlaySessionId":"ps-1"}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/Shows/sr-1/Episodes" && r.URL.Query().Get("userId") == "jf-user-1":
+			_, _ = w.Write([]byte(showEpisodes))
+		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/Items/ep-") && strings.HasSuffix(r.URL.Path, "/PlaybackInfo"):
+			ep := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/Items/"), "/PlaybackInfo")
+			_, _ = fmt.Fprintf(w, `{"MediaSources":[{"Id":"%s","RunTimeTicks":30000000000,"TranscodingUrl":"/videos/%s/master.m3u8?DeviceId=dev-player-1&MediaSourceId=%s&PlaySessionId=ps-e&ApiKey=secret-key"}],"PlaySessionId":"ps-e"}`, ep, ep, ep)
 		case r.Method == http.MethodGet && r.URL.Path == "/Videos/mv-9/stream":
 			q := r.URL.Query()
 			if q.Get("static") != "true" || q.Get("mediaSourceId") != "mv-9" || q.Get("deviceId") != "dev-player-1" || q.Get("playSessionId") != "ps-d" || q.Get("Tag") != "et-1" {
@@ -281,8 +290,9 @@ func TestPlayerWhyNot(t *testing.T) {
 	if rec := playerCall(t, me, "POST", "/api/v1/player/titles/"+id+"/start"); rec.Code != 404 || !strings.Contains(rec.Body.String(), `"reason":"not_found"`) {
 		t.Fatalf("start, not on the server: %d %s", rec.Code, rec.Body)
 	}
+	// HolyArrsDev: shows play too (player_episodes_test.go), so a show is no longer turned away for its kind.
 	show, _ := packShow(t, w)
-	if rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+strconv.FormatInt(show, 10)); !strings.Contains(rec.Body.String(), `"reason":"kind"`) {
+	if rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+strconv.FormatInt(show, 10)); strings.Contains(rec.Body.String(), `"reason":"kind"`) {
 		t.Fatalf("a show: %s", rec.Body)
 	}
 }

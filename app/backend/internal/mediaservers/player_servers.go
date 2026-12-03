@@ -49,6 +49,9 @@ type playServer interface {
 	endStream(ps *playSession)
 	// sign is the Authorization header for a request made as the person's player.
 	sign(in accounts.PlayerSignIn) string
+	// episodes lists a show's episodes the server has a file for, with the
+	// person's resume point and watched mark on each (player_episodes.go).
+	episodes(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) ([]playEpisode, error)
 }
 
 // playServers are the kinds of server the player can play from.
@@ -66,7 +69,7 @@ func (o playOption) id() int64 { return o.tg.server.ID }
 // playableOn lists the servers userID can play a Library title from, in the
 // order the servers are listed: connected, of a kind the player knows,
 // keeping the person's sign-in, and having the title. With none, reason
-// says why: kind (not a movie), no_server (no server the player knows is
+// says why: kind (not a movie or a show), no_server (no server the player knows is
 // connected), sign_in (none keeps the person's sign-in), not_found (none
 // has it) or server (a server did not answer). A title above a Kid
 // account's age limit (maxRating) is not there at all, as on its page.
@@ -110,7 +113,7 @@ func (l *playLookup) options(ctx context.Context, titleID int64, maxRating strin
 	if !metadata.RatingAllows(maxRating, t.Kind, t.Rating) {
 		return nil, "", database.ErrNotFound
 	}
-	if t.Kind != "movie" {
+	if t.Kind != "movie" && t.Kind != "show" {
 		return nil, "kind", nil
 	}
 	ms, signIns := l.servers, l.signIns
@@ -148,12 +151,12 @@ func (l *playLookup) options(ctx context.Context, titleID int64, maxRating strin
 			if ctx.Err() != nil {
 				return nil, "", ctx.Err()
 			}
-			log.Printf("player: %s: finding a movie: %v", m.Name, err)
+			log.Printf("player: %s: finding a %s: %v", m.Name, t.Kind, err)
 			reason = "server"
 			continue
 		}
 		if item != "" {
-			out = append(out, playOption{tg: playerTarget{server: m, item: item, name: t.Name}, in: si.in, srv: srv})
+			out = append(out, playOption{tg: playerTarget{server: m, item: item, name: t.Name, show: t.Kind == "show"}, in: si.in, srv: srv})
 		}
 	}
 	if len(out) > 0 {
@@ -270,3 +273,7 @@ func (jellyfinPlay) report(ctx context.Context, ps *playSession, ev playEvent, p
 func (jellyfinPlay) endStream(ps *playSession) { stopEncoding(ps) }
 
 func (jellyfinPlay) sign(in accounts.PlayerSignIn) string { return playerHeader(in) }
+
+func (jellyfinPlay) episodes(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) ([]playEpisode, error) {
+	return jellyfinEpisodes(ctx, tg, in)
+}

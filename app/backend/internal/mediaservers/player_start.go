@@ -223,6 +223,8 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		Can        *browserCan `json:"can"`
 		Transcode  bool        `json:"transcode"`
 		Server     int64       `json:"server"` // the server to play from; none: the one used last, else the first
+		Season     *int        `json:"season"` // a show's episode to play (both set); none: the person's next one
+		Episode    *int        `json:"episode"`
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&body)
 	start := max(body.StartTicks, 0)
@@ -240,7 +242,7 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		failPlayer(w, http.StatusConflict, reason, "link Jellyfin in My account and keep it for playing here")
 		return
 	case reason == "kind":
-		failPlayer(w, http.StatusConflict, reason, "only movies play here for now")
+		failPlayer(w, http.StatusConflict, reason, "only movies and shows play here")
 		return
 	case reason == "no_server":
 		failPlayer(w, http.StatusConflict, reason, "no Jellyfin server is connected")
@@ -258,6 +260,12 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tg := opt.tg
+	var episode, next map[string]any
+	if tg.show {
+		if episode, next, ok = startEpisode(ctx, w, opt, &tg, body.Season, body.Episode); !ok {
+			return
+		}
+	}
 	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, srv: opt.srv, in: opt.in, item: tg.item}
 	if !opt.srv.open(ctx, w, tg, ps, deref(body.Can), body.Transcode) {
 		return
@@ -281,7 +289,7 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 	if ps.file != "" {
 		addr, method = "/file", "direct"
 	}
-	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{
+	out := map[string]any{
 		"play":          ps.id,
 		"url":           webserver.URLBaseFrom(r.Context()) + "/api/v1/player/plays/" + ps.id + addr,
 		"method":        method,
@@ -289,7 +297,12 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		"title":         tg.name,
 		"runtime_ticks": ps.runtime,
 		"start_ticks":   start,
-	})
+	}
+	if tg.show {
+		// The episode playing, and the one after it (null after the last) for Next episode.
+		out["episode"], out["next"] = episode, next
+	}
+	webserver.WriteJSONNoStore(w, http.StatusOK, out)
 }
 
 func deref(c *browserCan) browserCan {
