@@ -11,10 +11,12 @@
 	import { date } from '../core/format.ts';
 	import { sized } from '../core/tmdb-image.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import type { Snippet } from 'svelte';
 
 	type Ep = { number: number; name?: string; overview?: string; runtime?: number; still?: string; air_day?: string };
 
-	let { tmdb, seasons, fallback }: { tmdb: string; seasons: { number: number; episodes: number; year?: number }[]; fallback?: string | null } = $props();
+	// HolyArrsDev: still draws over an episode's picture (the title page's play overlay for episodes in the Library).
+	let { tmdb, seasons, fallback, still }: { tmdb: string; seasons: { number: number; episodes: number; year?: number }[]; fallback?: string | null; still?: Snippet<[number, number, string]> } = $props();
 
 	let picked = $state<number | null>(null);
 	let eps = $state<Record<number, Ep[] | 'error'>>({});
@@ -68,7 +70,7 @@
 		return list.map((e) => {
 			const abs = anime ? animeEpisode(anime, n, e.number).absolute : undefined;
 			const when = e.air_day ? date(e.air_day) : t('shows.why.noAirDateShort');
-			return { key: e.number, name: `${e.number}. ${e.name || t('shows.list.episodeFallback', { n: e.number })}`, still: e.still || fallback, line: [e.runtime ? runtimeWords(e.runtime) : '', abs ? `${when} · ${t('shows.list.absolute', { n: abs })}` : when].filter(Boolean).join(' · '), overview: e.overview };
+			return { key: e.number, title: e.name ?? '', name: `${e.number}. ${e.name || t('shows.list.episodeFallback', { n: e.number })}`, still: e.still || fallback, line: [e.runtime ? runtimeWords(e.runtime) : '', abs ? `${when} · ${t('shows.list.absolute', { n: abs })}` : when].filter(Boolean).join(' · '), overview: e.overview };
 		});
 	}
 </script>
@@ -93,6 +95,7 @@
 								<span class="still">
 									{#if !c.still || stillState[`${shown}:${c.key}`] !== 'ok'}<ArtPlaceholder name={!c.still || stillState[`${shown}:${c.key}`] === 'bad' ? c.name.replace(/^\d+\.\s*/, '') : ''} shape="wide" loading={!!c.still && !stillState[`${shown}:${c.key}`]} />{/if}
 									{#if c.still && stillState[`${shown}:${c.key}`] !== 'bad'}<img src={sized(c.still, 'backdrop', 300)} alt="" loading="lazy" decoding="async" onload={() => (stillState[`${shown}:${c.key}`] = 'ok')} onerror={() => (stillState[`${shown}:${c.key}`] = 'bad')} />{/if}
+									{@render still?.(shown, c.key, c.title)}
 								</span>
 								<b class="ep-name">{c.name}</b>
 								<span class="xs muted">{serverWords(c.line)}</span>

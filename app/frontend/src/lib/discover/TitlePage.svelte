@@ -26,7 +26,7 @@
 	import TitleTrailers from './TitleTrailers.svelte';
 	import { createOwnedTitle } from './title-owned.svelte.ts';
 	import { NoDownloaderNote } from '#lib/downloads/index.ts';
-	import { PlayMenu } from '#lib/mediaservers/index.ts';
+	import { EpisodeCardPlay, PlayMenu } from '#lib/mediaservers/index.ts';
 	import TitleLibrary from './TitleLibrary.svelte';
 	import TitleOwnedSheets from './TitleOwnedSheets.svelte';
 	import { type NeverAddEntry, SearchOutcomeLine, keptSeasons, completeSeasons, seasonsToAsk, QuickAsk, AddMovieDialog, AddShowDialog, AskShowDialog, AskMovieDialog, fourKReady, askQualities, copyMissing } from '#lib/requests/index.ts';
@@ -642,7 +642,8 @@
 			</dl>
 		</div>
 		{@render trailers()}
-		{#if d.kind === 'show'}<SeasonFolds tmdb={d.tmdb} {seasons} fallback={d.backdrop} />{/if}
+		{#snippet epPlay(season: number, episode: number, name: string)}{#if owned}<EpisodeCardPlay titleId={owned.id} title={owned.name} {season} {episode} {name} />{/if}{/snippet}
+		{#if d.kind === 'show'}<SeasonFolds tmdb={d.tmdb} {seasons} fallback={d.backdrop} still={epPlay} />{/if}
 		{@render castRow()}
 		<PluginCards cards={pluginSections} testid="title-plugin-sections" />
 		<TitleRows kind={d.kind} tmdb={d.tmdb} bind:info band={false} quickAsk={QuickAsk} ownAsk={d.kind === 'movie' && d.ask?.mine ? d.ask.state : undefined} onasked={(a) => { if (details && !a.four_k) details = { ...details, ask: { id: a.id, state: a.state, state_label: a.state_label, mine: true, people: a.people.length } }; }} onadded={ownAdded} />

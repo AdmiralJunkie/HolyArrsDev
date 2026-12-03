@@ -40,5 +40,6 @@
 	"mediaservers.player.upNext": "Up next",
 	"mediaservers.player.playingIn": "Playing in {n}",
 	"mediaservers.player.playNow": "Play now",
-	"mediaservers.player.cancelNext": "Cancel"
+	"mediaservers.player.cancelNext": "Cancel",
+	"mediaservers.player.playEpFromServer": "{ep} from {server}"
 }

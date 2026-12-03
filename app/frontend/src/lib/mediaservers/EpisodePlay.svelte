@@ -1,24 +1,3 @@
-<script lang="ts" module>
-	import { canPlay } from './player-api.ts';
-
-	// Whether a show plays here at all, asked once per show however many episodes are shown (the server answers per show).
-	const shows = new Map<number, Promise<boolean>>();
-	function showPlays(titleId: number): Promise<boolean> {
-		let p = shows.get(titleId);
-		if (!p) {
-			p = canPlay(titleId).then(
-				(r) => r.playable,
-				() => {
-					shows.delete(titleId);
-					return false;
-				}
-			);
-			shows.set(titleId, p);
-		}
-		return p;
-	}
-</script>
-
 <script lang="ts">
 	// HolyArrsDev: ▶ on an episode's picture in a show's Library tab (step 5). Shown for an episode with a file, once the
 	// show plays here (a connected media server keeps my sign-in and has it); plays that episode, asking about resuming
@@ -27,6 +6,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import { openPlayer, player } from '#lib/core/trailer/theater.svelte.ts';
 	import { epCode } from './player-api.ts';
+	import { showPlayable } from './episode-play.ts';
 
 	let { titleId, title, season, episode, name = '', have }: { titleId: number; title: string; season: number; episode: number; name?: string | null; have: boolean } = $props();
 
@@ -37,8 +17,8 @@
 			plays = false;
 			return;
 		}
-		void showPlays(id).then((ok) => {
-			if (id === titleId) plays = ok;
+		void showPlayable(id).then((p) => {
+			if (id === titleId) plays = !!p?.playable;
 		});
 	});
 	const label = $derived(name ? t('mediaservers.player.playEpisodeNamed', { ep: epCode({ season, episode }), name }) : t('mediaservers.player.playEpisode', { ep: epCode({ season, episode }) }));
