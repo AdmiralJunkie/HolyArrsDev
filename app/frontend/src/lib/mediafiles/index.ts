@@ -44,6 +44,7 @@ export { default as DeleteSheet } from './DeleteSheet.svelte';
 export { default as WatchedCleanup } from './WatchedCleanup.svelte';
 export { default as CleanupRules } from './CleanupRules.svelte';
 export { default as LeavingBadge } from './LeavingBadge.svelte';
+export { default as CleanupKeepButton } from './CleanupKeepButton.svelte';
 export { default as StreamingCleanup } from './StreamingCleanup.svelte';
 export { default as ImportList } from './ImportList.svelte';
 export { default as ImportToolbar } from './ImportToolbar.svelte';
