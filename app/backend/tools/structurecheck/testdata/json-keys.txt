@@ -109,6 +109,7 @@ added
 added_at
 added_names
 added_on
+added_unwatched_days
 addic7ed
 adding
 addition_date
@@ -190,6 +191,7 @@ anilist
 anime
 anime_library_folder_id
 anime_pattern
+answer
 answered
 answers
 apiKey
@@ -433,6 +435,7 @@ completedLength
 completeness
 completion_date
 completion_on
+conditions
 conf
 confidence
 config
@@ -738,6 +741,7 @@ fingerprint
 finish_reason
 finished
 finished_at
+finished_by
 first-release-date
 firstAired
 first_air
@@ -761,6 +765,7 @@ folder_moved
 folder_name
 folder_path
 folder_pattern
+folder_titles
 folders
 follow
 followedBy
@@ -827,6 +832,7 @@ grab_spacing_seconds
 grabs
 grabs_30d
 grabs_per_window
+grace_days
 grant_types
 grants
 group
@@ -919,6 +925,7 @@ imdb_id
 imdb_rating
 imdb_votes
 implementation
+import_check_hold
 import_file
 import_folder
 import_lists
@@ -988,6 +995,7 @@ k
 kbpersec
 kdf
 keep
+keep_edition
 keep_for_playback
 keep_specials
 keep_up_to_date
@@ -1053,6 +1061,7 @@ last_tried_at
 last_updated
 last_used_at
 last_watched_at
+last_watched_days
 last_year
 later
 latest
@@ -1060,6 +1069,7 @@ launch
 layer
 leans
 leave_folders
+leaves_at
 leechers
 left
 left_out
@@ -1141,10 +1151,12 @@ manifest_sha256
 mapped
 mappedMovieId
 mappedSeriesId
+marked
 match
 matched
 matched_at
 matched_by_id
+matches
 matchingSubtitles
 max
 max_age_days
@@ -1544,11 +1556,13 @@ plays
 plex
 plex_available
 plex_friends
+plex_label
 plex_name
 plex_watchlist_add
 plex_watchlists
 plex_watchlists_everyone
 plugin
+plugin_file
 plugins
 points
 pop
@@ -1579,6 +1593,7 @@ pressings
 pressings_chosen
 prev
 preview
+previewed_at
 previous
 previousAiring
 primary-type
@@ -1831,6 +1846,7 @@ seasons_off
 secondary-types
 secondaryYearSourceId
 secondary_types
+seconds
 secret
 secret_set
 secrets_set
@@ -2130,6 +2146,7 @@ to_version
 token
 token_endpoint
 token_endpoint_auth_method
+too_wide
 took
 tool
 top
@@ -2229,6 +2246,7 @@ unkeep_deleted
 unkeep_deleted_episodes
 unkeep_deleted_movies
 unknown
+unmarked
 unmatched
 unreachable
 unresolved
@@ -2333,6 +2351,7 @@ was_admin
 was_owner
 wasted
 watch_folders
+watch_history
 watched_edition
 watching
 watchlist
