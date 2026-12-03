@@ -2500,6 +2500,8 @@
 	"server.health.only-the-owner-may-change-the-2": "bare eieren kan endre loggnivået",
 	"server.library.emptied-from-in-the-holding-folder-2": "Tømte {k} fra {day} i oppbevaringsmappen til {folder}",
 	"server.requests.the-owner-has-not-turned-on-2": "eieren har ikke slått på å legge til i Plex-ønskelister i Forespørselsregler",
+	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} nektet å fjerne nedlastingen: {why}. HolyArrs slutter å spørre: fjern den igjen og behold filene, eller avbryt fjerningen",
+	"server.downloads.removal-cancelled-the-download-stays-in": "Fjerningen er avbrutt; nedlastingen blir værende i {name}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

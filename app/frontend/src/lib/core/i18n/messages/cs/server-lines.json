@@ -2500,6 +2500,8 @@
 	"server.health.only-the-owner-may-change-the-2": "úroveň logu může změnit jen vlastník",
 	"server.library.emptied-from-in-the-holding-folder-2": "Vyprázdněno: {k} z {day} v odkládací složce {folder}",
 	"server.requests.the-owner-has-not-turned-on-2": "vlastník nezapnul přidávání do seznamů Plex v Pravidlech žádostí",
+	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} odmítl stahování odebrat: {why}. HolyArrs se přestane ptát: odeberte ho znovu a soubory ponechte, nebo odebrání zrušte",
+	"server.downloads.removal-cancelled-the-download-stays-in": "Odebrání zrušeno; stahování zůstává v {name}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

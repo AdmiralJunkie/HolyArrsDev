@@ -2500,6 +2500,8 @@
 	"server.health.only-the-owner-may-change-the-2": "ainult omanik saab logi taset muuta",
 	"server.library.emptied-from-in-the-holding-folder-2": "{k} tühjendati kaustast {day} kausta {folder} ooteruumis",
 	"server.requests.the-owner-has-not-turned-on-2": "omanik pole taotluste reeglites Plexi vaatamisnimekirjadesse lisamist sisse lülitanud",
+	"server.downloads.refused-to-remove-the-download-holyarrs": "Allalaadija {name} keeldus allalaadimist eemaldamast: {why}. HolyArrs lõpetab küsimise: eemalda see uuesti faile alles jättes või tühista eemaldamine",
+	"server.downloads.removal-cancelled-the-download-stays-in": "Eemaldamine tühistati; allalaadimine jääb allalaadijasse {name}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",

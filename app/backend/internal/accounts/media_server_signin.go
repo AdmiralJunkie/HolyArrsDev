@@ -179,7 +179,11 @@ func (a *Auth) checkMediaServerAs(w http.ResponseWriter, r *http.Request, kind s
 	a.undoFailLocked(marks[:2]) // this attempt's address counts only (ipKey, altKey)
 	delete(a.fails, userKey)
 	a.mu.Unlock()
-	me := mediaMe{ID: got.User.ID, Name: got.User.Name, Limited: got.User.Policy.MaxParentalRating != nil}
+	extID := got.User.ID
+	if n, ok := normalJellyfinID(extID); ok && kind == ProviderJellyfin {
+		extID = n // the same form the trusted proxy's id is compared in
+	}
+	me := mediaMe{ID: extID, Name: got.User.Name, Limited: got.User.Policy.MaxParentalRating != nil}
 	if keep {
 		me.Token = got.AccessToken
 	}

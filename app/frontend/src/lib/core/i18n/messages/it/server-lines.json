@@ -2500,6 +2500,8 @@
 	"server.health.only-the-owner-may-change-the-2": "solo il proprietario può cambiare il livello del log",
 	"server.library.emptied-from-in-the-holding-folder-2": "{k} svuotati da {day} nella cartella di attesa di {folder}",
 	"server.requests.the-owner-has-not-turned-on-2": "il proprietario non ha attivato l'aggiunta alle watchlist di Plex nelle Regole delle richieste",
+	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} si è rifiutato di rimuovere il download: {why}. HolyArrs smette di chiederlo: rimuovilo di nuovo tenendo i file, oppure annulla la rimozione",
+	"server.downloads.removal-cancelled-the-download-stays-in": "Rimozione annullata; il download resta in {name}",
 	"server.mediaservers.no-such-part": "no such part",
 	"server.mediaservers.no-such-play": "no such play",
 	"server.mediaservers.segment-too-large": "segment too large",
