@@ -34,7 +34,7 @@
 	import { detailPath, fourKOffer, isDetailKind, loadDetails, remembered, type TitleDetails } from '#lib/metadata/index.ts';
 	import type { GateDefaults } from '#lib/mediafiles/index.ts';
 	import type { ShowSettings } from '#lib/shows/index.ts';
-	import { KeepBell, keepLook, keepWords, savedDefaults } from '#lib/mediafiles/index.ts';
+	import { CleanupKeepButton, KeepBell, keepLook, keepWords, savedDefaults } from '#lib/mediafiles/index.ts';
 	import { goto, replaceState, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
@@ -559,6 +559,7 @@
 						{#snippet glyph()}<span class="hero-keep {look}"><KeepBell {look} size={20} bare /></span>{/snippet}
 					</ActionButton>
 				{/if}
+				{#if owned && (d.kind === 'show' || d.kind === 'movie')}<CleanupKeepButton titleId={owned.id} />{/if}
 				{#if d.kind === 'show' || d.kind === 'movie'}<FollowButton titleId={owned?.id} tmdb={d.tmdb} kind={d.kind} />{/if}
 				{#if mayHide && !owned}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={[hideItem]} />{/if}
 			{/snippet}
