@@ -7,12 +7,15 @@
 	// own controls, tells
 	// Jellyfin where I am every 10 seconds and on pause, play and seek, and ends the play at the last position when
 	// closed, finished or when the page goes, so Jellyfin keeps the resume point and stops transcoding.
+	// Shows (step 5) play an episode: the one asked for (player.open.episode), else my next one, named under the
+	// show's name. Next episode starts the one after it; when an episode ends, an Up next card counts down 10 seconds
+	// and plays it (Play now starts it at once, Cancel stays on the finished episode).
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { player, closePlayer, forgetPlay } from '#lib/core/trailer/theater.svelte.ts';
 	import { loadHls } from '#lib/core/trailer/hls-player.ts';
-	import { browserCan, canPlay, clock, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type ProgressEvent } from './player-api.ts';
+	import { browserCan, canPlay, clock, epCode, epLine, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent } from './player-api.ts';
 
 	let video = $state<HTMLVideoElement>();
 	let closeBtn = $state<HTMLButtonElement>();
@@ -34,6 +37,13 @@
 	let lastSent = 0;
 	// Picks where to start while asking; null while not asking.
 	let choose: ((ticks: number) => void) | null = null;
+	// A show's episode playing, the one after it, and the Up next card's countdown once an episode has ended.
+	let nowEp = $state<Episode | null>(null);
+	let upNext = $state<Episode | null>(null);
+	let showNext = $state(false);
+	let countdown = $state(0);
+	let countTimer: ReturnType<typeof setInterval> | undefined;
+	const UP_NEXT_SECONDS = 10;
 
 	const at = () => (video && Number.isFinite(video.currentTime) ? video.currentTime * TICKS : undefined);
 
@@ -44,16 +54,21 @@
 		phase = 'starting';
 		error = '';
 		stalled = false;
+		nowEp = null;
+		upNext = null;
 		let gone = false;
 		queueMicrotask(() => closeBtn?.focus());
 		void (async () => {
 			try {
 				// Where I stopped last; a failed look just starts from the beginning.
-				const p = await canPlay(open.titleId).catch(() => null);
+				const p = await canPlay(open.titleId, open.episode).catch(() => null);
 				if (gone) return;
 				// My resume point on the server I play from: the one I picked, else the one Play offers first.
 				const on = p?.servers?.find((sv) => sv.id === open.server) ?? p?.servers?.find((sv) => sv.id === p.server);
 				const here = on ? { playable: true, resume_ticks: on.resume_ticks, runtime_ticks: on.runtime_ticks } : p;
+				// A show: the episode that server plays (asked for, else my next one), named while it starts.
+				nowEp = on?.episode ?? p?.episode ?? null;
+				const episode = open.episode ?? (nowEp ? { season: nowEp.season, episode: nowEp.episode } : undefined);
 				const again = next;
 				next = null;
 				let from = again?.from ?? 0;
@@ -66,7 +81,7 @@
 					phase = 'starting';
 				}
 				const server = open.server ?? on?.id;
-				const s = await startPlay(open.titleId, from, again?.transcode ? { transcode: true, server } : { can: browserCan(), server });
+				const s = await startPlay(open.titleId, from, again?.transcode ? { transcode: true, server, episode } : { can: browserCan(), server, episode });
 				if (gone) {
 					void stopPlay(s.play, s.start_ticks);
 					return;
@@ -75,6 +90,9 @@
 				playingOn = s.server;
 				// The Library's Play labels name the server I last played from: ask them again.
 				forgetPlay();
+				// A show: the episode playing, and the one after it for Next episode and Up next.
+				nowEp = s.episode ?? nowEp;
+				upNext = s.next ?? null;
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
 			} catch (e) {
 				if (!gone) {
@@ -191,12 +209,42 @@
 		if (Date.now() - lastSent >= 10_000) send('timeupdate');
 	}
 
-	/** Ends this play and starts the movie again at from, without asking. */
+	/** Ends this play and starts the movie (or the same episode) again at from, without asking. */
 	function again(from: number, transcode: boolean) {
 		const open = player.open;
 		if (!open) return;
 		next = { from, transcode };
-		player.open = { ...open, server: open.server ?? playingOn };
+		player.open = { ...open, server: open.server ?? playingOn, ...(nowEp ? { episode: { season: nowEp.season, episode: nowEp.episode } } : {}) };
+	}
+
+	/** Plays the episode after this one, on the same server (this play ends where it is, so Jellyfin keeps its place). */
+	function playNext() {
+		const open = player.open;
+		const n = upNext;
+		stopCountdown();
+		if (!open || !n) return;
+		player.open = { ...open, server: open.server ?? playingOn, episode: { season: n.season, episode: n.episode } };
+	}
+
+	/** An episode ended: count down to the next one, or close when there is none (a movie, or the last episode). */
+	function ended() {
+		if (!upNext || phase !== 'playing') {
+			closePlayer();
+			return;
+		}
+		showNext = true;
+		countdown = UP_NEXT_SECONDS;
+		clearInterval(countTimer);
+		countTimer = setInterval(() => {
+			countdown -= 1;
+			if (countdown <= 0) playNext();
+		}, 1000);
+	}
+
+	function stopCountdown() {
+		clearInterval(countTimer);
+		countTimer = undefined;
+		showNext = false;
 	}
 
 	/** After a stall: start the movie again at 0:00. */
@@ -206,6 +254,7 @@
 
 	function finish() {
 		clearTimeout(watchdog);
+		stopCountdown();
 		// The position first: detaching resets the video's time.
 		const ticks = at();
 		detach?.();
@@ -242,12 +291,29 @@
 			onpause={() => !video?.ended && send('pause')}
 			onplay={() => lastSent && send('unpause')}
 			onseeked={() => send('timeupdate')}
-			onended={closePlayer}
+			onended={ended}
 		></video>
 		<div class="top">
 			<button bind:this={closeBtn} type="button" class="close" aria-label={t('mediaservers.player.close')} title={t('mediaservers.player.close')} onclick={closePlayer} data-testid="player-close"><Icon name="back" size={22} /></button>
-			<span class="name" dir="auto">{player.open.title}</span>
+			<span class="titles">
+				<span class="name" dir="auto">{player.open.title}</span>
+				{#if nowEp}<span class="ep" dir="auto" data-testid="player-episode">{epLine(nowEp)}</span>{/if}
+			</span>
+			{#if upNext && phase === 'playing' && !showNext}
+				<button type="button" class="next-ep" aria-label={t('mediaservers.player.nextEpisodeIs', { ep: epLine(upNext) })} title={epLine(upNext)} onclick={playNext} data-testid="player-next"><span>{t('mediaservers.player.nextEpisode')}</span><Icon name="chevronRight" size={18} /></button>
+			{/if}
 		</div>
+		{#if showNext && upNext}
+			<div class="up-next" role="group" aria-label={t('mediaservers.player.upNext')} data-testid="player-up-next">
+				<small>{t('mediaservers.player.upNext')}</small>
+				<b dir="auto">{epCode(upNext)}{#if upNext.name} · {upNext.name}{/if}</b>
+				<span class="count" role="timer" aria-live="off">{t('mediaservers.player.playingIn', { n: countdown })}</span>
+				<div class="choices">
+					<Button variant="primary" onclick={playNext} data-testid="player-play-now">{t('mediaservers.player.playNow')}</Button>
+					<Button variant="secondary" onclick={stopCountdown} data-testid="player-stay">{t('mediaservers.player.cancelNext')}</Button>
+				</div>
+			</div>
+		{/if}
 		{#if phase === 'starting'}<p class="note" role="status" data-testid="player-starting">{t('mediaservers.player.starting')}</p>{/if}
 		{#if phase === 'asking'}
 			<div class="note ask" role="group" aria-label={t('mediaservers.player.resumeAsk')} data-testid="player-resume">
@@ -277,7 +343,19 @@
 	.close { pointer-events: auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgb(255 255 255 / 0.14); color: #fff; cursor: pointer; }
 	.close:hover { background: rgb(255 255 255 / 0.24); }
 	.close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.titles { display: grid; min-width: 0; flex: 1 1 auto; }
 	.name { font: var(--t-headline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.ep { font: var(--t-subhead); opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	/* Next episode: the close button's frosted look, as a pill on the right. */
+	.next-ep { pointer-events: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px 0 16px; border-radius: 999px; border: 0; background: rgb(255 255 255 / 0.14); color: #fff; font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.next-ep:hover { background: rgb(255 255 255 / 0.24); }
+	.next-ep:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	/* Up next: the resume question's card, in the corner above the video's own controls. */
+	.up-next { position: absolute; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); display: grid; gap: 6px; max-width: min(360px, calc(100vw - 48px)); padding: 18px 20px; border-radius: 16px; background: rgb(0 0 0 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+	.up-next small { font: 600 12px/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+	.up-next b { font: var(--t-headline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.up-next .count { font: var(--t-footnote); opacity: 0.75; }
+	.up-next .choices { justify-content: flex-start; margin-top: 8px; }
 	.note { position: absolute; margin: 0; padding: 0 24px; text-align: center; font: var(--t-body); }
 	.failed, .ask { display: grid; gap: 16px; justify-items: center; max-width: 480px; }
 	.ask { background: rgb(0 0 0 / 0.7); padding: 24px; border-radius: 16px; }

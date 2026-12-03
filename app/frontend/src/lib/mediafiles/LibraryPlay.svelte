@@ -1,5 +1,5 @@
 <script lang="ts">
-	// HolyArrsDev: Play in the Library views, for a movie that is in the Library and that I can play here (a
+	// HolyArrsDev: Play in the Library views, for a movie or show that is in the Library and that I can play here (a
 	// connected media server keeps my sign-in and has it). The server Play offers first (the one I last played from,
 	// else the first) comes from one request for every title shown (wantPlay in lib/core/trailer/theater.svelte.ts).
 	// Its looks: button, beside the kept bell in the Overview view (like a poster's Open button); pill, on a poster's
@@ -13,8 +13,8 @@
 
 	let { t, look, tabindex }: { t: TitleView; look: 'button' | 'pill' | 'icon'; tabindex?: number } = $props();
 
-	// A file is there: the same test the Library's own state uses.
-	const have = $derived(t.kind === 'movie' && (t.slots ?? []).some((s) => s.state === 'in_library' || s.state === 'no_hardlink' || !!s.file));
+	// A file is there: the same test the Library's own state uses; a show with an episode in it plays my next one.
+	const have = $derived(t.kind === 'show' ? (t.show?.in_library ?? 0) > 0 : t.kind === 'movie' && (t.slots ?? []).some((s) => s.state === 'in_library' || s.state === 'no_hardlink' || !!s.file));
 	$effect(() => {
 		if (player.ready && have && !(t.id in libraryPlay.titles)) wantPlay(t.id);
 	});

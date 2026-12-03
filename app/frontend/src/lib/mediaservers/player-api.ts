@@ -2,32 +2,50 @@
 import { api, ApiError } from '#lib/core/api.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
-/** method: direct plays the file as it is (url is the file), transcode plays HLS (url is the master playlist). */
-export type Started = { play: string; url: string; method: 'direct' | 'transcode'; server: number; title: string; runtime_ticks: number; start_ticks: number };
+/** A show's episode on the server: last is the last number a file holding several episodes covers (else episode). */
+export type Episode = { season: number; episode: number; last: number; name: string; resume_ticks: number; runtime_ticks: number; played: boolean };
+/** Which episode of a show to play; none plays my next one. */
+export type EpisodePick = { season: number; episode: number };
+/**
+ * method: direct plays the file as it is (url is the file), transcode plays HLS (url is the master playlist). A show's
+ * play names its episode and the one after it (next: null after the last).
+ */
+export type Started = { play: string; url: string; method: 'direct' | 'transcode'; server: number; title: string; runtime_ticks: number; start_ticks: number; episode?: Episode; next?: Episode | null };
 /** What this browser plays as it is, for Jellyfin to decide on direct play. */
 export type BrowserCan = { video: string[]; audio: string[] };
 /** resume_ticks: where I stopped this movie last, by Jellyfin (0 when not started or watched). 10,000,000 ticks are a second. */
-export type Playable = { playable: boolean; reason?: string; resume_ticks?: number; runtime_ticks?: number; servers?: PlayServer[]; server?: number };
-/** A server I can play a title from: connected, keeping my sign-in, and having it; with my resume point there. */
-export type PlayServer = { id: number; kind: string; name: string; resume_ticks: number; runtime_ticks: number };
+export type Playable = { playable: boolean; reason?: string; resume_ticks?: number; runtime_ticks?: number; servers?: PlayServer[]; server?: number; episode?: Episode };
+/** A server I can play a title from: connected, keeping my sign-in, and having it; with my resume point there (a show's: in the episode Play plays there). */
+export type PlayServer = { id: number; kind: string; name: string; resume_ticks: number; runtime_ticks: number; episode?: Episode };
 export type ProgressEvent = 'timeupdate' | 'pause' | 'unpause';
 
 export const TICKS = 10_000_000;
 
-/** Whether I can play a Library title here (a movie a connected Jellyfin server has, with my sign-in kept). */
-export const canPlay = (titleId: number) => api.get<Playable>(`/player/titles/${titleId}`);
+/** Whether I can play a Library title here (a movie or show a connected Jellyfin server has, with my sign-in kept); a show's episode, else my next one. */
+export const canPlay = (titleId: number, ep?: EpisodePick) => api.get<Playable>(`/player/titles/${titleId}${ep ? `?season=${ep.season}&episode=${ep.episode}` : ''}`);
 
 /**
  * Starts a movie at startTicks (0 is the beginning). With can, Jellyfin plays the file as it is when this browser
  * can; transcode asks for the HLS stream anyway (after the browser failed on the file).
  */
-export const startPlay = (titleId: number, startTicks = 0, opts: { can?: BrowserCan; transcode?: boolean; server?: number } = {}) =>
+export const startPlay = (titleId: number, startTicks = 0, opts: { can?: BrowserCan; transcode?: boolean; server?: number; episode?: EpisodePick } = {}) =>
 	api.post<Started>(`/player/titles/${titleId}/start`, {
 		start_ticks: Math.max(0, Math.round(startTicks)),
 		...(opts.can ? { can: opts.can } : {}),
 		...(opts.transcode ? { transcode: true } : {}),
-		...(opts.server ? { server: opts.server } : {})
+		...(opts.server ? { server: opts.server } : {}),
+		...(opts.episode ? { season: opts.episode.season, episode: opts.episode.episode } : {})
 	});
+
+/** An episode's short name: S1 E3, or S1 E1–2 for a file holding both. */
+export function epCode(e: Pick<Episode, 'season' | 'episode'> & { last?: number }): string {
+	return (e.last ?? e.episode) > e.episode ? t('mediaservers.player.epCodeTwo', { season: e.season, episode: e.episode, last: e.last ?? e.episode }) : t('mediaservers.player.epCode', { season: e.season, episode: e.episode });
+}
+
+/** An episode's line under the show's name: S1 E3 · In Perpetuity. */
+export function epLine(e: Episode): string {
+	return e.name ? t('mediaservers.player.epLine', { ep: epCode(e), name: e.name }) : epCode(e);
+}
 
 // What each codec is called to Jellyfin, and how the browser is asked about it in an MP4 file.
 const VIDEO: [string, string][] = [['h264', 'video/mp4; codecs="avc1.640028"']];

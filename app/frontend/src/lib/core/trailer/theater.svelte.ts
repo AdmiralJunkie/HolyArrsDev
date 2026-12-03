@@ -135,13 +135,14 @@ export function holdScroll(): () => void {
 // ready: I have a Jellyfin sign-in kept for playing here and a Jellyfin server is connected (set from My account's
 // links by lib/accounts); Play buttons show only then.
 
-// server: the media server to play from (an id from the Play menu); none plays from the one I used last.
-export type PlayerOpen = { titleId: number; title: string; server?: number };
+// server: the media server to play from (an id from the Play menu); none plays from the one I used last. episode: a
+// show's episode to play; none plays my next one.
+export type PlayerOpen = { titleId: number; title: string; server?: number; episode?: { season: number; episode: number } };
 
 export const player = $state<{ ready: boolean; open: PlayerOpen | null }>({ ready: false, open: null });
 
-export function openPlayer(titleId: number, title: string, server?: number): void {
-	player.open = { titleId, title, server };
+export function openPlayer(titleId: number, title: string, server?: number, episode?: { season: number; episode: number }): void {
+	player.open = { titleId, title, server, ...(episode ? { episode } : {}) };
 }
 
 export function closePlayer(): void {

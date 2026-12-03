@@ -7,7 +7,9 @@
 	// in links show as buttons, as before. The pill looks like the Follow button (frosted, see-through); its menu
 	// opens centred under the whole pill and as wide as its longest line, which upstream's Popover (aligned to its own
 	// button's edge, a set width) can't do, so the menu is drawn here, looking and answering keys as Popover's does:
-	// arrows, Home, End, Escape, Tab, and a click outside.
+	// arrows, Home, End, Escape, Tab, and a click outside. A show (step 5) names the episode Play plays on each server:
+	// "Play S1 E3 from", or "Resume S1 E3 from" when I stopped part way through it; asked again when the player closes,
+	// since my next episode may have moved on.
 	import { tick } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { api } from '#lib/core/api.ts';
@@ -15,7 +17,7 @@
 	import ActionButton from '#lib/ui/ActionButton.svelte';
 	import { LinkLogo } from '#lib/accounts/index.ts';
 	import { player, openPlayer } from '#lib/core/trailer/theater.svelte.ts';
-	import { canPlay, type PlayServer, type Playable } from './player-api.ts';
+	import { canPlay, epCode, offerResume, type PlayServer, type Playable } from './player-api.ts';
 	import type { WatchLink } from './types.ts';
 
 	let { titleId, title, play = true, links: showLinks = false }: { titleId: number; title: string; play?: boolean; links?: boolean } = $props();
@@ -42,6 +44,8 @@
 
 	$effect(() => {
 		const id = titleId;
+		// Not while the player is open; asked again once it closes (my next episode, my resume point).
+		if (player.open) return;
 		if (!ready) {
 			can = null;
 			checked = true;
@@ -94,9 +98,14 @@
 	const linkName = (l: WatchLink) => (links.filter((o) => o.kind === l.kind).length > 1 ? l.server : '');
 	const fullName = (kind: string, name: string) => name || kindOf(kind);
 
+	// What Play says: a show's episode (Resume when I stopped part way), else Play from.
+	const playWords = (s: PlayServer) =>
+		s.episode ? t(offerResume({ playable: true, resume_ticks: s.resume_ticks, runtime_ticks: s.runtime_ticks }) ? 'mediaservers.player.resumeEpFrom' : 'mediaservers.player.playEpFrom', { ep: epCode(s.episode) }) : t('mediaservers.player.playFrom');
+	const playLabel = (s: PlayServer) => (s.episode ? t('mediaservers.player.playEpTitle', { title, ep: epCode(s.episode), server: fullName(s.kind, serverName(s)) }) : t('mediaservers.player.playFromTitle', { title, server: fullName(s.kind, serverName(s)) }));
+
 	function playFrom(s: PlayServer) {
 		open = false;
-		openPlayer(titleId, title, s.id);
+		openPlayer(titleId, title, s.id, s.episode ? { season: s.episode.season, episode: s.episode.episode } : undefined);
 	}
 
 	// The menu sits under the pill, centred on it, kept inside the window. It is fixed, so a hero that clips its
@@ -166,9 +175,9 @@
 
 {#if first}
 	<div class="play-menu" class:split={more} bind:this={pill} data-testid="play-menu">
-		<button class="main" type="button" aria-label={t('mediaservers.player.playFromTitle', { title, server: fullName(first.kind, serverName(first)) })} onclick={() => playFrom(first)} data-testid="hero-play">
+		<button class="main" type="button" aria-label={playLabel(first)} onclick={() => playFrom(first)} data-testid="hero-play">
 			<Icon name="play" size={18} />
-			<span>{t('mediaservers.player.playFrom')}</span>
+			<span>{playWords(first)}</span>
 			<LinkLogo kind={first.kind} size={18} label={kindOf(first.kind)} />
 			{#if serverName(first)}<span class="name">{serverName(first)}</span>{/if}
 		</button>
@@ -181,8 +190,8 @@
 	{#if open}
 		<div class="menu" role="menu" aria-label={t('mediaservers.player.moreWays')} tabindex="-1" bind:this={panel} style={at} onkeydown={nav} data-testid="play-menu-list">
 			{#each others as s (s.id)}
-				<button class="item" type="button" role="menuitem" tabindex="-1" aria-label={t('mediaservers.player.playFromTitle', { title, server: fullName(s.kind, serverName(s)) })} onclick={() => playFrom(s)} data-testid="play-from">
-					<span class="ic"><Icon name="play" size={17} /></span><span>{t('mediaservers.player.playFrom')}</span><LinkLogo kind={s.kind} size={18} label={kindOf(s.kind)} />{#if serverName(s)}<span class="name">{serverName(s)}</span>{/if}
+				<button class="item" type="button" role="menuitem" tabindex="-1" aria-label={playLabel(s)} onclick={() => playFrom(s)} data-testid="play-from">
+					<span class="ic"><Icon name="play" size={17} /></span><span>{playWords(s)}</span><LinkLogo kind={s.kind} size={18} label={kindOf(s.kind)} />{#if serverName(s)}<span class="name">{serverName(s)}</span>{/if}
 				</button>
 			{/each}
 			{#if others.length && links.length}<div class="sep" role="separator"></div>{/if}

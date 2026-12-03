@@ -528,7 +528,7 @@
 					<!-- HolyArrsDev: Play in the built-in player when I can play it here. -->
 					<ActionButton icon={ownState.kind === 'have' ? 'check' : ownState.kind === 'failed' ? 'refresh' : ownState.kind === 'downloading' ? 'download' : 'search'} label={ownState.label} caption={ownState.kind === 'failed' && manage ? t('discover.titlePage.retry') : ownState.kind === 'missing' && manage ? t('discover.titlePage.searchNow') : ownState.label} primary onclick={() => (manage && (ownState.kind === 'failed' || ownState.kind === 'missing') ? own.ownRun('search') : own.setTab('library'))} data-testid="hero-library" />
 					<!-- HolyArrsDev: the Play menu (Play from my last server, others and Open in under ▾) where Open in was. -->
-					<PlayMenu titleId={owned.id} title={d.name} play={d.kind === 'movie' && ownState.kind === 'have'} links={manage && ownState.kind !== 'missing'} />
+					<PlayMenu titleId={owned.id} title={d.name} play={(d.kind === 'movie' || d.kind === 'show') && ownState.kind === 'have'} links={manage && ownState.kind !== 'missing'} />
 					{#if manage || mayReport || mayHide}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={titleMenu} />{/if}
 					{#if mayAsk}{#if oneButton}{@render askCopyButton(d)}{:else}{@render ask4kButton(d)}{/if}{/if}
 					{#if mayAsk && d.kind === 'show' && d.show && !d.neverAdd && (askable.length > 0 || copyMissing(showCopyLines, d.copies ?? []))}

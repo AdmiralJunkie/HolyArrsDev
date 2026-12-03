@@ -39,17 +39,18 @@ describe('where Play shows', () => {
 		expect(menu).toMatch(/if \(id !== answered\) \{\s*can = null;/);
 		// Play from the server Play offers first (last used, else the first); the others and Open in under the arrow.
 		expect(menu).toMatch(/const first = \$derived\(servers\.find\(\(s\) => s\.id === can\?\.server\) \?\? servers\[0\]\);/);
-		expect(menu).toMatch(/openPlayer\(titleId, title, s\.id\)/);
+		expect(menu).toMatch(/openPlayer\(titleId, title, s\.id, s\.episode \? \{ season: s\.episode\.season, episode: s\.episode\.episode \} : undefined\)/);
 		expect(menu).toMatch(/\{:else if checked\}\s*\{#each links as l/);
 		const page = read('../discover/TitlePage.svelte');
 		expect(page).not.toMatch(/<PlayButton|<WatchLinks/);
-		expect(page).toMatch(/data-testid="hero-library" \/>\s*<!--[^>]*-->\s*<PlayMenu titleId=\{owned\.id\} title=\{d\.name\} play=\{d\.kind === 'movie' && ownState\.kind === 'have'\} links=\{manage && ownState\.kind !== 'missing'\} \/>/);
+		expect(page).toMatch(/data-testid="hero-library" \/>\s*<!--[^>]*-->\s*<PlayMenu titleId=\{owned\.id\} title=\{d\.name\} play=\{\(d\.kind === 'movie' \|\| d\.kind === 'show'\) && ownState\.kind === 'have'\} links=\{manage && ownState\.kind !== 'missing'\} \/>/);
 		expect(read('../../routes/library/[id]/+page.svelte')).toMatch(/<PlayMenu titleId=\{title!\.id\} title=\{title!\.name\} links=\{manage\} \/>/);
 	});
 	it('the player plays from the server picked, and starts again there', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/const server = open\.server \?\? on\?\.id;/);
-		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn \};/);
+		// Starting again (from the beginning, or as a transcode) stays on the same server, and a show on the same episode.
+		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, \.\.\.\(nowEp \? \{ episode: \{ season: nowEp\.season, episode: nowEp\.episode \} \} : \{\}\) \};/);
 	});
 	it('the app frame mounts the player once and closes it at sign-out', () => {
 		const layout = read('../../routes/+layout.svelte');
@@ -62,7 +63,9 @@ describe('where Play shows', () => {
 		expect(p).toMatch(/onpagehide=\{\(\) => current && void stopPlay\(current, at\(\)\)\}/);
 		// The position is read before detaching resets it, and a finished movie ends the play at its end.
 		expect(p).toMatch(/const ticks = at\(\);\s*detach\?\.\(\);/);
-		expect(p).toMatch(/onended=\{closePlayer\}/);
+		// A finished movie (or a show's last episode) closes the player; another episode counts down to the next.
+		expect(p).toMatch(/onended=\{ended\}/);
+		expect(p).toMatch(/function ended\(\) \{\s*if \(!upNext \|\| phase !== 'playing'\) \{\s*closePlayer\(\);/);
 		expect(read('./player-api.ts')).toMatch(/method: 'POST', body, keepalive: true/);
 	});
 });
@@ -111,7 +114,7 @@ describe('direct play', () => {
 	});
 	it('the player offers direct play, and plays a file it fails on again as a transcode from where it got to', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/startPlay\(open\.titleId, from, again\?\.transcode \? \{ transcode: true, server \} : \{ can: browserCan\(\), server \}\)/);
+		expect(p).toMatch(/startPlay\(open\.titleId, from, again\?\.transcode \? \{ transcode: true, server, episode \} : \{ can: browserCan\(\), server, episode \}\)/);
 		expect(p).toMatch(/const ticks = \(v\.currentTime > 0 \? v\.currentTime : startAt\) \* TICKS;\s*again\(ticks, true\);/);
 		expect(p).toMatch(/v\.removeEventListener\('error', failed\);/);
 	});
@@ -137,13 +140,55 @@ describe('play menu and library play', () => {
 		expect(list).toMatch(/playT=\{t\} \/>/);
 		expect(read('../mediafiles/LibraryPoster.svelte')).toMatch(/\{#if playT && !selecting\}<LibraryPlay t=\{playT\} look="pill" \/>\{\/if\}\s*<p class="g-state/);
 	});
-	it('a Library Play only asks for movies with a file there, all shown titles in one request', () => {
+	it('a Library Play only asks for movies with a file there and shows with an episode, all shown titles in one request', () => {
 		const p = read('../mediafiles/LibraryPlay.svelte');
-		expect(p).toMatch(/const have = \$derived\(t\.kind === 'movie' && \(t\.slots \?\? \[\]\)\.some/);
+		expect(p).toMatch(/const have = \$derived\(t\.kind === 'show' \? \(t\.show\?\.in_library \?\? 0\) > 0 : t\.kind === 'movie' && \(t\.slots \?\? \[\]\)\.some/);
 		expect(p).toMatch(/if \(player\.ready && have && !\(t\.id in libraryPlay\.titles\)\) wantPlay\(t\.id\);/);
 		const core = read('../core/trailer/theater.svelte.ts');
 		expect(core).toMatch(/wantTimer \?\?= setTimeout\(askPlay, 40\);/);
 		expect(core).toMatch(/for \(let i = 0; i < ids\.length; i \+= 500\)/);
 		expect(read('./Player.svelte')).toMatch(/playingOn = s\.server;\s*\/\/[^\n]*\n\s*forgetPlay\(\);/);
+	});
+});
+
+// HolyArrsDev: step 5, shows.
+describe('shows', () => {
+	it('names episodes S1 E3, S1 E1–2 for a file holding two, and with the name under the show', async () => {
+		const { epCode, epLine } = await import('./player-api.ts');
+		expect(epCode({ season: 1, episode: 3 })).toBe('S1 E3');
+		expect(epCode({ season: 1, episode: 1, last: 2 })).toBe('S1 E1–2');
+		expect(epLine({ season: 2, episode: 4, last: 4, name: 'Woe’s Hollow', resume_ticks: 0, runtime_ticks: 0, played: false })).toBe('S2 E4 · Woe’s Hollow');
+		expect(epLine({ season: 2, episode: 4, last: 4, name: '', resume_ticks: 0, runtime_ticks: 0, played: false })).toBe('S2 E4');
+	});
+	it('asks for an episode, or my next one, and starts the same one it asked about', () => {
+		const api = read('./player-api.ts');
+		expect(api).toMatch(/`\/player\/titles\/\$\{titleId\}\$\{ep \? `\?season=\$\{ep\.season\}&episode=\$\{ep\.episode\}` : ''\}`/);
+		expect(api).toMatch(/\.\.\.\(opts\.episode \? \{ season: opts\.episode\.season, episode: opts\.episode\.episode \} : \{\}\)/);
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/canPlay\(open\.titleId, open\.episode\)/);
+		expect(p).toMatch(/const episode = open\.episode \?\? \(nowEp \? \{ season: nowEp\.season, episode: nowEp\.episode \} : undefined\);/);
+	});
+	it('the player names the episode, offers Next episode, and counts down Up next when one ends', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/\{#if nowEp\}<span class="ep" dir="auto" data-testid="player-episode">\{epLine\(nowEp\)\}<\/span>\{\/if\}/);
+		expect(p).toMatch(/\{#if upNext && phase === 'playing' && !showNext\}\s*<button type="button" class="next-ep"[^>]*onclick=\{playNext\}/);
+		expect(p).toMatch(/const UP_NEXT_SECONDS = 10;/);
+		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) playNext\(\);/);
+		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode: \{ season: n\.season, episode: n\.episode \} \};/);
+		// Cancel stays on the finished episode; closing ends the countdown.
+		expect(p).toMatch(/onclick=\{stopCountdown\} data-testid="player-stay"/);
+		expect(p).toMatch(/function finish\(\) \{\s*clearTimeout\(watchdog\);\s*stopCountdown\(\);/);
+	});
+	it('Play on a show names its episode, Resume when I stopped part way, and asks again when the player closes', () => {
+		const menu = read('./PlayMenu.svelte');
+		expect(menu).toMatch(/'mediaservers\.player\.resumeEpFrom' : 'mediaservers\.player\.playEpFrom', \{ ep: epCode\(s\.episode\) \}/);
+		expect(menu).toMatch(/\/\/ Not while the player is open[^\n]*\n\s*if \(player\.open\) return;/);
+	});
+	it('each episode with a file has ▶ on its picture in the Library tab, asked about once per show', () => {
+		const lib = read('../discover/TitleLibrary.svelte');
+		expect(lib).toMatch(/<span class="lib-ep-n">\{e\.episode\}<\/span><EpisodePlay titleId=\{o\.id\} title=\{o\.name\} season=\{se\.number\} episode=\{e\.episode\} name=\{e\.name\} have=\{!!st\?\.file\} \/><\/span>/);
+		const ep = read('./EpisodePlay.svelte');
+		expect(ep).toMatch(/const shows = new Map<number, Promise<boolean>>\(\);/);
+		expect(ep).toMatch(/openPlayer\(titleId, title, undefined, \{ season, episode \}\)/);
 	});
 });
