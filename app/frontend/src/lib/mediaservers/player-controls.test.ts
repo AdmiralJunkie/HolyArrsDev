@@ -60,6 +60,8 @@ describe('player controls', () => {
 		expect(p).toMatch(/\$effect\(\(\) => \{\s*if \(video\) return media\.attach\(video\);/);
 		// The small window closes with the player.
 		expect(p).toMatch(/media\.leavePip\(\);\s*\/\/[^\n]*\n\s*const ticks = at\(\);/);
+		// The dock stays out of the player's centring grid, so the video keeps the middle of the screen.
+		expect(p).toMatch(/\.dock-wrap \{ position: absolute; left: 0; right: 0; bottom: 0; height: 0;/);
 		// The controls fade after 3 seconds of playing untouched, never while paused.
 		expect(p).toMatch(/if \(media\.playing && !overDock\) awake = false;\s*\}, 3000\);/);
 	});

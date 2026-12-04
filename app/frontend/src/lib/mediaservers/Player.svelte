@@ -428,7 +428,8 @@
 	.titles { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
 	.name { flex: none; max-width: 60%; font: 600 15px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.ep { min-width: 0; font: 400 14px/1.3 var(--font-ui); opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.dock-wrap { transition: opacity 0.25s; }
+	/* Out of the flow: in the player's centring grid it would take a row and push the video up (seen on phones). */
+	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s; }
 	.idle { cursor: none; }
 	.idle .top, .idle .dock-wrap { opacity: 0; pointer-events: none; }
 	.idle .title-chip, .idle .next-ep { pointer-events: none; }
