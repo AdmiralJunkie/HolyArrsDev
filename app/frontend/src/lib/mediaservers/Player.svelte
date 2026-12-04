@@ -366,7 +366,7 @@
 			</div>
 		{/if}
 		<div class="top" onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} role="presentation">
-			<span class="chip">
+			<span class="title-chip">
 			<button bind:this={closeBtn} type="button" class="close" aria-label={t('mediaservers.player.close')} title={t('mediaservers.player.close')} onclick={closePlayer} data-testid="player-close"><Icon name="back" size={22} /></button>
 			<span class="titles">
 				<span class="name" dir="auto">{player.open.title}</span>
@@ -420,7 +420,8 @@
 	.video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 	/* Design B: the title in a frosted chip top left; it and the dock fade together while playing untouched. */
 	.top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 20px); left: 20px; right: 20px; display: flex; align-items: center; gap: 12px; pointer-events: none; transition: opacity 0.25s; }
-	.chip { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-width: 0; max-width: min(720px, 100%); padding: 6px 18px 6px 6px; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); }
+	/* Not ".chip": the app has a global .chip (a 24px status pill with a dot). */
+	.title-chip { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-width: 0; max-width: min(720px, 100%); padding: 6px 18px 6px 6px; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); }
 	.close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #fff; cursor: pointer; }
 	.close:hover { background: rgb(255 255 255 / 0.14); }
 	.close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -430,7 +431,7 @@
 	.dock-wrap { transition: opacity 0.25s; }
 	.idle { cursor: none; }
 	.idle .top, .idle .dock-wrap { opacity: 0; pointer-events: none; }
-	.idle .chip, .idle .next-ep { pointer-events: none; }
+	.idle .title-chip, .idle .next-ep { pointer-events: none; }
 	/* Waiting for the stream: a ring in the middle. */
 	.spin { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 25%); border-top-color: #fff; animation: spin 0.9s linear infinite; pointer-events: none; }
 	@keyframes spin { to { transform: rotate(360deg); } }
