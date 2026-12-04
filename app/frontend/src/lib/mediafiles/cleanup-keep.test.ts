@@ -27,12 +27,13 @@ describe('clean-up Keep', () => {
 		expect(put.mock.calls).toEqual([['/titles/41/keep', { keep: true }]]);
 		expect(cleanupKeep.info).toEqual({ keep: true, leaves_at: null });
 	});
-	it('is a round hero button before Following: green outlined broom with a tick when kept, soft white filled when not', () => {
+	it('is a round hero button before Following: green outlined shield with a tick when kept, soft white filled broom with sparkles when not', () => {
 		const b = read('./CleanupKeepButton.svelte');
 		expect(b).toMatch(/onclick=\{\(\) => setCleanupKeep\(titleId, !kept\)\}/);
 		expect(b).toMatch(/\.broom \{ display: grid; place-items: center; color: rgb\(255 255 255 \/ 78%\); \}/);
 		expect(b).toMatch(/\.broom\.kept \{ color: #5fd38d; \}/);
-		expect(b).toMatch(/\{#if kept\}[\s\S]*?fill="none"[\s\S]*?M9\.7 16\.1l1\.6 1\.6 3-3\.1[\s\S]*?\{:else\}[\s\S]*?fill="currentColor"/);
+		// Kept: a green outlined shield with a tick; not kept: a filled broom with two sparkles.
+		expect(b).toMatch(/\{#if kept\}\s*<path d="M12 2\.6 L19\.2 5\.3 V11\.3[^"]*" fill="none"[^>]*\/>\s*<path d="M8\.7 12\.1 l2\.2 2\.2 4\.4-4\.6"[\s\S]*?\{:else\}[\s\S]*?fill="currentColor" fill-rule="evenodd"[\s\S]*?<path d="M4\.6 2\.6 [^"]*" fill="currentColor" \/>[\s\S]*?\{\/if\}/);
 		const page = read('../discover/TitlePage.svelte');
 		expect(page).toMatch(/\{#if owned && \(d\.kind === 'show' \|\| d\.kind === 'movie'\)\}<CleanupKeepButton titleId=\{owned\.id\} \/>\{\/if\}\n\t*\{#if d\.kind === 'show' \|\| d\.kind === 'movie'\}<FollowButton/);
 	});
