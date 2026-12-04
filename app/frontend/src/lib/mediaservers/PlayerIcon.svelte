@@ -1,0 +1,30 @@
+<script lang="ts" module>
+	// HolyArrsDev: the player's own icons, on the app's 24 by 24 grid (kept here, not in the shared Icon set).
+	// Filled ones (play, pause) draw solid; the 10s carry their number.
+	const shapes = {
+		play: { d: 'M7.5 4.8v14.4L19.5 12z', fill: true },
+		pause: { d: 'M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z', fill: true },
+		back10: { d: 'M5 12a7 7 0 1 0 2.1-5M6.6 3.6v3.6h3.6', ten: true },
+		forward10: { d: 'M19 12a7 7 0 1 1-2.1-5M17.4 3.6v3.6h-3.6', ten: true },
+		volume: { d: 'M4 9.5h3.4L12 5.6v12.8l-4.6-3.9H4zM15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8' },
+		volumeLow: { d: 'M4 9.5h3.4L12 5.6v12.8l-4.6-3.9H4zM15.5 9.2a4 4 0 0 1 0 5.6' },
+		muted: { d: 'M4 9.5h3.4L12 5.6v12.8l-4.6-3.9H4zM16 9.5l5 5M21 9.5l-5 5' },
+		pip: { d: 'M3 5h18v14H3zM12.5 11.5h6v5h-6z' },
+		pipBack: { d: 'M3 5h18v14H3zM17.5 8.5l-5 5M16 13.5h-3.5V10' },
+		full: { d: 'M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4' },
+		exitFull: { d: 'M8 4v4H4M16 4v4h4M8 20v-4H4M16 20v-4h4' },
+		back: { d: 'M14.5 5.5 8 12l6.5 6.5' },
+		chevronRight: { d: 'M9.5 5.5 16 12l-6.5 6.5' }
+	} as const;
+	export type PlayerIconName = keyof typeof shapes;
+</script>
+
+<script lang="ts">
+	let { name, size = 24 }: { name: PlayerIconName; size?: number } = $props();
+	const s = $derived(shapes[name] as { d: string; fill?: boolean; ten?: boolean });
+</script>
+
+<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill={s.fill ? 'currentColor' : 'none'} stroke={s.fill ? 'none' : 'currentColor'} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+	<path d={s.d} />
+	{#if s.ten}<text x="12" y="15.2" text-anchor="middle" font-size="6.6" font-weight="700" fill="currentColor" stroke="none">10</text>{/if}
+</svg>

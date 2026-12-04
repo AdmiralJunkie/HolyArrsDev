@@ -45,5 +45,22 @@
 	"mediaservers.player.cardPlay": "Play",
 	"mediaservers.player.cardResume": "Resume · {n} min left",
 	"mediaservers.player.cardWatched": "Watched · Play again",
-	"mediaservers.player.watchedTag": "Watched"
+	"mediaservers.player.watchedTag": "Watched",
+	"mediaservers.player.controls": "Player controls",
+	"mediaservers.player.pause": "Pause",
+	"mediaservers.player.back10": "Back {n} seconds",
+	"mediaservers.player.forward10": "Forward {n} seconds",
+	"mediaservers.player.timeLeft": "{time} left",
+	"mediaservers.player.mute": "Mute",
+	"mediaservers.player.unmute": "Unmute",
+	"mediaservers.player.volume": "Volume",
+	"mediaservers.player.pip": "Picture in picture",
+	"mediaservers.player.pipBack": "Bring it back here",
+	"mediaservers.player.pipNow": "Playing in picture in picture",
+	"mediaservers.player.pipHint": "The video is in its own small window. These controls still work.",
+	"mediaservers.player.full": "Full screen",
+	"mediaservers.player.exitFull": "Exit full screen",
+	"mediaservers.player.seek": "Seek",
+	"mediaservers.player.seekAt": "{time} of {length}",
+	"mediaservers.player.loading": "Loading…"
 }
