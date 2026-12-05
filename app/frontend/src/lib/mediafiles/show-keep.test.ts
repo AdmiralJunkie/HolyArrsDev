@@ -72,7 +72,7 @@ describe('the show page uses it', () => {
 		expect(lib).toMatch(/onclick=\{\(\) => keepSeason\(o\.id, se\.number, seasonLook\(se\) !== 'on'\)\}><Icon name=\{seasonLook\(se\) === 'part' \? 'dash' : 'check'\}/);
 	});
 	it('reloads the episodes already shown when the ticks change (the main switch, the ⋯ menu)', () => {
-		expect(lib).toMatch(/\$effect\(\(\) => \{ const now = ticksKey\(owned\), was = ticks; ticks = now; if \(owned && ticksMoved\(now, was\)\) for \(const n of Object\.keys\(seasonEps\)\) void loadSeason\(owned\.id, Number\(n\)\); \}\);/);
+		expect(lib).toMatch(/\$effect\(\(\) => \{ const now = ticksKey\(owned\), was = ticks; ticks = now; if \(owned && ticksMoved\(now, was\)\) for \(const n of Object\.keys\(sl\.eps\)\) void sl\.load\(owned\.id, Number\(n\)\); \}\);/);
 	});
 	it('brings the switch in line after a season, an episode or a season choice', () => {
 		expect(lib.match(/if \(own\.owned && \(await followTicks\(own\.owned\)\)\) await own\.loadOwned/g)?.length).toBe(3);
