@@ -26704,6 +26704,10 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "credits_ticks": {
+                      "description": "A show's episode: where its end credits start, by the server's media segments (an Outro); 0 when the server does not say.",
+                      "type": "integer"
+                    },
                     "method": {
                       "enum": [
                         "direct",

@@ -87,6 +87,9 @@ func (f *fakeJellyfinPlayer) serve(t *testing.T) *httptest.Server {
 			_, _ = w.Write([]byte(`{"MediaSources":[{"Id":"mv-9","RunTimeTicks":72000000000,"TranscodingUrl":"/videos/mv-9/master.m3u8?DeviceId=dev-player-1&MediaSourceId=mv-9&PlaySessionId=ps-1&ApiKey=secret-key"}],"PlaySessionId":"ps-1"}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/Shows/sr-1/Episodes" && r.URL.Query().Get("userId") == "jf-user-1":
 			_, _ = w.Write([]byte(showEpisodes))
+		case r.Method == http.MethodGet && r.URL.Path == "/MediaSegments/ep-12" && r.URL.Query().Get("includeSegmentTypes") == "Outro":
+			// HolyArrsDev: S1E2's credits start at 45:00 (a plugin's Outro); the other episodes have none (404).
+			_, _ = w.Write([]byte(`{"Items":[{"Id":"seg-1","ItemId":"ep-12","Type":"Outro","StartTicks":27000000000,"EndTicks":30000000000}],"TotalRecordCount":1}`))
 		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/Items/ep-") && strings.HasSuffix(r.URL.Path, "/PlaybackInfo"):
 			ep := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/Items/"), "/PlaybackInfo")
 			_, _ = fmt.Fprintf(w, `{"MediaSources":[{"Id":"%s","RunTimeTicks":30000000000,"TranscodingUrl":"/videos/%s/master.m3u8?DeviceId=dev-player-1&MediaSourceId=%s&PlaySessionId=ps-e&ApiKey=secret-key"}],"PlaySessionId":"ps-e"}`, ep, ep, ep)

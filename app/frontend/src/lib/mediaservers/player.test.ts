@@ -63,9 +63,9 @@ describe('where Play shows', () => {
 		expect(p).toMatch(/onpagehide=\{\(\) => current && void stopPlay\(current, at\(\)\)\}/);
 		// The position is read before detaching resets it, and a finished movie ends the play at its end.
 		expect(p).toMatch(/const ticks = at\(\);\s*detach\?\.\(\);/);
-		// A finished movie (or a show's last episode) closes the player; another episode counts down to the next.
+		// A finished movie closes the player; an episode counts down to the next one, or after a show's last to closing.
 		expect(p).toMatch(/onended=\{ended\}/);
-		expect(p).toMatch(/function ended\(\) \{\s*if \(!upNext \|\| phase !== 'playing'\) \{\s*closePlayer\(\);/);
+		expect(p).toMatch(/function ended\(\) \{\s*if \(phase !== 'playing' \|\| !nowEp \|\| ending === 'last'\) \{\s*closePlayer\(\);/);
 		expect(read('./player-api.ts')).toMatch(/method: 'POST', body, keepalive: true/);
 	});
 });
@@ -168,15 +168,15 @@ describe('shows', () => {
 		expect(p).toMatch(/canPlay\(open\.titleId, open\.episode\)/);
 		expect(p).toMatch(/const episode = open\.episode \?\? \(nowEp \? \{ season: nowEp\.season, episode: nowEp\.episode \} : undefined\);/);
 	});
-	it('the player names the episode, offers Next episode, and counts down Up next when one ends', () => {
+	it('the player names the episode, offers the Next card, and counts down at the end of an episode', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/\{#if nowEp\}<span class="ep" dir="auto" data-testid="player-episode">\{epLine\(nowEp\)\}<\/span>\{\/if\}/);
-		expect(p).toMatch(/\{#if upNext && phase === 'playing' && !showNext\}\s*<button type="button" class="next-ep"[^>]*onclick=\{playNext\}/);
+		expect(p).toMatch(/\{#if upNext && phase === 'playing' && !ending\}\s*<PlayerNextCard ep=\{upNext\}[^\n]*onplay=\{playNext\} \/>/);
 		expect(p).toMatch(/const UP_NEXT_SECONDS = 10;/);
-		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) playNext\(\);/);
+		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) \(ending === 'next' \? playNext : closePlayer\)\(\);/);
 		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode: \{ season: n\.season, episode: n\.episode \} \};/);
-		// Cancel stays on the finished episode; closing ends the countdown.
-		expect(p).toMatch(/onclick=\{stopCountdown\} data-testid="player-stay"/);
+		// Cancel goes back to the show's page; Watch the credits stays on them; closing ends the countdown.
+		expect(p).toMatch(/<PlayerEndScreen [^\n]*onplay=\{playNext\} oncancel=\{closePlayer\} oncredits=\{watchCredits\} \/>/);
 		expect(p).toMatch(/function finish\(\) \{\s*clearTimeout\(watchdog\);\s*stopCountdown\(\);/);
 	});
 	it('Play on a show names its episode, Resume when I stopped part way, and asks again when the player closes', () => {

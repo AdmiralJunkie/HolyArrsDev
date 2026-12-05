@@ -9,8 +9,9 @@ export type EpisodePick = { season: number; episode: number };
 /**
  * method: direct plays the file as it is (url is the file), transcode plays HLS (url is the master playlist). A show's
  * play names its episode and the one after it (next: null after the last).
+ * credits_ticks: where its end credits start (0: the server does not say).
  */
-export type Started = { play: string; url: string; method: 'direct' | 'transcode'; server: number; title: string; runtime_ticks: number; start_ticks: number; episode?: Episode; next?: Episode | null };
+export type Started = { play: string; url: string; method: 'direct' | 'transcode'; server: number; title: string; runtime_ticks: number; start_ticks: number; episode?: Episode; next?: Episode | null; credits_ticks?: number };
 /** What this browser plays as it is, for Jellyfin to decide on direct play. */
 export type BrowserCan = { video: string[]; audio: string[] };
 /** resume_ticks: where I stopped this movie last, by Jellyfin (0 when not started or watched). 10,000,000 ticks are a second. */

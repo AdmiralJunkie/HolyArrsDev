@@ -67,6 +67,7 @@ SearchResults
 SeriesId
 ServerName
 Source
+StartTicks
 Status
 SupportsDirectPlay
 TotalRecordCount

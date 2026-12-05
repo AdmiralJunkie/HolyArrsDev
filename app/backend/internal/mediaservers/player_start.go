@@ -299,8 +299,10 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		"start_ticks":   start,
 	}
 	if tg.show {
-		// The episode playing, and the one after it (null after the last) for Next episode.
+		// The episode playing, and the one after it (null after the last) for Next episode;
+		// where its credits start (0: not known), for the end of episode screen.
 		out["episode"], out["next"] = episode, next
+		out["credits_ticks"] = opt.srv.credits(ctx, tg, opt.in)
 	}
 	webserver.WriteJSONNoStore(w, http.StatusOK, out)
 }

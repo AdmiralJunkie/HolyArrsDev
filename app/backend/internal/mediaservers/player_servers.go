@@ -52,6 +52,9 @@ type playServer interface {
 	// episodes lists a show's episodes the server has a file for, with the
 	// person's resume point and watched mark on each (player_episodes.go).
 	episodes(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) ([]playEpisode, error)
+	// credits is where tg's end credits start, in ticks; 0 when the server
+	// does not say (player_credits.go).
+	credits(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) int64
 }
 
 // playServers are the kinds of server the player can play from.
@@ -276,4 +279,8 @@ func (jellyfinPlay) sign(in accounts.PlayerSignIn) string { return playerHeader(
 
 func (jellyfinPlay) episodes(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) ([]playEpisode, error) {
 	return jellyfinEpisodes(ctx, tg, in)
+}
+
+func (jellyfinPlay) credits(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) int64 {
+	return jellyfinCredits(ctx, tg, in)
 }

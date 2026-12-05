@@ -8,7 +8,11 @@
 	// closed, finished or when the page goes, so Jellyfin keeps the resume point and stops transcoding.
 	// Shows (step 5) play an episode: the one asked for (player.open.episode), else my next one, named under the
 	// show's name. Next episode starts the one after it; when an episode ends, an Up next card counts down 10 seconds
-	// and plays it (Play now starts it at once, Cancel stays on the finished episode).
+	// and plays it. The end of an episode (design G2 with Cancel, PlayerEndScreen) shrinks the video to a window and
+	// shows the next episode with a 10 second countdown, Play now and Cancel (back to the show's page); it comes
+	// when the credits start where Jellyfin marks them (an Outro media segment), with Watch the credits, else when
+	// the episode ends. After a show's last episode a card says so and counts down to closing (G4, PlayerShowEnd).
+	// While an episode plays, the Next card (design B, PlayerNextCard) offers the next one.
 	// Its own controls (design B, the Floating dock: PlayerDock) replace the browser's; they and the title chip fade
 	// after 3 seconds of playing untouched and come back on any move, tap or key. Keys: Space or K plays and
 	// pauses, the arrows (or J and L) skip 10 seconds and change the volume, M mutes, F goes full screen. While the
@@ -23,7 +27,11 @@
 	import PlayerIcon from './PlayerIcon.svelte';
 	import { PlayerMedia } from './player-media.svelte.ts';
 	import { controlKey } from './player-controls.ts';
-	import { browserCan, canPlay, clock, epCode, epLine, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent } from './player-api.ts';
+	import PlayerNextCard from './PlayerNextCard.svelte';
+	import PlayerEndScreen from './PlayerEndScreen.svelte';
+	import PlayerShowEnd from './PlayerShowEnd.svelte';
+	import { PlayerArt, type EpisodeArt } from './player-art.svelte.ts';
+	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent } from './player-api.ts';
 
 	let video = $state<HTMLVideoElement>();
 	let root = $state<HTMLDivElement>();
@@ -51,13 +59,25 @@
 	let lastSent = 0;
 	// Picks where to start while asking; null while not asking.
 	let choose: ((ticks: number) => void) | null = null;
-	// A show's episode playing, the one after it, and the Up next card's countdown once an episode has ended.
+	// A show's episode playing, the one after it, and the end of episode countdown. ending: the end screen showing
+	// (next: G2, last: G4); early: it came when the credits started, so they still roll and can be watched;
+	// creditsAt: where they start (seconds; 0 unknown); watchingCredits: I chose to, so they don't end it again.
 	let nowEp = $state<Episode | null>(null);
 	let upNext = $state<Episode | null>(null);
-	let showNext = $state(false);
+	let ending = $state<'next' | 'last' | null>(null);
+	let early = $state(false);
+	let creditsAt = 0;
+	let watchingCredits = false;
 	let countdown = $state(0);
 	let countTimer: ReturnType<typeof setInterval> | undefined;
 	const UP_NEXT_SECONDS = 10;
+	// The next episode's still, overview and length, for the Next card and the end screen.
+	const art = new PlayerArt();
+	let nextArt = $state<EpisodeArt>({});
+	// The window the video shrinks to at the end of an episode (a share of the screen; 0: no window, on narrow screens).
+	let winW = $state(0);
+	let winH = $state(0);
+	const shrink = $derived(ending === 'next' && winW >= 760 ? Math.min(448, winW * 0.36) / winW : 0);
 
 	const at = () => (video && Number.isFinite(video.currentTime) ? video.currentTime * TICKS : undefined);
 
@@ -70,7 +90,12 @@
 		stalled = false;
 		nowEp = null;
 		upNext = null;
+		ending = null;
+		early = false;
+		creditsAt = 0;
+		watchingCredits = false;
 		media.fallback = 0;
+		art.load(open.titleId);
 		let gone = false;
 		queueMicrotask(() => closeBtn?.focus());
 		void (async () => {
@@ -110,6 +135,7 @@
 				// A show: the episode playing, and the one after it for Next episode and Up next.
 				nowEp = s.episode ?? nowEp;
 				upNext = s.next ?? null;
+				creditsAt = (s.credits_ticks ?? 0) / TICKS;
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
 			} catch (e) {
 				if (!gone) {
@@ -122,6 +148,18 @@
 			gone = true;
 			finish();
 			returnTo?.focus();
+		};
+	});
+
+	// The next episode's pictures and words, as it changes.
+	$effect(() => {
+		const n = upNext;
+		nextArt = {};
+		if (!n) return;
+		let live = true;
+		void art.episode(n.season, n.episode).then((a) => live && (nextArt = a));
+		return () => {
+			live = false;
 		};
 	});
 
@@ -150,6 +188,11 @@
 	/** A mouse click on the picture plays or pauses; a tap shows the controls, or hides them while they show. */
 	function tapVideo(e: PointerEvent) {
 		if (phase !== 'playing' || e.button > 0) return;
+		// The finished episode's window: back to its credits.
+		if (ending === 'next') {
+			if (early) watchCredits();
+			return;
+		}
 		if (e.pointerType === 'mouse') {
 			media.toggle();
 			poke();
@@ -258,6 +301,8 @@
 			clearTimeout(watchdog);
 		}
 		if (Date.now() - lastSent >= 10_000) send('timeupdate');
+		// The credits start (Jellyfin's Outro): the end screen comes while they roll.
+		if (creditsAt > 0 && !ending && !watchingCredits && nowEp && video && video.currentTime >= creditsAt && video.currentTime < media.length - 1) beginEnd(true);
 	}
 
 	/** Ends this play and starts the movie (or the same episode) again at from, without asking. */
@@ -277,25 +322,44 @@
 		player.open = { ...open, server: open.server ?? playingOn, episode: { season: n.season, episode: n.episode } };
 	}
 
-	/** An episode ended: count down to the next one, or close when there is none (a movie, or the last episode). */
+	/** An episode ended: count down to the next one, or after a show's last to closing; a movie closes. */
 	function ended() {
-		if (!upNext || phase !== 'playing') {
+		if (phase !== 'playing' || !nowEp || ending === 'last') {
 			closePlayer();
 			return;
 		}
-		showNext = true;
+		// The credits ran out before the countdown did.
+		if (ending === 'next') {
+			playNext();
+			return;
+		}
+		beginEnd(false);
+	}
+
+	/** The end screen (early: at the credits) and its countdown: to the next episode, or to closing. */
+	function beginEnd(atCredits: boolean) {
+		ending = upNext ? 'next' : 'last';
+		early = atCredits;
 		countdown = UP_NEXT_SECONDS;
 		clearInterval(countTimer);
 		countTimer = setInterval(() => {
 			countdown -= 1;
-			if (countdown <= 0) playNext();
+			if (countdown <= 0) (ending === 'next' ? playNext : closePlayer)();
 		}, 1000);
 	}
 
 	function stopCountdown() {
 		clearInterval(countTimer);
 		countTimer = undefined;
-		showNext = false;
+		ending = null;
+	}
+
+	/** Watch the credits: the end screen goes and the video comes back; it ends again when the episode does. */
+	function watchCredits() {
+		stopCountdown();
+		early = false;
+		watchingCredits = true;
+		poke();
 	}
 
 	/** After a stall: start the movie again at 0:00. */
@@ -338,14 +402,16 @@
 	}
 </script>
 
-<svelte:window onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
+<svelte:window bind:innerWidth={winW} bind:innerHeight={winH} onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
-	<div bind:this={root} class="player" class:idle={!awake} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
+	<div bind:this={root} class="player" class:idle={!awake} class:ending={ending === 'next'} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={video}
 			class="video"
+			class:shrunk={shrink > 0}
+			style:--s={shrink || null}
 			playsinline
 			data-testid="player-video"
 			{ontimeupdate}
@@ -373,25 +439,20 @@
 				{#if nowEp}<span class="ep" dir="auto" data-testid="player-episode">{epLine(nowEp)}</span>{/if}
 			</span>
 			</span>
-			{#if upNext && phase === 'playing' && !showNext}
-				<button type="button" class="next-ep" aria-label={t('mediaservers.player.nextEpisodeIs', { ep: epLine(upNext) })} title={epLine(upNext)} onclick={playNext} data-testid="player-next"><span>{t('mediaservers.player.nextEpisode')}</span><Icon name="chevronRight" size={18} /></button>
-			{/if}
 		</div>
 		{#if phase === 'playing'}
 			<div class="dock-wrap" onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={poke} role="presentation">
 				<PlayerDock {media} {root} />
 			</div>
 		{/if}
-		{#if showNext && upNext}
-			<div class="up-next" role="group" aria-label={t('mediaservers.player.upNext')} data-testid="player-up-next">
-				<small>{t('mediaservers.player.upNext')}</small>
-				<b dir="auto">{epCode(upNext)}{#if upNext.name} · {upNext.name}{/if}</b>
-				<span class="count" role="timer" aria-live="off">{t('mediaservers.player.playingIn', { n: countdown })}</span>
-				<div class="choices">
-					<Button variant="primary" onclick={playNext} data-testid="player-play-now">{t('mediaservers.player.playNow')}</Button>
-					<Button variant="secondary" onclick={stopCountdown} data-testid="player-stay">{t('mediaservers.player.cancelNext')}</Button>
-				</div>
-			</div>
+		{#if upNext && phase === 'playing' && !ending}
+			<PlayerNextCard ep={upNext} art={nextArt} fallback={art.backdrop} faded={!awake} onplay={playNext} />
+		{/if}
+		{#if ending === 'next' && upNext}
+			<PlayerEndScreen show={player.open.title} now={nowEp} ep={upNext} art={nextArt} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} windowW={winW * shrink} windowH={winH * shrink} onplay={playNext} oncancel={closePlayer} oncredits={watchCredits} />
+		{/if}
+		{#if ending === 'last'}
+			<PlayerShowEnd show={player.open.title} count={countdown} {early} onback={closePlayer} oncredits={watchCredits} />
 		{/if}
 		{#if phase === 'starting'}<p class="note" role="status" data-testid="player-starting">{t('mediaservers.player.starting')}</p>{/if}
 		{#if phase === 'asking'}
@@ -432,7 +493,11 @@
 	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s; }
 	.idle { cursor: none; }
 	.idle .top, .idle .dock-wrap { opacity: 0; pointer-events: none; }
-	.idle .title-chip, .idle .next-ep { pointer-events: none; }
+	.idle .title-chip { pointer-events: none; }
+	/* The end of an episode: the end screen covers the player, the video shrinks into its window. */
+	.ending .top, .ending .dock-wrap { display: none; }
+	.video { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+	.video.shrunk { position: relative; z-index: 2; transform: translate(48px, 48px) scale(var(--s)); transform-origin: 0 0; cursor: pointer; }
 	/* Waiting for the stream: a ring in the middle. */
 	.spin { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 25%); border-top-color: #fff; animation: spin 0.9s linear infinite; pointer-events: none; }
 	@keyframes spin { to { transform: rotate(360deg); } }
@@ -445,15 +510,6 @@
 	.pip-back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (prefers-reduced-motion: reduce) { .top, .dock-wrap { transition: none; } .spin { animation-duration: 2.4s; } }
 	/* Next episode: the close button's frosted look, as a pill on the right. */
-	.next-ep { pointer-events: auto; flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px 0 16px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 12%); background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #fff; font: 600 14px/1 var(--font-ui); cursor: pointer; }
-	.next-ep:hover { background: rgb(255 255 255 / 0.24); }
-	.next-ep:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	/* Up next: the resume question's card, in the corner above the dock. */
-	.up-next { position: absolute; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); display: grid; gap: 6px; max-width: min(360px, calc(100vw - 48px)); padding: 18px 20px; border-radius: 16px; background: rgb(0 0 0 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-	.up-next small { font: 600 12px/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
-	.up-next b { font: var(--t-headline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.up-next .count { font: var(--t-footnote); opacity: 0.75; }
-	.up-next .choices { justify-content: flex-start; margin-top: 8px; }
 	.note { position: absolute; margin: 0; padding: 0 24px; text-align: center; font: var(--t-body); }
 	.failed, .ask { display: grid; gap: 16px; justify-items: center; max-width: 480px; }
 	.ask { background: rgb(0 0 0 / 0.7); padding: 24px; border-radius: 16px; }
