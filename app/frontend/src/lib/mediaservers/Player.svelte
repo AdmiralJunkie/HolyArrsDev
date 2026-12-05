@@ -405,7 +405,7 @@
 <svelte:window bind:innerWidth={winW} bind:innerHeight={winH} onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
-	<div bind:this={root} class="player" class:idle={!awake} class:ending={ending === 'next'} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
+	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next'} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={video}
@@ -477,6 +477,8 @@
 {/if}
 
 <style>
+	/* The page behind can't scroll while the player is open, and its scroll bar (and the space kept for it) goes. */
+	:global(html:has([data-holyarrs-player])) { overflow: hidden; scrollbar-gutter: auto; }
 	.player { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: grid; place-items: center; }
 	.video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 	/* Design B: the title in a frosted chip top left; it and the dock fade together while playing untouched. */

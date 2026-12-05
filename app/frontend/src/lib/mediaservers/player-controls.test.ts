@@ -62,6 +62,9 @@ describe('player controls', () => {
 		expect(p).toMatch(/media\.leavePip\(\);\s*\/\/[^\n]*\n\s*const ticks = at\(\);/);
 		// The dock stays out of the player's centring grid, so the video keeps the middle of the screen.
 		expect(p).toMatch(/\.dock-wrap \{ position: absolute; left: 0; right: 0; bottom: 0; height: 0;/);
+		// No page scroll bar beside the player (nor in picture in picture, which keeps the player open).
+		expect(p).toMatch(/:global\(html:has\(\[data-holyarrs-player\]\)\) \{ overflow: hidden; scrollbar-gutter: auto; \}/);
+		expect(p).toMatch(/class="player" data-holyarrs-player/);
 		// The controls fade after 3 seconds of playing untouched, never while paused.
 		expect(p).toMatch(/if \(media\.playing && !overDock\) awake = false;\s*\}, 3000\);/);
 	});
