@@ -70,12 +70,13 @@ type playSession struct {
 	srv      playServer // how to talk to that kind of server
 	in       accounts.PlayerSignIn
 	item     string
-	source   string // Jellyfin's MediaSourceId
-	runtime  int64  // the movie's length in ticks (10,000,000 a second)
-	position int64  // where it was last reported, in ticks
-	session  string // Jellyfin's PlaySessionId
-	master   string // the master playlist's full address, without the api key
-	file     string // when played as it is (direct play): the file's address; master is then ""
+	source   string    // Jellyfin's MediaSourceId
+	runtime  int64     // the movie's length in ticks (10,000,000 a second)
+	position int64     // where it was last reported, in ticks
+	session  string    // Jellyfin's PlaySessionId
+	master   string    // the master playlist's full address, without the api key
+	file     string    // when played as it is (direct play): the file's address; master is then ""
+	show     *playShow // a show's episode: what finds its skip times (player_skip.go); nil for a movie
 	addrs    []string
 	index    map[string]int
 	started  time.Time
@@ -217,6 +218,11 @@ func (h *Handlers) playerRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/player/plays/{play}/progress", h.playerProgress) // Where a play is, reported to the media server
 	m.HandleFunc("GET /api/v1/player/plays/{play}/file", h.playerFile)          // A direct-played file, relayed by ranges
 	m.HandleFunc("POST /api/v1/player/plays/{play}/stop", h.playerStop)         // End a play and its transcode
+	m.HandleFunc("GET /api/v1/player/plays/{play}/skip", h.playerSkip)          // Where an episode's intro, recap and credits are
+	m.HandleFunc("GET /api/v1/settings/skip-times", h.getSkipTimes)             // Is a TheIntroDB key saved for the player's skip times
+	m.HandleFunc("PUT /api/v1/settings/skip-times", h.putSkipTimes)             // Save or remove the TheIntroDB key
+	m.HandleFunc("POST /api/v1/settings/skip-times/test", h.testSkipTimes)      // Check a TheIntroDB key
+	h.introDB = newIntroDB(h.Vault, func() bool { return h.MetadataOff != nil && h.MetadataOff() })
 }
 
 // failPlayer answers an error with a reason the web app can word:
@@ -235,6 +241,10 @@ type playerTarget struct {
 	item   string
 	name   string
 	show   bool
+	series string            // a show's id on the server (item becomes the episode's)
+	ids    map[string]string // the Library title's source ids
+	season int               // the episode picked, once picked
+	number int
 }
 
 // playerTitle answers whether the signed-in person can play a Library

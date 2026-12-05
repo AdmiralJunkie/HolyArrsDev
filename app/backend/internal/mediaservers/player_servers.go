@@ -52,9 +52,9 @@ type playServer interface {
 	// episodes lists a show's episodes the server has a file for, with the
 	// person's resume point and watched mark on each (player_episodes.go).
 	episodes(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) ([]playEpisode, error)
-	// credits is where tg's end credits start, in ticks; 0 when the server
-	// does not say (player_credits.go).
-	credits(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) int64
+	// segments are where a show's play has its intro, recap and credits;
+	// none when the server does not say (player_skip.go).
+	segments(ctx context.Context, ps *playSession) skipTimes
 }
 
 // playServers are the kinds of server the player can play from.
@@ -159,7 +159,7 @@ func (l *playLookup) options(ctx context.Context, titleID int64, maxRating strin
 			continue
 		}
 		if item != "" {
-			out = append(out, playOption{tg: playerTarget{server: m, item: item, name: t.Name, show: t.Kind == "show"}, in: si.in, srv: srv})
+			out = append(out, playOption{tg: playerTarget{server: m, item: item, name: t.Name, show: t.Kind == "show", series: item, ids: skipIDs(t)}, in: si.in, srv: srv})
 		}
 	}
 	if len(out) > 0 {
@@ -281,6 +281,6 @@ func (jellyfinPlay) episodes(ctx context.Context, tg playerTarget, in accounts.P
 	return jellyfinEpisodes(ctx, tg, in)
 }
 
-func (jellyfinPlay) credits(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn) int64 {
-	return jellyfinCredits(ctx, tg, in)
+func (jellyfinPlay) segments(ctx context.Context, ps *playSession) skipTimes {
+	return jellyfinSegments(ctx, ps)
 }

@@ -17,6 +17,11 @@ func init() {
 		"GET /api/v1/player/plays/{play}/file":        webserver.NeedSignedIn,
 		"POST /api/v1/player/plays/{play}/progress":   webserver.NeedSignedIn,
 		"POST /api/v1/player/plays/{play}/stop":       webserver.NeedSignedIn,
+		"GET /api/v1/player/plays/{play}/skip":        webserver.NeedSignedIn,
+		// The owner's TheIntroDB key for the player's skip times.
+		"GET /api/v1/settings/skip-times":       webserver.PermSettings,
+		"PUT /api/v1/settings/skip-times":       webserver.PermSettings,
+		"POST /api/v1/settings/skip-times/test": webserver.PermSettings,
 	} {
 		RoutePerms[r] = need
 	}
@@ -26,6 +31,8 @@ func init() {
 		"GET /api/v1/player/plays/{play}/master.m3u8",
 		"GET /api/v1/player/plays/{play}/part/{n}",
 		"GET /api/v1/player/plays/{play}/file",
+		"GET /api/v1/player/plays/{play}/skip",
+		"GET /api/v1/settings/skip-times",
 	} {
 		ReadRoutes[r] = true
 	}

@@ -111,6 +111,8 @@ func buildHandlers(s services) *handlers {
 			return s.Auth.JellyfinPlayer(ctx, userID)
 		}
 		a.media.NameCase = accounts.RealCase
+		// HolyArrsDev: TheIntroDB skip times are off while metadata lookups are.
+		a.media.MetadataOff = func() bool { return s.MetadataModes.Current() == metadata.ModeOff }
 	}
 	a.mf = &mediafiles.Handlers{Deps: mediafiles.Deps{Store: s.Store, Queue: s.Queue, Metadata: s.Metadata, KidMax: a.kidMax, RouteUsable: routeUsable}}
 	a.mf.DetailsRating = a.detailsRating

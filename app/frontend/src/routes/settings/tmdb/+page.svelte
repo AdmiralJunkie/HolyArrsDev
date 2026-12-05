@@ -14,6 +14,7 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { onMount } from 'svelte';
 	import { to } from '#lib/core/paths.ts';
+	import { SkipTimesCard } from '#lib/mediaservers/index.ts';
 
 	// Settings > Metadata: where details come from (HolyArrs server, your own keys or off), the own keys, and what is sent.
 
@@ -205,6 +206,7 @@
 		</form>
 	</SettingsCard>
 	{/if}
+	<SkipTimesCard {mode} />
 
 	{#if offRows.length && mode !== 'full'}
 		<SettingsCard id="metadata-off" title={t('settings.tmdb.offTitle')} description={t('settings.tmdb.offDesc')}>

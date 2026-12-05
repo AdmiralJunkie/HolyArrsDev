@@ -56,7 +56,7 @@ describe('player controls', () => {
 	it('the player has its own controls, not the browser’s', () => {
 		const p = read('./Player.svelte');
 		expect(p).not.toMatch(/<video[^>]*\scontrols[\s>]/);
-		expect(p).toMatch(/\{#if phase === 'playing'\}\s*<div class="dock-wrap"[^\n]*\n\s*<PlayerDock \{media\} \{root\} \/>/);
+		expect(p).toMatch(/\{#if phase === 'playing'\}\s*<div class="dock-wrap"[^\n]*\n\s*<PlayerDock \{media\} \{root\} \{marks\} [^\n]*\/>/);
 		expect(p).toMatch(/\$effect\(\(\) => \{\s*if \(video\) return media\.attach\(video\);/);
 		// The small window closes with the player.
 		expect(p).toMatch(/media\.leavePip\(\);\s*\/\/[^\n]*\n\s*const ticks = at\(\);/);

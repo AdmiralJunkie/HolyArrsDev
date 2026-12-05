@@ -10,8 +10,9 @@
 	// show's name. Next episode starts the one after it; when an episode ends, an Up next card counts down 10 seconds
 	// and plays it. The end of an episode (design G2 with Cancel, PlayerEndScreen) shrinks the video to a window and
 	// shows the next episode with a 10 second countdown, Play now and Cancel (back to the show's page); it comes
-	// when the credits start where Jellyfin marks them (an Outro media segment), with Watch the credits, else when
-	// the episode ends. After a show's last episode a card says so and counts down to closing (G4, PlayerShowEnd).
+	// when the credits start (Jellyfin's Outro media segment, else TheIntroDB's credits), with Watch the credits,
+	// else when the episode ends. The intro and recap, from the same places, get a Skip button in the dock and bands
+	// on its progress bar; while the controls are hidden the dock shrinks to that button (L2). After a show's last episode a card says so and counts down to closing (G4, PlayerShowEnd).
 	// While an episode plays, the Next card (design B, PlayerNextCard) offers the next one.
 	// Its own controls (design B, the Floating dock: PlayerDock) replace the browser's; they and the title chip fade
 	// after 3 seconds of playing untouched and come back on any move, tap or key. Keys: Space or K plays and
@@ -31,7 +32,8 @@
 	import PlayerEndScreen from './PlayerEndScreen.svelte';
 	import PlayerShowEnd from './PlayerShowEnd.svelte';
 	import { PlayerArt, type EpisodeArt } from './player-art.svelte.ts';
-	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent } from './player-api.ts';
+	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, skipTimes, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent, type SkipTimes } from './player-api.ts';
+	import { creditsFrom, parts, skippable, type Part } from './player-skip.ts';
 
 	let video = $state<HTMLVideoElement>();
 	let root = $state<HTMLDivElement>();
@@ -66,7 +68,21 @@
 	let upNext = $state<Episode | null>(null);
 	let ending = $state<'next' | 'last' | null>(null);
 	let early = $state(false);
-	let creditsAt = 0;
+	// The episode's intro, recap and credits (player-skip.ts), asked once it plays.
+	let skipped = $state.raw<SkipTimes | null>(null);
+	const marks = $derived(parts(skipped, media.length));
+	const creditsAt = $derived(creditsFrom(marks));
+	const live = $derived(skippable(marks, media.time));
+	// The part the Skip button shows: held a moment after it ends, so a shrunk dock fades as it is.
+	let skipShown = $state.raw<Part | null>(null);
+	let skipHold: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		const p = live;
+		if (p) {
+			clearTimeout(skipHold);
+			skipShown = p;
+		} else if (skipShown) skipHold = setTimeout(() => (skipShown = null), 300);
+	});
 	let watchingCredits = false;
 	let countdown = $state(0);
 	let countTimer: ReturnType<typeof setInterval> | undefined;
@@ -92,7 +108,7 @@
 		upNext = null;
 		ending = null;
 		early = false;
-		creditsAt = 0;
+		skipped = null;
 		watchingCredits = false;
 		media.fallback = 0;
 		art.load(open.titleId);
@@ -135,7 +151,7 @@
 				// A show: the episode playing, and the one after it for Next episode and Up next.
 				nowEp = s.episode ?? nowEp;
 				upNext = s.next ?? null;
-				creditsAt = (s.credits_ticks ?? 0) / TICKS;
+				if (s.episode) void skipTimes(s.play).then((k) => !gone && (skipped = k), () => {});
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
 			} catch (e) {
 				if (!gone) {
@@ -301,8 +317,15 @@
 			clearTimeout(watchdog);
 		}
 		if (Date.now() - lastSent >= 10_000) send('timeupdate');
-		// The credits start (Jellyfin's Outro): the end screen comes while they roll.
+		// The credits start: the end screen comes while they roll.
 		if (creditsAt > 0 && !ending && !watchingCredits && nowEp && video && video.currentTime >= creditsAt && video.currentTime < media.length - 1) beginEnd(true);
+	}
+
+	/** Skip: on to the end of the intro or recap playing. */
+	function skipPart() {
+		const p = live ?? skipShown;
+		if (p) media.seek(Math.min(p.to, media.length));
+		poke();
 	}
 
 	/** Ends this play and starts the movie (or the same episode) again at from, without asking. */
@@ -441,8 +464,8 @@
 			</span>
 		</div>
 		{#if phase === 'playing'}
-			<div class="dock-wrap" onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={poke} role="presentation">
-				<PlayerDock {media} {root} />
+			<div class="dock-wrap" class:keep={!awake && !!live} onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={poke} role="presentation">
+				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} />
 			</div>
 		{/if}
 		{#if upNext && phase === 'playing' && !ending}
@@ -494,7 +517,7 @@
 	/* Out of the flow: in the player's centring grid it would take a row and push the video up (seen on phones). */
 	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s; }
 	.idle { cursor: none; }
-	.idle .top, .idle .dock-wrap { opacity: 0; pointer-events: none; }
+	.idle .top, .idle .dock-wrap:not(.keep) { opacity: 0; pointer-events: none; }
 	.idle .title-chip { pointer-events: none; }
 	/* The end of an episode: the end screen covers the player, the video shrinks into its window. */
 	.ending .top, .ending .dock-wrap { display: none; }

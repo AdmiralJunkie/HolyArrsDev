@@ -45,6 +45,10 @@ type Handlers struct {
 	AskedBy func(ctx context.Context) (map[int64][]int64, error)
 	// Cleanup runs the clean-up rules; nil leaves their previews off.
 	Cleanup *Cleanup
+	// MetadataOff says metadata lookups are off (Settings > Metadata), which
+	// turns the player's TheIntroDB lookups off too (HolyArrsDev).
+	MetadataOff func() bool
+	introDB     *introDB
 }
 
 // Routes registers the media server routes. Without a vault there is

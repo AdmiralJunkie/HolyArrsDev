@@ -26500,6 +26500,106 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/player/plays/{play}/skip": {
+      "get": {
+        "description": "HolyArrsDev fork. Where the playing episode's intro, recap and end credits are, in ticks, for the player's Skip button and end of episode screen: the media server's segments (Jellyfin's Intro, Recap and Outro) first, else TheIntroDB when the owner saved a key for it in Settings > Metadata and metadata lookups are not off. A movie, or an episode nobody has marked, answers source \"\" and null parts. Only the person playing may ask.",
+        "operationId": "playerSkipTimes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "credits": {
+                      "properties": {
+                        "end_ticks": {
+                          "description": "0: to the end of the file.",
+                          "type": "integer"
+                        },
+                        "start_ticks": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "intro": {
+                      "properties": {
+                        "end_ticks": {
+                          "description": "0: to the end of the file.",
+                          "type": "integer"
+                        },
+                        "start_ticks": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "recap": {
+                      "properties": {
+                        "end_ticks": {
+                          "description": "0: to the end of the file.",
+                          "type": "integer"
+                        },
+                        "start_ticks": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "enum": [
+                        "",
+                        "jellyfin",
+                        "theintrodb"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The parts known."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such play of yours."
+          }
+        },
+        "summary": "Skip times of a play",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/player/plays/{play}/stop": {
       "post": {
         "description": "HolyArrsDev fork. Ends the signed-in person's play: HolyArrs reports it stopped to Jellyfin at the position sent (optional body {\"position_ticks\": n}; else the last one reported), so Jellyfin keeps the resume point or marks the movie watched near its end, then stops the transcode. Ending a play that is gone, or someone else's, does nothing and still answers 204.",
@@ -26756,10 +26856,6 @@
               "application/json": {
                 "schema": {
                   "properties": {
-                    "credits_ticks": {
-                      "description": "A show's episode: where its end credits start, by the server's media segments (an Outro); 0 when the server does not say.",
-                      "type": "integer"
-                    },
                     "method": {
                       "enum": [
                         "direct",
@@ -31153,6 +31249,160 @@
           }
         },
         "summary": "Save the side files setting",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/settings/skip-times": {
+      "get": {
+        "description": "HolyArrsDev fork. Whether the owner saved a TheIntroDB key for the player's skip times, whether a media server is connected, and whether metadata lookups are off.",
+        "operationId": "getSkipTimes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "key": {
+                      "description": "A key is saved (the key itself is never sent back).",
+                      "type": "boolean"
+                    },
+                    "metadata_off": {
+                      "description": "Metadata lookups are off, which turns TheIntroDB off too.",
+                      "type": "boolean"
+                    },
+                    "servers": {
+                      "description": "A Jellyfin, Plex or Emby server is connected.",
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The setting."
+          }
+        },
+        "summary": "TheIntroDB key",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "read"
+      },
+      "put": {
+        "description": "HolyArrsDev fork. Saves the TheIntroDB key (kept encrypted); an empty key removes it. A new key needs a Jellyfin, Plex or Emby server connected and metadata lookups on (409 otherwise).",
+        "operationId": "putSkipTimes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "key": {
+                      "description": "A key is saved (the key itself is never sent back).",
+                      "type": "boolean"
+                    },
+                    "metadata_off": {
+                      "description": "Metadata lookups are off, which turns TheIntroDB off too.",
+                      "type": "boolean"
+                    },
+                    "servers": {
+                      "description": "A Jellyfin, Plex or Emby server is connected.",
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The setting."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No key sent."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No media server, or metadata lookups are off."
+          }
+        },
+        "summary": "Save the TheIntroDB key",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/settings/skip-times/test": {
+      "post": {
+        "description": "HolyArrsDev fork. Asks TheIntroDB once with the key given, or the saved one. Answers ok, a code (works, no_key, refused, unreachable) and a short line either way.",
+        "operationId": "testSkipTimesKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The result."
+          }
+        },
+        "summary": "Test the TheIntroDB key",
+        "tags": [
+          "Settings"
+        ],
         "x-holyarrs-part": "media",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"

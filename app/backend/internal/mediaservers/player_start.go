@@ -267,6 +267,9 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, srv: opt.srv, in: opt.in, item: tg.item}
+	if tg.show {
+		ps.show = &playShow{series: tg.series, ids: tg.ids, season: tg.season, number: tg.number}
+	}
 	if !opt.srv.open(ctx, w, tg, ps, deref(body.Can), body.Transcode) {
 		return
 	}
@@ -299,10 +302,9 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		"start_ticks":   start,
 	}
 	if tg.show {
-		// The episode playing, and the one after it (null after the last) for Next episode;
-		// where its credits start (0: not known), for the end of episode screen.
+		// The episode playing, and the one after it (null after the last) for
+		// Next episode; its skip times come from …/skip once it plays.
 		out["episode"], out["next"] = episode, next
-		out["credits_ticks"] = opt.srv.credits(ctx, tg, opt.in)
 	}
 	webserver.WriteJSONNoStore(w, http.StatusOK, out)
 }

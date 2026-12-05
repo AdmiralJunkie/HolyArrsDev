@@ -13,6 +13,10 @@ func init() {
 		"GET /api/v1/player/plays/{play}/file",
 		"POST /api/v1/player/plays/{play}/progress",
 		"POST /api/v1/player/plays/{play}/stop",
+		"GET /api/v1/player/plays/{play}/skip",
+		"GET /api/v1/settings/skip-times",
+		"PUT /api/v1/settings/skip-times",
+		"POST /api/v1/settings/skip-times/test",
 	} {
 		routeOwners[r] = Media
 	}

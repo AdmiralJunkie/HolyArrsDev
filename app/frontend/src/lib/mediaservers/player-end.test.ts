@@ -41,14 +41,15 @@ describe('player end of episode', () => {
 		expect(await broken.episode(1, 1)).toEqual({});
 	});
 
-	it('comes when the credits start (Jellyfin’s Outro), else when the episode ends', () => {
+	it('comes when the credits start (Jellyfin’s Outro, else TheIntroDB), else when the episode ends', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/creditsAt = \(s\.credits_ticks \?\? 0\) \/ TICKS;/);
+		expect(p).toMatch(/const creditsAt = \$derived\(creditsFrom\(marks\)\);/);
+		expect(p).toMatch(/if \(s\.episode\) void skipTimes\(s\.play\)/);
 		expect(p).toMatch(/if \(creditsAt > 0 && !ending && !watchingCredits && nowEp && video && video\.currentTime >= creditsAt[^\n]*\) beginEnd\(true\);/);
 		// The credits running out before the countdown plays the next episode at once.
 		expect(p).toMatch(/if \(ending === 'next'\) \{\s*playNext\(\);/);
 		expect(p).toMatch(/function watchCredits\(\) \{\s*stopCountdown\(\);\s*early = false;\s*watchingCredits = true;/);
-		expect(read('./player-api.ts')).toMatch(/credits_ticks\?: number/);
+		expect(read('./player-api.ts')).not.toMatch(/credits_ticks/);
 	});
 
 	it('shrinks the video to a window top left and shows the next episode beside it', () => {

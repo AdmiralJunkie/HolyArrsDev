@@ -8,4 +8,5 @@ export { default as Player } from './Player.svelte';
 export { default as PlayMenu } from './PlayMenu.svelte';
 export { default as EpisodePlay } from './EpisodePlay.svelte';
 export { default as EpisodeCardPlay } from './EpisodeCardPlay.svelte';
+export { default as SkipTimesCard } from './SkipTimesCard.svelte';
 export { canPlay, startPlay, stopPlay, whyNot, type Playable, type PlayServer, type Started } from './player-api.ts';

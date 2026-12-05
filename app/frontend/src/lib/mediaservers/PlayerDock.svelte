@@ -3,37 +3,78 @@
 	// Play/Pause (white), back and forward 10 seconds, the time played, the progress bar, the time left, Volume
 	// (a slider opens beside it on hover), Picture in picture where the browser has it (P1), and Full screen.
 	// Episodes, Subtitles and Settings join it with their panels.
+	// During an intro or a recap a Skip button sits after the time played (K3 with L5's outlined pill, filling as
+	// the part runs). stub: the controls are hidden, so the dock shrinks to just that button with the time left in
+	// the part beside it (L2); the button slides along as the dock narrows, and back as it grows.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import PlayerIcon from './PlayerIcon.svelte';
 	import PlayerScrub from './PlayerScrub.svelte';
 	import { fmt, SKIP } from './player-controls.ts';
 	import type { PlayerMedia } from './player-media.svelte.ts';
+	import { through, type Part } from './player-skip.ts';
 
-	let { media, root }: { media: PlayerMedia; root: HTMLElement | undefined } = $props();
+	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: () => void } = $props();
 
 	const left = $derived(Math.max(0, media.length - media.time));
 	const volIcon = $derived(media.muted || media.volume === 0 ? 'muted' : media.volume < 0.5 ? 'volumeLow' : 'volume');
+
+	// Measured: the controls before the Skip button, the button itself and the words beside it in the stub.
+	let leadW = $state(0);
+	let btnW = $state(0);
+	let labW = $state(0);
+	let slot = $state<HTMLSpanElement>();
+	let slotX = $state(0);
+	$effect(() => {
+		void leadW;
+		void btnW;
+		slotX = slot?.offsetLeft ?? 0;
+	});
+	// The stub's width (border, padding, words, gap, button, padding) and where the button sits in each shape.
+	const stubW = $derived(2 + 18 + labW + 10 + btnW + 8);
+	const btnLeft = $derived(stub ? stubW - 2 - 8 - btnW : slotX);
+	const skipWords = $derived(skip?.kind === 'recap' ? 'mediaservers.player.skipRecap' : 'mediaservers.player.skipIntro');
+	const leftWords = $derived(skip?.kind === 'recap' ? 'mediaservers.player.recapLeft' : 'mediaservers.player.introLeft');
 </script>
 
-<div class="dock" role="group" aria-label={t('mediaservers.player.controls')} data-testid="player-dock">
-	<button type="button" class="b main" aria-label={t(media.playing ? 'mediaservers.player.pause' : 'mediaservers.player.play')} title={t(media.playing ? 'mediaservers.player.pause' : 'mediaservers.player.play')} onclick={() => media.toggle()} data-testid="player-toggle"><PlayerIcon name={media.playing ? 'pause' : 'play'} /></button>
-	<button type="button" class="b skip" aria-label={t('mediaservers.player.back10', { n: SKIP })} title={t('mediaservers.player.back10', { n: SKIP })} onclick={() => media.skip(-SKIP)} data-testid="player-back"><PlayerIcon name="back10" size={26} /></button>
-	<button type="button" class="b skip" aria-label={t('mediaservers.player.forward10', { n: SKIP })} title={t('mediaservers.player.forward10', { n: SKIP })} onclick={() => media.skip(SKIP)} data-testid="player-forward"><PlayerIcon name="forward10" size={26} /></button>
-	<span class="time" data-testid="player-time">{fmt(media.time)}</span>
-	<PlayerScrub time={media.time} length={media.length} buffered={media.buffered} onseek={(s) => media.seek(s)} />
-	<span class="time left" aria-label={t('mediaservers.player.timeLeft', { time: fmt(left) })} data-testid="player-left">−{fmt(left)}</span>
-	<span class="vol">
-		<button type="button" class="b" aria-label={t(media.muted ? 'mediaservers.player.unmute' : 'mediaservers.player.mute')} title={t(media.muted ? 'mediaservers.player.unmute' : 'mediaservers.player.mute')} onclick={() => media.toggleMute()} data-testid="player-mute"><PlayerIcon name={volIcon} /></button>
-		<input type="range" min="0" max="1" step="0.05" value={media.muted ? 0 : media.volume} aria-label={t('mediaservers.player.volume')} oninput={(e) => media.setVolume(Number(e.currentTarget.value))} style:--v="{(media.muted ? 0 : media.volume) * 100}%" data-testid="player-volume" />
-	</span>
-	{#if media.canPip}
-		<button type="button" class="b" class:on={media.pip} aria-label={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} title={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} onclick={() => media.togglePip()} data-testid="player-pip"><PlayerIcon name={media.pip ? 'pipBack' : 'pip'} /></button>
+<div class="dock" class:stub class:quiet role="group" aria-label={t('mediaservers.player.controls')} style:--stub-w="{stubW}px" data-testid="player-dock">
+	<div class="row" class:skipping={!!skip} inert={stub}>
+		<span class="lead" bind:clientWidth={leadW}>
+			<button type="button" class="b main" aria-label={t(media.playing ? 'mediaservers.player.pause' : 'mediaservers.player.play')} title={t(media.playing ? 'mediaservers.player.pause' : 'mediaservers.player.play')} onclick={() => media.toggle()} data-testid="player-toggle"><PlayerIcon name={media.playing ? 'pause' : 'play'} /></button>
+			<button type="button" class="b skip" aria-label={t('mediaservers.player.back10', { n: SKIP })} title={t('mediaservers.player.back10', { n: SKIP })} onclick={() => media.skip(-SKIP)} data-testid="player-back"><PlayerIcon name="back10" size={26} /></button>
+			<button type="button" class="b skip" aria-label={t('mediaservers.player.forward10', { n: SKIP })} title={t('mediaservers.player.forward10', { n: SKIP })} onclick={() => media.skip(SKIP)} data-testid="player-forward"><PlayerIcon name="forward10" size={26} /></button>
+			<span class="time" data-testid="player-time">{fmt(media.time)}</span>
+		</span>
+		{#if skip}<span class="slot" bind:this={slot} style:width="{btnW}px" aria-hidden="true"></span>{/if}
+		<PlayerScrub time={media.time} length={media.length} buffered={media.buffered} {marks} onseek={(s) => media.seek(s)} />
+		<span class="time left" aria-label={t('mediaservers.player.timeLeft', { time: fmt(left) })} data-testid="player-left">−{fmt(left)}</span>
+		<span class="vol">
+			<button type="button" class="b" aria-label={t(media.muted ? 'mediaservers.player.unmute' : 'mediaservers.player.mute')} title={t(media.muted ? 'mediaservers.player.unmute' : 'mediaservers.player.mute')} onclick={() => media.toggleMute()} data-testid="player-mute"><PlayerIcon name={volIcon} /></button>
+			<input type="range" min="0" max="1" step="0.05" value={media.muted ? 0 : media.volume} aria-label={t('mediaservers.player.volume')} oninput={(e) => media.setVolume(Number(e.currentTarget.value))} style:--v="{(media.muted ? 0 : media.volume) * 100}%" data-testid="player-volume" />
+		</span>
+		{#if media.canPip}
+			<button type="button" class="b" class:on={media.pip} aria-label={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} title={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} onclick={() => media.togglePip()} data-testid="player-pip"><PlayerIcon name={media.pip ? 'pipBack' : 'pip'} /></button>
+		{/if}
+		<button type="button" class="b" aria-label={t(media.full ? 'mediaservers.player.exitFull' : 'mediaservers.player.full')} title={t(media.full ? 'mediaservers.player.exitFull' : 'mediaservers.player.full')} onclick={() => media.toggleFull(root)} data-testid="player-full"><PlayerIcon name={media.full ? 'exitFull' : 'full'} /></button>
+	</div>
+	{#if skip}
+		<span class="lab" bind:clientWidth={labW} aria-hidden={!stub} data-testid="player-skip-left">{t(leftWords, { time: fmt(Math.max(0, skip.to - media.time)) })}</span>
+		<button type="button" class="skipb" bind:offsetWidth={btnW} style:left="{btnLeft}px" onclick={() => onskip?.()} data-testid="player-skip">
+			<span class="fill" style:width="{through(skip, media.time) * 100}%"></span>
+			<span class="words">{t(skipWords)}</span>
+		</button>
 	{/if}
-	<button type="button" class="b" aria-label={t(media.full ? 'mediaservers.player.exitFull' : 'mediaservers.player.full')} title={t(media.full ? 'mediaservers.player.exitFull' : 'mediaservers.player.full')} onclick={() => media.toggleFull(root)} data-testid="player-full"><PlayerIcon name={media.full ? 'exitFull' : 'full'} /></button>
 </div>
 
 <style>
-	.dock { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%); width: min(1000px, calc(100% - 32px)); box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; }
+	/* The dock is a fixed-height frame whose width eases between the full row and the stub; the row keeps its own
+	   width inside it, centred, so nothing reflows while the frame narrows. */
+	.dock { --w: min(1000px, calc(100vw - 32px)); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%); width: var(--w); height: 62px; box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease); }
+	.dock.stub { width: var(--stub-w); }
+	.dock.quiet, .dock.quiet .row, .dock.quiet .skipb, .dock.quiet .lab { transition: none; }
+	.row { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: calc(var(--w) - 2px); box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; transition: opacity 0.18s 0.12s; }
+	.stub .row { opacity: 0; transition: opacity 0.18s; }
+	.lead { flex: none; display: flex; align-items: center; gap: 6px; }
+	.slot { flex: none; height: 36px; }
 	.b { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
 	.b:hover, .b.on { background: rgb(255 255 255 / 14%); }
 	.b:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -48,8 +89,16 @@
 	.vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
 	.vol input::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
 	.vol input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	/* Skip: L5's outlined pill, in capitals, filling from the left as the part runs. */
+	.skipb { position: absolute; top: 12px; height: 36px; box-sizing: border-box; padding: 0 18px; border: 1.5px solid rgb(255 255 255 / 85%); border-radius: 999px; overflow: hidden; background: rgb(0 0 0 / 18%); color: #fff; cursor: pointer; font: 700 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; transition: left 0.6s var(--ease), background 0.15s; }
+	.skipb:hover { background: rgb(255 255 255 / 12%); }
+	.skipb:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgb(255 255 255 / 18%); transition: width 0.25s linear; }
+	.words { position: relative; }
+	.lab { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); white-space: nowrap; color: rgb(255 255 255 / 75%); font: 500 13px/1 var(--font-ui); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 0.18s; }
+	.stub .lab { opacity: 1; transition: opacity 0.18s 0.45s; }
 	/* Narrow screens keep the essentials until the phone layout (H1) comes. */
-	@media (max-width: 640px) { .dock { gap: 2px; padding-right: 8px; } .time, .vol { display: none; } }
+	@media (max-width: 640px) { .row { gap: 2px; padding-right: 8px; } .lead { gap: 2px; } .time, .vol, .skipping .skip { display: none; } }
 	@media (pointer: coarse) { .vol input { display: none; } }
-	@media (prefers-reduced-motion: reduce) { .vol input { transition: none; } }
+	@media (prefers-reduced-motion: reduce) { .dock, .row, .skipb, .lab, .fill, .vol input { transition: none; } }
 </style>

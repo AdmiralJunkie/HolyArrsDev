@@ -290,7 +290,7 @@ func startEpisode(ctx context.Context, w http.ResponseWriter, opt playOption, tg
 		failPlayer(w, http.StatusNotFound, "not_found", "Jellyfin does not have this episode yet")
 		return nil, nil, false
 	}
-	tg.item = ep.item
+	tg.item, tg.season, tg.number = ep.item, ep.season, ep.number
 	if n, ok := following(eps, ep); ok {
 		next = n.view()
 	}

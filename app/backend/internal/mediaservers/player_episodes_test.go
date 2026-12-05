@@ -81,15 +81,19 @@ func TestPlayerPlaysAnEpisode(t *testing.T) {
 		Title   string  `json:"title"`
 		Episode *epView `json:"episode"`
 		Next    *epView `json:"next"`
-		Credits int64   `json:"credits_ticks"`
 	}
 	rec = playerSend(t, me, "POST", "/api/v1/player/titles/"+id+"/start", `{"start_ticks":600000000}`)
 	if err := json.Unmarshal(rec.Body.Bytes(), &started); rec.Code != 200 || err != nil || started.Episode == nil || started.Episode.Episode != 2 || started.Next == nil || started.Next.Episode != 3 || started.Title != "Severance" {
 		t.Fatalf("start next up: %d %s", rec.Code, rec.Body)
 	}
-	// HolyArrsDev: where the episode's credits start, from Jellyfin's Outro segment.
-	if started.Credits != 27000000000 || !strings.Contains(f.askedAll(), "GET /MediaSegments/ep-12?includeSegmentTypes=Outro") {
-		t.Fatalf("credits from the Outro segment: %d, asked %s", started.Credits, f.askedAll())
+	// HolyArrsDev: the episode's intro and credits, from Jellyfin's media segments.
+	rec = playerCall(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/skip")
+	if body := rec.Body.String(); rec.Code != 200 || !strings.Contains(body, `"source":"jellyfin"`) || !strings.Contains(body, `"intro":{"start_ticks":300000000,"end_ticks":900000000}`) ||
+		!strings.Contains(body, `"credits":{"start_ticks":27000000000,"end_ticks":30000000000}`) || !strings.Contains(body, `"recap":null`) {
+		t.Fatalf("skip times from the media segments: %d %s", rec.Code, body)
+	}
+	if rec := playerCall(t, playerAs(h, 2), "GET", "/api/v1/player/plays/"+started.Play+"/skip"); rec.Code != 404 {
+		t.Fatalf("someone else's play: %d", rec.Code)
 	}
 	if !strings.Contains(f.askedAll(), "POST /Items/ep-12/PlaybackInfo") {
 		t.Fatalf("PlaybackInfo is asked of the episode: %s", f.askedAll())
@@ -101,7 +105,7 @@ func TestPlayerPlaysAnEpisode(t *testing.T) {
 
 	started.Next = nil
 	rec = playerSend(t, me, "POST", "/api/v1/player/titles/"+id+"/start", `{"season":1,"episode":3}`)
-	if err := json.Unmarshal(rec.Body.Bytes(), &started); rec.Code != 200 || err != nil || started.Episode == nil || started.Episode.Episode != 3 || started.Next != nil || !strings.Contains(rec.Body.String(), `"next":null`) || started.Credits != 0 {
+	if err := json.Unmarshal(rec.Body.Bytes(), &started); rec.Code != 200 || err != nil || started.Episode == nil || started.Episode.Episode != 3 || started.Next != nil || !strings.Contains(rec.Body.String(), `"next":null`) || strings.Contains(rec.Body.String(), "credits") {
 		t.Fatalf("the last episode with a file has no next one: %d %s", rec.Code, rec.Body)
 	}
 	rec = playerSend(t, me, "POST", "/api/v1/player/titles/"+id+"/start", `{"season":0,"episode":1}`)

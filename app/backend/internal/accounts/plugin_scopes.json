@@ -761,6 +761,10 @@
   "POST /api/v1/player/plays/{play}/stop",
   "POST /api/v1/player/plays/{play}/progress",
   "GET /api/v1/player/plays/{play}/file",
-  "GET /api/v1/player/titles"
+  "GET /api/v1/player/titles",
+  "GET /api/v1/player/plays/{play}/skip",
+  "GET /api/v1/settings/skip-times",
+  "PUT /api/v1/settings/skip-times",
+  "POST /api/v1/settings/skip-times/test"
  ]
 }

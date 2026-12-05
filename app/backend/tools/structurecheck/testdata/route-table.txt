@@ -225,6 +225,7 @@ GET /api/v1/pick-rules/{id} auth=manage_library scope=read assurance=false part=
 GET /api/v1/player/plays/{play}/file auth=signed_in scope=read assurance=false part=media
 GET /api/v1/player/plays/{play}/master.m3u8 auth=signed_in scope=read assurance=false part=media
 GET /api/v1/player/plays/{play}/part/{n} auth=signed_in scope=read assurance=false part=media
+GET /api/v1/player/plays/{play}/skip auth=signed_in scope=read assurance=false part=media
 GET /api/v1/player/titles auth=signed_in scope=read assurance=false part=media
 GET /api/v1/player/titles/{id} auth=signed_in scope=read assurance=false part=media
 GET /api/v1/plugin-hooks/botcheck auth=owner scope=admin assurance=false part=core
@@ -281,6 +282,7 @@ GET /api/v1/settings/release-gate auth=manage_library scope=read assurance=false
 GET /api/v1/settings/search auth=settings scope=read assurance=false part=media
 GET /api/v1/settings/shows auth=manage_library scope=read assurance=false part=shows
 GET /api/v1/settings/side-files auth=settings scope=read assurance=false part=media
+GET /api/v1/settings/skip-times auth=settings scope=read assurance=false part=media
 GET /api/v1/settings/status auth=settings scope=read assurance=false part=core
 GET /api/v1/settings/subtitles auth=settings scope=read assurance=false part=subtitles
 GET /api/v1/settings/subtitles/translator auth=settings scope=read assurance=false part=subtitles
@@ -617,6 +619,7 @@ POST /api/v1/settings/music/apply auth=manage_library scope=write assurance=fals
 POST /api/v1/settings/naming/example auth=manage_library scope=write assurance=false part=media
 POST /api/v1/settings/old-app-api/keys/{side} auth=settings scope=admin assurance=true part=core
 POST /api/v1/settings/plex-labels/run auth=owner scope=admin assurance=false part=media
+POST /api/v1/settings/skip-times/test auth=settings scope=write assurance=false part=media
 POST /api/v1/settings/subtitles/translator/test auth=settings scope=write assurance=false part=subtitles
 POST /api/v1/settings/trakt-signin auth=owner scope=admin assurance=false part=core
 POST /api/v1/settings/trakt-signin/check auth=owner scope=admin assurance=false part=core
@@ -748,6 +751,7 @@ PUT /api/v1/settings/release-gate auth=settings scope=write assurance=false part
 PUT /api/v1/settings/search auth=settings scope=write assurance=false part=media
 PUT /api/v1/settings/shows auth=settings scope=write assurance=false part=shows
 PUT /api/v1/settings/side-files auth=settings scope=write assurance=false part=media
+PUT /api/v1/settings/skip-times auth=settings scope=write assurance=false part=media
 PUT /api/v1/settings/subtitles auth=settings scope=write assurance=false part=subtitles
 PUT /api/v1/settings/subtitles/translator auth=settings scope=write assurance=false part=subtitles
 PUT /api/v1/settings/title-defaults auth=settings scope=write assurance=false part=media
