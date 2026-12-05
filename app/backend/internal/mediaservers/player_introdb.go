@@ -171,6 +171,34 @@ func (d *introDB) ask(ctx context.Context, key, query string) (skipTimes, error)
 	return readIntroDB(body), nil
 }
 
+// check tells whether TheIntroDB takes key. Its lookups take any key (a key
+// it doesn't know is read as none), so this asks the submit route, which
+// checks the key before the body: an empty body never submits anything, and
+// answers 401 or 403 for a key it refuses, else a complaint about the body
+// (400 or 422).
+func (d *introDB) check(ctx context.Context, key string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.base+"/v4/submit", strings.NewReader("{}"))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+key)
+	res, err := d.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
+	switch res.StatusCode {
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return errIntroRefused
+	case http.StatusBadRequest, http.StatusUnprocessableEntity:
+		return nil
+	}
+	return errors.New("TheIntroDB answered " + res.Status)
+}
+
 // introSpan is one of TheIntroDB's timestamps, in milliseconds: no start
 // means the very start, no end the end of the file.
 type introSpan struct {
@@ -291,8 +319,8 @@ func (h *Handlers) putSkipTimes(w http.ResponseWriter, r *http.Request) {
 
 const testSkipTimesHelp = `send {"value": "<TheIntroDB key, or empty for the saved one>"}`
 
-// testSkipTimes checks a key with one request about a well-known episode.
-// The owner asked for it, so it goes out whatever the metadata mode.
+// testSkipTimes checks a key with TheIntroDB (introDB.check). The owner
+// asked for it, so it goes out whatever the metadata mode.
 func (h *Handlers) testSkipTimes(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Value string `json:"value"`
@@ -319,8 +347,7 @@ func (h *Handlers) testSkipTimes(w http.ResponseWriter, r *http.Request) {
 		if d == nil {
 			d = newIntroDB(nil, nil)
 		}
-		_, err := d.ask(ctx, v, url.Values{"tvdb_id": {"81189"}, "season": {"1"}, "episode": {"1"}}.Encode())
-		switch {
+		switch err := d.check(ctx, v); {
 		case err == nil:
 			answer["ok"] = true
 			set("works", "Key works")

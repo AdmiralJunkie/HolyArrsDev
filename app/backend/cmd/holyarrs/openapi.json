@@ -31370,7 +31370,7 @@
     },
     "/api/v1/settings/skip-times/test": {
       "post": {
-        "description": "HolyArrsDev fork. Asks TheIntroDB once with the key given, or the saved one. Answers ok, a code (works, no_key, refused, unreachable) and a short line either way.",
+        "description": "HolyArrsDev fork. Checks the TheIntroDB key given, or the saved one, against TheIntroDB's submit route with an empty body (nothing is submitted): 401 or 403 is a refused key, a complaint about the body a key it took. TheIntroDB's lookups take any key, so they can't tell. Answers ok, a code (works, no_key, refused, unreachable) and a short line either way.",
         "operationId": "testSkipTimesKey",
         "requestBody": {
           "content": {

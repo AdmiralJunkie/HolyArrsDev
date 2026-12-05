@@ -70,6 +70,9 @@ func (f *fakeIntroDB) serve(t *testing.T) string {
 		f.mu.Unlock()
 		q := r.URL.Query()
 		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/v4/submit" && r.Header.Get("Authorization") == "Bearer tidb-key":
+			// TheIntroDB checks the key first, then finds the empty body wanting.
+			w.WriteHeader(http.StatusUnprocessableEntity)
 		case r.Header.Get("Authorization") != "Bearer tidb-key":
 			w.WriteHeader(http.StatusUnauthorized)
 		case r.URL.Path == "/v4/media" && q.Get("tvdb_id") == "100" && q.Get("season") == "1" && q.Get("episode") == "3":
@@ -151,7 +154,8 @@ func TestPlayerSkipFromTheIntroDB(t *testing.T) {
 	}
 }
 
-// The key test asks TheIntroDB once with the key given (or the saved one).
+// The key test asks TheIntroDB's submit route with an empty body: a 401 is
+// a refused key, a complaint about the body a key it took.
 func TestSkipTimesKeyTest(t *testing.T) {
 	tidb := &fakeIntroDB{}
 	t.Setenv(EnvIntroDBURL, tidb.serve(t))
