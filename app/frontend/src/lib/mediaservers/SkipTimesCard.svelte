@@ -1,8 +1,8 @@
 <script lang="ts">
 	// HolyArrsDev: Settings > Metadata > Skip times. The owner's TheIntroDB key, which the player uses for an
-	// episode's intro, recap and credits when Jellyfin has no markers for it. Greyed out while metadata lookups are
-	// off (TheIntroDB is off with them) and while no Jellyfin, Plex or Emby server is connected. The key is saved
-	// here, on its own, and never sent back: the page only learns that one is saved.
+	// episode's intro, recap and credits when Jellyfin has no markers for it. Not shown while metadata lookups are
+	// off (TheIntroDB is off with them); greyed out while no Jellyfin, Plex or Emby server is connected. The key is
+	// saved here, on its own, and never sent back: the page only learns that one is saved.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
@@ -21,9 +21,8 @@
 	let saving = $state(false);
 	let test = $state<{ ok: boolean; text: string; busy: boolean } | null>(null);
 
-	const off = $derived(mode === 'off');
-	const blocked = $derived(!answer || off || !answer.servers);
-	const why = $derived(off ? t('mediaservers.skipTimes.offMetadata') : answer && !answer.servers ? t('mediaservers.skipTimes.noServer') : '');
+	const blocked = $derived(!answer || !answer.servers);
+	const why = $derived(answer && !answer.servers ? t('mediaservers.skipTimes.noServer') : '');
 
 	async function load() {
 		try {
@@ -67,6 +66,7 @@
 	}
 </script>
 
+{#if mode !== 'off'}
 <SettingsCard id="metadata-skip-times" title={t('mediaservers.skipTimes.title')} description={t('mediaservers.skipTimes.desc')}>
 	<form class="skip-form" class:blocked onsubmit={submit} aria-label={t('mediaservers.skipTimes.title')} data-testid="skip-times">
 		<div class="srow keyrow">
@@ -88,6 +88,7 @@
 		</div>
 	</form>
 </SettingsCard>
+{/if}
 
 <style>
 	.blocked .srow { opacity: 0.55; }

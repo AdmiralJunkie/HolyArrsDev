@@ -41,4 +41,10 @@ describe('player skip times', () => {
 		expect(p).toMatch(/\.idle \.top, \.idle \.dock-wrap:not\(\.keep\) \{ opacity: 0; pointer-events: none; \}/);
 		expect(read('./PlayerScrub.svelte')).toMatch(/data-testid="player-mark-\{m\.kind\}"/);
 	});
+
+	it('shows the TheIntroDB card only while metadata lookups are on, greyed out without a media server', () => {
+		const c = read('./SkipTimesCard.svelte');
+		expect(c).toMatch(/\{#if mode !== 'off'\}\s*<SettingsCard id="metadata-skip-times"/);
+		expect(c).toMatch(/const blocked = \$derived\(!answer \|\| !answer\.servers\);/);
+	});
 });
