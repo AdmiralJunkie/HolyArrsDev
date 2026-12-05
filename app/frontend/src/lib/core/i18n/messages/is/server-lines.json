@@ -1058,6 +1058,7 @@
 	"server.migrate.trakt-list": "Trakt-listi",
 	"server.migrate.type-the-keys-and-passwords-listed": "Sláðu inn lyklana og lykilorðin sem eru talin upp undir „þarfnast inntaks frá þér“: heimildir, niðurhalarar, tilkynningar og skjátextasíður haldast í bið þar til þá.",
 	"server.migrate.unknown-release-stage-the-title-takes": "óþekkt útgáfustig {v}; titillinn tekur sjálfgefið gildi þessa þjóns",
+	"server.migrate.unknown-value-the-show-takes-this": "óþekkt gildi {v}; þáttaröðin tekur sjálfgefið gildi þessa þjóns",
 	"server.migrate.usenet-and-torrent-off": "Usenet og torrent af",
 	"server.migrate.usenet-off": "Usenet af",
 	"server.migrate.usenet-servers-stay-set-up-in": "Usenet-þjónar haldast uppsettir í SABnzbd",
@@ -2504,5 +2505,6 @@
 	"server.requests.the-owner-has-not-turned-on-2": "eigandinn hefur ekki kveikt á að bæta á Plex-áhorfslista í Beiðnareglum",
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} neitaði að fjarlægja niðurhalið: {why}. HolyArrs hættir að biðja um það: fjarlægðu það aftur og haltu skránum, eða hættu við að fjarlægja",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Hætt við að fjarlægja; niðurhalið verður áfram í {name}",
-	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} plötuval eru ekki komin hingað enn, svo þeim var sleppt: {names}. Þegar þau birtast skaltu stilla þau á síðu flytjandans"
+	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} plötuval eru ekki komin hingað enn, svo þeim var sleppt: {names}. Þegar þau birtast skaltu stilla þau á síðu flytjandans",
+	"server.subtitles.put-back-the-timing-of-from": "Setti tímasetningu {rel} aftur eins og hún var fyrir samstillingarlagfæringuna"
 }
