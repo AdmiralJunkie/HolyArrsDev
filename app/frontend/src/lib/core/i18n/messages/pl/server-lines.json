@@ -1062,6 +1062,7 @@
 	"server.migrate.trakt-list": "lista Trakt",
 	"server.migrate.type-the-keys-and-passwords-listed": "Wpisz klucze i hasła wymienione w „Wymaga ciebie”: Źródła, Downloadery, Powiadomienia i serwisy z napisami zostają wstrzymane do tego czasu.",
 	"server.migrate.unknown-release-stage-the-title-takes": "nieznany etap wydania {v}; tytuł bierze domyślne tego serwera",
+	"server.migrate.unknown-value-the-show-takes-this": "nieznana wartość {v}; serial bierze domyślne tego serwera",
 	"server.migrate.usenet-and-torrent-off": "Usenet i torrent wyłączone",
 	"server.migrate.usenet-off": "Usenet wyłączony",
 	"server.migrate.usenet-servers-stay-set-up-in": "serwery Usenet zostają skonfigurowane w SABnzbd",
@@ -2504,5 +2505,6 @@
 	"server.requests.the-owner-has-not-turned-on-2": "właściciel nie włączył dodawania do list obserwowanych w Plex w Regułach próśb",
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} odmówił usunięcia pobierania: {why}. HolyArrs przestaje prosić: usuń je ponownie, zachowując pliki, albo anuluj usuwanie",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Usuwanie anulowane; pobieranie zostaje w {name}",
-	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} wyborów albumów jeszcze tu nie ma, więc je pominięto: {names}. Gdy się pojawią, ustaw je na stronie wykonawcy"
+	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} wyborów albumów jeszcze tu nie ma, więc je pominięto: {names}. Gdy się pojawią, ustaw je na stronie wykonawcy",
+	"server.subtitles.put-back-the-timing-of-from": "Przywrócono czas sprzed korekty synchronizacji w: {rel}"
 }

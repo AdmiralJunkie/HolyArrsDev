@@ -1058,6 +1058,7 @@
 	"server.migrate.trakt-list": "llista de Trakt",
 	"server.migrate.type-the-keys-and-passwords-listed": "Escriu les claus i contrasenyes llistades a “requereix la teva intervenció”: les Fonts, els Gestors de baixades, els Avisos i els llocs de subtítols es queden en pausa fins aleshores.",
 	"server.migrate.unknown-release-stage-the-title-takes": "etapa de llançament desconeguda {v}; el títol pren el valor per defecte d'aquest servidor",
+	"server.migrate.unknown-value-the-show-takes-this": "valor desconegut {v}; la sèrie pren el valor per defecte d'aquest servidor",
 	"server.migrate.usenet-and-torrent-off": "Usenet i torrent desactivats",
 	"server.migrate.usenet-off": "Usenet desactivat",
 	"server.migrate.usenet-servers-stay-set-up-in": "els servidors d'Usenet es queden configurats a SABnzbd",
@@ -2504,5 +2505,6 @@
 	"server.requests.the-owner-has-not-turned-on-2": "el propietari no ha activat afegir a les llistes de seguiment de Plex a les Regles de sol·licitud",
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} s'ha negat a eliminar la baixada: {why}. HolyArrs deixa de demanar-ho: torna-la a eliminar conservant-ne els fitxers, o cancel·la l'eliminació",
 	"server.downloads.removal-cancelled-the-download-stays-in": "S'ha cancel·lat l'eliminació; la baixada es queda a {name}",
-	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} opcions d'àlbum encara no són aquí, així que s'han omès: {names}. Quan apareguin, configura-les a la pàgina de l'artista"
+	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} opcions d'àlbum encara no són aquí, així que s'han omès: {names}. Quan apareguin, configura-les a la pàgina de l'artista",
+	"server.subtitles.put-back-the-timing-of-from": "S'ha restablert el temps de {rel} d'abans de la correcció de sincronia"
 }
