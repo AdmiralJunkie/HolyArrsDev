@@ -14,7 +14,10 @@
 		full: { d: 'M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4' },
 		exitFull: { d: 'M8 4v4H4M16 4v4h4M8 20v-4H4M16 20v-4h4' },
 		back: { d: 'M14.5 5.5 8 12l6.5 6.5' },
-		chevronRight: { d: 'M9.5 5.5 16 12l-6.5 6.5' }
+		chevronRight: { d: 'M9.5 5.5 16 12l-6.5 6.5' },
+		close: { d: 'M6 6l12 12M18 6 6 18' },
+		// E1: stacked cards, for the Episodes button.
+		episodes: { d: 'M5 9.2h9a2.2 2.2 0 0 1 2.2 2.2v5.9a2.2 2.2 0 0 1-2.2 2.2H5a2.2 2.2 0 0 1-2.2-2.2v-5.9A2.2 2.2 0 0 1 5 9.2zM6.4 6.2h10.4a2.4 2.4 0 0 1 2.4 2.4v7.2M10 3.2h9a2.4 2.4 0 0 1 2.4 2.4v7' }
 	} as const;
 	export type PlayerIconName = keyof typeof shapes;
 </script>

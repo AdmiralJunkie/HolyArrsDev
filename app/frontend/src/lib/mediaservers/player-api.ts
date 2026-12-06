@@ -119,3 +119,7 @@ export function whyNot(e: unknown): string {
 
 /** HolyArrsDev: a play's skip times (Jellyfin's media segments, else TheIntroDB); asked once it has started. */
 export const skipTimes = (play: string) => api.get<SkipTimes>(`/player/plays/${play}/skip`);
+
+/** HolyArrsDev: every episode of a show on a server (the one a play is on), with my resume point and watched mark. */
+export const episodeList = (titleId: number, server?: number) =>
+	api.get<Playable>(`/player/titles/${titleId}?episodes=1${server ? `&server=${server}` : ''}`).then((p) => p.episodes ?? []);

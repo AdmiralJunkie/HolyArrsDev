@@ -649,6 +649,13 @@ func TestPlayerChoosesServer(t *testing.T) {
 	if a := look(); a.Server != second.ID {
 		t.Fatalf("last used not offered first: %+v", a)
 	}
+	// HolyArrsDev: ?server= asks about a given server (the one a play is on), whatever was used last.
+	denID := a.Servers[0].ID
+	rec := playerCall(t, me, "GET", "/api/v1/player/titles/"+id+"?server="+strconv.FormatInt(denID, 10))
+	var on answer
+	if err := json.Unmarshal(rec.Body.Bytes(), &on); err != nil || on.Server != denID {
+		t.Fatalf("asked about Den: %s", rec.Body)
+	}
 	if code, got := start(`{}`); code != 200 || got != strconv.FormatInt(second.ID, 10) {
 		t.Fatalf("start without a choice: %d %s", code, got)
 	}

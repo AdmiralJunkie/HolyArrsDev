@@ -66,7 +66,7 @@ describe('player controls', () => {
 		expect(p).toMatch(/:global\(html:has\(\[data-holyarrs-player\]\)\) \{ overflow: hidden; scrollbar-gutter: auto; \}/);
 		expect(p).toMatch(/class="player" data-holyarrs-player/);
 		// The controls fade after 3 seconds of playing untouched, never while paused.
-		expect(p).toMatch(/if \(media\.playing && !overDock\) awake = false;\s*\}, 3000\);/);
+		expect(p).toMatch(/if \(media\.playing && !overDock && !episodesOpen\) awake = false;\s*\}, 3000\);/);
 	});
 	it('the dock has the design B buttons in order, Picture in picture only where the browser has it', () => {
 		const d = read('./PlayerDock.svelte');

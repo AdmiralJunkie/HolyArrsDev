@@ -2,7 +2,8 @@
 	// HolyArrsDev: the end of an episode (design G2 with Cancel). The finished episode shrinks to a window top left
 	// (the player moves the video itself; this screen leaves its place: windowW by windowH), with the show and
 	// episode under it and, while its credits still roll, Watch the credits. The next episode fills the rest: its
-	// still with a countdown ring, its name, length and overview, Play now and Cancel (back to the show's page).
+	// still with a countdown ring, its name, length and overview, Play now, Episodes (a round button: the Episodes
+	// panel) and Cancel (back to the show's page).
 	// Narrow screens have no window: the next episode alone.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { sized } from '#lib/core/tmdb-image.ts';
@@ -24,7 +25,8 @@
 		windowH,
 		onplay,
 		oncancel,
-		oncredits
+		oncredits,
+		onepisodes
 	}: {
 		show: string;
 		now: Episode | null;
@@ -39,6 +41,7 @@
 		onplay: () => void;
 		oncancel: () => void;
 		oncredits: () => void;
+		onepisodes?: () => void;
 	} = $props();
 
 	const pic = $derived(art.still ?? fallback);
@@ -78,6 +81,7 @@
 		{#if meta}<p class="meta" dir="auto">{meta}</p>{/if}
 		<div class="buttons">
 			<button bind:this={playBtn} type="button" class="play" onclick={onplay} data-testid="player-play-now"><PlayerIcon name="play" size={20} />{t('mediaservers.player.playNow')}</button>
+			{#if onepisodes}<button type="button" class="ghost round" aria-label={t('mediaservers.player.episodes')} title={t('mediaservers.player.episodes')} onclick={onepisodes} data-testid="player-end-episodes"><PlayerIcon name="episodes" size={22} /></button>{/if}
 			<button type="button" class="ghost big" aria-label={t('mediaservers.player.endCancelLabel')} onclick={oncancel} data-testid="player-stay"><PlayerIcon name="back" size={18} />{t('mediaservers.player.endCancel')}</button>
 			{#if !windowW && early}<button type="button" class="ghost big" onclick={oncredits} data-testid="player-credits">{t('mediaservers.player.watchCredits')}</button>{/if}
 		</div>
@@ -108,6 +112,7 @@
 	.play:hover { background: rgb(255 255 255 / 86%); }
 	.ghost { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px 0 10px; border: 1px solid rgb(255 255 255 / 22%); border-radius: 999px; background: rgb(255 255 255 / 10%); color: #fff; font: 500 13px/1 var(--font-ui); cursor: pointer; }
 	.ghost.big { height: 44px; padding: 0 16px 0 10px; font-size: 15px; }
+	.ghost.round { width: 44px; height: 44px; padding: 0; justify-content: center; }
 	.ghost:hover { background: rgb(255 255 255 / 18%); }
 	.play:focus-visible, .ghost:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (max-width: 640px) { b { font-size: 22px; } .ring { width: 72px; height: 72px; } .n { font-size: 22px; } }

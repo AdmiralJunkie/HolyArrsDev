@@ -35,6 +35,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -271,7 +272,9 @@ func (h *Handlers) playerTitle(w http.ResponseWriter, r *http.Request) {
 		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"playable": false, "reason": reason})
 		return
 	}
-	first, _ := pickOption(opts, 0, h.lastPlayServer(ctx, who.UserID))
+	// ?server= names the server asked about (the one a play is on), else the one Play offers first.
+	want, _ := strconv.ParseInt(r.URL.Query().Get("server"), 10, 64)
+	first, _ := pickOption(opts, want, h.lastPlayServer(ctx, who.UserID))
 	if first.tg.show {
 		h.playerShowTitle(ctx, w, r, opts, first)
 		return

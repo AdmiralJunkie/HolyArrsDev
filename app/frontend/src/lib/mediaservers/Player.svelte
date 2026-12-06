@@ -13,7 +13,9 @@
 	// when the credits start (Jellyfin's Outro media segment, else TheIntroDB's credits), with Watch the credits,
 	// else when the episode ends. The intro and recap, from the same places, get a Skip button in the dock and bands
 	// on its progress bar; while the controls are hidden the dock shrinks to that button (L2). After a show's last episode a card says so and counts down to closing (G4, PlayerShowEnd).
-	// While an episode plays, the Next card (design B, PlayerNextCard) offers the next one.
+	// While an episode plays, the Next card (design B, PlayerNextCard) offers the next one. A show's Episodes button
+	// (in the dock and on the end screen) opens the Episodes panel (F3, PlayerEpisodes) on the right; the dock
+	// narrows beside it, and picking an episode plays it on the same server.
 	// Its own controls (design B, the Floating dock: PlayerDock) replace the browser's; they and the title chip fade
 	// after 3 seconds of playing untouched and come back on any move, tap or key. Keys: Space or K plays and
 	// pauses, the arrows (or J and L) skip 10 seconds and change the volume, M mutes, F goes full screen. While the
@@ -31,6 +33,7 @@
 	import PlayerNextCard from './PlayerNextCard.svelte';
 	import PlayerEndScreen from './PlayerEndScreen.svelte';
 	import PlayerShowEnd from './PlayerShowEnd.svelte';
+	import PlayerEpisodes from './PlayerEpisodes.svelte';
 	import { PlayerArt, type EpisodeArt } from './player-art.svelte.ts';
 	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, skipTimes, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent, type SkipTimes } from './player-api.ts';
 	import { creditsFrom, parts, skippable, type Part } from './player-skip.ts';
@@ -56,7 +59,9 @@
 	let resumeAt = $state(0);
 	let current: string | null = null;
 	// The server the play is on, so starting again (from the beginning, or as a transcode) stays there.
-	let playingOn: number | undefined;
+	let playingOn = $state<number | undefined>();
+	// The Episodes panel is open (the controls stay while it is).
+	let episodesOpen = $state(false);
 	let detach: (() => void) | null = null;
 	let lastSent = 0;
 	// Picks where to start while asking; null while not asking.
@@ -106,6 +111,7 @@
 		stalled = false;
 		nowEp = null;
 		upNext = null;
+		episodesOpen = false;
 		ending = null;
 		early = false;
 		skipped = null;
@@ -197,7 +203,7 @@
 		awake = true;
 		clearTimeout(hideTimer);
 		hideTimer = setTimeout(() => {
-			if (media.playing && !overDock) awake = false;
+			if (media.playing && !overDock && !episodesOpen) awake = false;
 		}, 3000);
 	}
 
@@ -338,11 +344,30 @@
 
 	/** Plays the episode after this one, on the same server (this play ends where it is, so Jellyfin keeps its place). */
 	function playNext() {
+		if (upNext) playEpisode(upNext);
+	}
+
+	/** Plays an episode of this show on the same server (this play ends where it is, so Jellyfin keeps its place). */
+	function playEpisode(e: Pick<Episode, 'season' | 'episode'>) {
 		const open = player.open;
-		const n = upNext;
 		stopCountdown();
-		if (!open || !n) return;
-		player.open = { ...open, server: open.server ?? playingOn, episode: { season: n.season, episode: n.episode } };
+		episodesOpen = false;
+		if (!open) return;
+		player.open = { ...open, server: open.server ?? playingOn, episode: { season: e.season, episode: e.episode } };
+	}
+
+	/** The Episodes panel: opening it from the end screen stops that countdown. */
+	function openEpisodes() {
+		clearInterval(countTimer);
+		countTimer = undefined;
+		episodesOpen = !episodesOpen;
+		poke();
+	}
+
+	function closeEpisodes() {
+		episodesOpen = false;
+		poke();
+		queueMicrotask(() => root?.querySelector<HTMLElement>('[data-testid="player-episodes-button"], [data-testid="player-end-episodes"]')?.focus());
 	}
 
 	/** An episode ended: count down to the next one, or after a show's last to closing; a movie closes. */
@@ -411,6 +436,11 @@
 	}
 
 	function onkey(e: KeyboardEvent) {
+		if (e.key === 'Escape' && episodesOpen) {
+			e.preventDefault();
+			closeEpisodes();
+			return;
+		}
 		if (e.key === 'Escape' && player.open && !document.fullscreenElement) {
 			e.preventDefault();
 			closePlayer();
@@ -428,7 +458,7 @@
 <svelte:window bind:innerWidth={winW} bind:innerHeight={winH} onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
-	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next'} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
+	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next'} class:side={episodesOpen} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={video}
@@ -465,17 +495,20 @@
 		</div>
 		{#if phase === 'playing'}
 			<div class="dock-wrap" class:keep={!awake && !!live} onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={poke} role="presentation">
-				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} />
+				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} />
 			</div>
 		{/if}
-		{#if upNext && phase === 'playing' && !ending}
+		{#if upNext && phase === 'playing' && !ending && !episodesOpen}
 			<PlayerNextCard ep={upNext} art={nextArt} fallback={art.backdrop} faded={!awake} onplay={playNext} />
 		{/if}
 		{#if ending === 'next' && upNext}
-			<PlayerEndScreen show={player.open.title} now={nowEp} ep={upNext} art={nextArt} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} windowW={winW * shrink} windowH={winH * shrink} onplay={playNext} oncancel={closePlayer} oncredits={watchCredits} />
+			<PlayerEndScreen show={player.open.title} now={nowEp} ep={upNext} art={nextArt} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} windowW={winW * shrink} windowH={winH * shrink} onplay={playNext} oncancel={closePlayer} oncredits={watchCredits} onepisodes={openEpisodes} />
 		{/if}
 		{#if ending === 'last'}
 			<PlayerShowEnd show={player.open.title} count={countdown} {early} onback={closePlayer} oncredits={watchCredits} />
+		{/if}
+		{#if episodesOpen && nowEp}
+			<PlayerEpisodes titleId={player.open.titleId} server={playingOn} now={nowEp} {art} onplay={playEpisode} onclose={closeEpisodes} />
 		{/if}
 		{#if phase === 'starting'}<p class="note" role="status" data-testid="player-starting">{t('mediaservers.player.starting')}</p>{/if}
 		{#if phase === 'asking'}
@@ -515,7 +548,9 @@
 	.name { flex: none; max-width: 60%; font: 600 15px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.ep { min-width: 0; font: 400 14px/1.3 var(--font-ui); opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	/* Out of the flow: in the player's centring grid it would take a row and push the video up (seen on phones). */
-	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s; }
+	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s; container-type: inline-size; }
+	/* The Episodes panel takes the right: the dock narrows into the rest (phones: the panel covers it). */
+	@media (min-width: 641px) { .side .dock-wrap { right: 392px; } }
 	.idle { cursor: none; }
 	.idle .top, .idle .dock-wrap:not(.keep) { opacity: 0; pointer-events: none; }
 	.idle .title-chip { pointer-events: none; }

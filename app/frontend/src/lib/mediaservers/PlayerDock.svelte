@@ -2,7 +2,8 @@
 	// HolyArrsDev: the player's controls, design B (the Floating dock): one frosted pill along the bottom with
 	// Play/Pause (white), back and forward 10 seconds, the time played, the progress bar, the time left, Volume
 	// (a slider opens beside it on hover), Picture in picture where the browser has it (P1), and Full screen.
-	// Episodes, Subtitles and Settings join it with their panels.
+	// A show's dock has Episodes (E1) after Volume, which opens the Episodes panel; Subtitles and Settings join it
+	// with their panels.
 	// During an intro or a recap a Skip button sits after the time played (K3 with L5's outlined pill, filling as
 	// the part runs). stub: the controls are hidden, so the dock shrinks to just that button with the time left in
 	// the part beside it (L2); the button slides along as the dock narrows, and back as it grows.
@@ -13,7 +14,7 @@
 	import type { PlayerMedia } from './player-media.svelte.ts';
 	import { through, type Part } from './player-skip.ts';
 
-	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: () => void } = $props();
+	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip, onepisodes, episodesOpen = false }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: () => void; onepisodes?: () => void; episodesOpen?: boolean } = $props();
 
 	const left = $derived(Math.max(0, media.length - media.time));
 	const volIcon = $derived(media.muted || media.volume === 0 ? 'muted' : media.volume < 0.5 ? 'volumeLow' : 'volume');
@@ -51,6 +52,9 @@
 			<button type="button" class="b" aria-label={t(media.muted ? 'mediaservers.player.unmute' : 'mediaservers.player.mute')} title={t(media.muted ? 'mediaservers.player.unmute' : 'mediaservers.player.mute')} onclick={() => media.toggleMute()} data-testid="player-mute"><PlayerIcon name={volIcon} /></button>
 			<input type="range" min="0" max="1" step="0.05" value={media.muted ? 0 : media.volume} aria-label={t('mediaservers.player.volume')} oninput={(e) => media.setVolume(Number(e.currentTarget.value))} style:--v="{(media.muted ? 0 : media.volume) * 100}%" data-testid="player-volume" />
 		</span>
+		{#if onepisodes}
+			<button type="button" class="b" class:on={episodesOpen} aria-label={t('mediaservers.player.episodes')} title={t('mediaservers.player.episodes')} aria-expanded={episodesOpen} onclick={onepisodes} data-testid="player-episodes-button"><PlayerIcon name="episodes" /></button>
+		{/if}
 		{#if media.canPip}
 			<button type="button" class="b" class:on={media.pip} aria-label={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} title={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} onclick={() => media.togglePip()} data-testid="player-pip"><PlayerIcon name={media.pip ? 'pipBack' : 'pip'} /></button>
 		{/if}
@@ -66,9 +70,10 @@
 </div>
 
 <style>
-	/* The dock is a fixed-height frame whose width eases between the full row and the stub; the row keeps its own
+	/* The dock is as wide as the player's free width allows (the dock-wrap is the container; an open side panel
+	   narrows it). It is a fixed-height frame whose width eases between the full row and the stub; the row keeps its own
 	   width inside it, centred, so nothing reflows while the frame narrows. */
-	.dock { --w: min(1000px, calc(100vw - 32px)); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%); width: var(--w); height: 62px; box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease); }
+	.dock { --w: min(1000px, calc(100cqw - 32px)); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%); width: var(--w); height: 62px; box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease); }
 	.dock.stub { width: var(--stub-w); }
 	.dock.quiet, .dock.quiet .row, .dock.quiet .skipb, .dock.quiet .lab { transition: none; }
 	.row { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: calc(var(--w) - 2px); box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; transition: opacity 0.18s 0.12s; }
