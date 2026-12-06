@@ -29,7 +29,7 @@ type ReleaseFacts struct {
 	// before because its files were a program.
 	Dangerous bool
 	// PolicyPrefer is a release policy's preference: an extra priority
-	// when ranking, after quality and points.
+	// when ranking, ahead of quality and points among passing Releases.
 	PolicyPrefer bool
 	// PolicyReject refuses the Release; the text is the attribution shown.
 	PolicyReject string

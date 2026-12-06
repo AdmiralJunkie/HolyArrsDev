@@ -120,6 +120,8 @@ var loopOwners = map[string]Owner{
 	"follow_notices":   Media,
 	"music_warm":       music,
 	"trailer_pass":     Media,
+
+	"release_policy_holds": Media,
 }
 
 // JobKinds gives every Job kind its owner. A Job of a part that is off
