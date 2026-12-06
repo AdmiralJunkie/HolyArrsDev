@@ -7,9 +7,9 @@ export function accountChoice(a: ServerAccount, userId: number, t: (key: string,
 }
 
 // My account > Linked sign-ins: the owner's Jellyfin and Emby servers I may link, and my links to them.
-export type MediaServer = { id: number; name: string; kind: 'jellyfin' | 'emby'; offline?: boolean };
+export type MediaServer = { id: number; name: string; kind: 'jellyfin' | 'emby' | 'silo'; offline?: boolean };
 export type MediaLink = { provider: string; name: string; kept?: boolean };
-export const mediaKindWord = (k: string) => (k === 'emby' ? 'Emby' : 'Jellyfin');
+export const mediaKindWord = (k: string) => (k === 'emby' ? 'Emby' : k === 'silo' ? 'Silo' : 'Jellyfin');
 
 // A server's choice in the Link menu: "Jellyfin · Den", or just the name when it already says the kind ("Jellyfin", "My Jellyfin").
 export function mediaServerLabel(m: { name: string; kind: string }): string {

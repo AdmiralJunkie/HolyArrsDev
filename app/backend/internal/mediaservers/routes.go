@@ -34,7 +34,7 @@ type Handlers struct {
 	// address (HolyArrsDev: accounts ends the player sign-ins kept for it);
 	// nil does nothing.
 	Removing func(ctx context.Context, kind, url string)
-	// MediaSignInKey is the API key the owner's first-run Jellyfin or Emby
+	// MediaSignInKey is the API key the owner's first-run Jellyfin, Emby or Silo
 	// sign-in made on that server.
 	MediaSignInKey func(ctx context.Context, kind, url string) (string, error)
 	// NameCase gives a server name the computer's own spelling (Windows
@@ -294,7 +294,7 @@ func (h *Handlers) plexSignInToken(r *http.Request, in *Input, keepURL string) {
 	if u == "" {
 		u = keepURL
 	}
-	if (in.Kind == "jellyfin" || in.Kind == "emby") && h.MediaSignInKey != nil {
+	if (in.Kind == "jellyfin" || in.Kind == "emby" || in.Kind == "silo") && h.MediaSignInKey != nil {
 		if key, err := h.MediaSignInKey(r.Context(), in.Kind, u); err == nil {
 			in.Token = key
 		}
