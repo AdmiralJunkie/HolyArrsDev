@@ -21,7 +21,7 @@
 	import { date } from '#lib/core/format.ts';
 	import { PluginInfo, PluginSettings, AddSheet, DevActions, NoLockCard, NoNetLockCard, ApproveAccess, wheelSideways, fitChips, tagRoom, arrowKeys, tint, LanguagesSection, RefreshButton, languageCard, LANGUAGE_PACKS_VERSION, LANGUAGE_PACKS_ICON } from '#lib/plugins/index.ts';
 	import { listLanguages, packList } from '#lib/core/i18n/language-packs.svelte.ts';
-	import { abilities, newAbilities, noLockNotice, categories, categoryLabel, categoryOf, developers, findPlugins, hasUpdate, inTab, notices, pluginAbout, pluginState, pluginBadge as badge, showsNoLockCard, showsNoNetLockCard, showsNoLockTag, shownName, shownVersion, sortPlugins, stateLabel, canStart, foldersMissing, isNew, freshUpdate, trendingIds, shortCount, shortDate as shortDay, numDate as numDay, pluginIcon, devPicture, isProject, brokenPics as broken, settingsPage, type Plugin, type PluginOverview, type PluginSort, type PluginTab } from '#lib/plugins/index.ts';
+	import { abilities, newAbilities, noLockNotice, categories, categoryLabel, categoryOf, developers, findPlugins, hasUpdate, inTab, notices, pluginAbout, pluginState, pluginBadge as badge, showsNoLockCard, showsNoNetLockCard, showsNoLockTag, shownName, shownVersion, sortPlugins, stateLabel, canStart, foldersMissing, isNew, freshUpdate, trendingIds, shortCount, shortDate as shortDay, numDate as numDay, pluginIcon, devPicture, isProject, brokenPics as broken, settingsPage, readPluginsLook, savePluginsLook, type PluginsLook, type Plugin, type PluginOverview, type PluginSort, type PluginTab } from '#lib/plugins/index.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import { DlFind } from '#lib/downloads/index.ts';
 	import { barTools, barLead, pluginScope } from '#lib/core/search-field.svelte.ts';
@@ -43,24 +43,11 @@
 	let openId = $state('');
 	let panelOpen = $state(false);
 	let modalOpen = $state(false);
-	// The view: List, Cards or Large, kept in this browser. An old Compact pick opens as Cards.
-	type View = 'list' | 'cards' | 'large';
-	function readView(): View {
-		try {
-			const v = localStorage.getItem('plugins.view');
-			return v === 'list' || v === 'large' ? v : 'cards';
-		} catch {
-			return 'cards';
-		}
-	}
-	let view = $state<View>(readView());
-	function setView(v: View) {
+	// The view: List, Cards or Large, kept in this browser.
+	let view = $state<PluginsLook>(readPluginsLook());
+	function setView(v: PluginsLook) {
 		view = v;
-		try {
-			localStorage.setItem('plugins.view', v);
-		} catch {
-			/* private window: the pick lasts this visit */
-		}
+		savePluginsLook(v);
 	}
 	// The List view uses the table look (V1).
 	const lvv = 1 as number;

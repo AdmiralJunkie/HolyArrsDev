@@ -8,7 +8,7 @@ import (
 	engine "github.com/HolyArrs/holyarrs/app/backend/internal/suggest"
 )
 
-// #713: Explore drops the titles of a part that is off (their title pages
+// Explore drops the titles of a part that is off (their title pages
 // are off too); music and the kinds that are on stay.
 func TestPartsOnPage(t *testing.T) {
 	var items []engine.Item

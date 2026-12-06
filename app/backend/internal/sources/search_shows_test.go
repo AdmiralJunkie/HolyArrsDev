@@ -733,7 +733,7 @@ func TestHandleSeason_AsksReleaseSeasons(t *testing.T) {
 			}
 			continue
 		}
-		// Season 3's id answer is topped up by words: a person's search (#715).
+		// Season 3's id answer is topped up by words: a person's search.
 		if !slices.Equal(seasons, []string{"1", "1", "3", "3"}) {
 			t.Fatalf("seasons asked %v", seasons)
 		}

@@ -98,7 +98,7 @@ func (h *Handlers) explorePage(ctx context.Context, r *http.Request, member int6
 }
 
 // kindShown reports whether Explore may show the item: movies and shows
-// only while their part is on, since their title pages are off too (#713).
+// only while their part is on, since their title pages are off too.
 func (h *Handlers) kindShown(it engine.Item) bool {
 	return (it.Kind != "movie" && it.Kind != "show") || len(h.KindsOn(it.Kind)) > 0
 }

@@ -227,28 +227,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		if !keyNeedsPerson(err) {
 			return err
 		}
-		// Hold the page until the key file can be read (a late share
-		// mount, an owner fixed on the host), then exit so the restart
-		// policy starts the app with it.
-		log.Printf("holyarrs: not started: %v", err)
-		swap.set(webserver.UnderURLBase(c.URLBase, keyHeldHandler(err, c.ConfigDir)))
-		p := named
-		if p == "" {
-			p = filepath.Join(c.ConfigDir, secrets.KeyFile)
-		}
-		t := time.NewTicker(keyRecheck)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return err
-			case <-t.C:
-				if _, rerr := secrets.LoadKey("", p); rerr == nil {
-					log.Printf("holyarrs: the master key file %s can be read now; exiting so the app starts again with it", p)
-					return err
-				}
-			}
-		}
+		return holdForKey(ctx, swap, c, named, err)
 	}
 	vault, err := openVault(ctx, s, key)
 	if err != nil {

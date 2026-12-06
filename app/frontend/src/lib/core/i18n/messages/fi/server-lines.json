@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} kieltäytyi poistamasta latausta: {why}. HolyArrs lakkaa pyytämästä: poista se uudelleen ja säilytä tiedostot, tai peru poisto",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Poisto peruttiin; lataus jää kohteeseen {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumivalintaa ei ole vielä täällä, joten ne ohitettiin: {names}. Kun ne ilmestyvät, aseta ne artistin sivulla",
-	"server.subtitles.put-back-the-timing-of-from": "Palautettu ajoitus ennen synkronoinnin korjausta: {rel}"
+	"server.subtitles.put-back-the-timing-of-from": "Palautettu ajoitus ennen synkronoinnin korjausta: {rel}",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Pidä ajan tasalla vain jaksot, jotka sinulla on"
 }

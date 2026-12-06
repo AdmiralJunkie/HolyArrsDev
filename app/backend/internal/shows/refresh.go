@@ -69,7 +69,7 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 	if err == nil && source == "tvdb" && sh.Source != "" && sh.Source != "tvdb" {
 		// TVDB has no working key and TMDB answered for it (TVDBOrTMDB):
 		// a show kept on TVDB stays as it was instead of taking TMDB's
-		// seasons, as before #989.
+		// seasons.
 		return out, metadata.ErrNoTVDBKey
 	}
 	if errors.Is(err, metadata.ErrShowNotFound) {

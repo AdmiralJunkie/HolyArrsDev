@@ -153,7 +153,7 @@ func (h *Handlers) exploreGenre(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Under All with one part off, the page holds the kind that is on
-	// (#713: Shows off made Action, Adventure, Fantasy and Sci-Fi fail).
+	// (otherwise, with Shows off, Action, Adventure, Fantasy and Sci-Fi fail).
 	var kinds []string
 	for _, k := range engine.Kinds(sw) {
 		if len(h.KindsOn(k)) > 0 {

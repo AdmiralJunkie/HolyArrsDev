@@ -12,7 +12,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 )
 
-// A reported case (#989): the show details default is TVDB (as an import
+// A reported case: the show details default is TVDB (as an import
 // from the older apps sets it) but no TVDB key is saved. Search then found
 // no shows at all: "Strike 2017", "tmdb:72748" and "tvdb:319742" showed only
 // movies or nothing, and adding a show with no source named failed. Search

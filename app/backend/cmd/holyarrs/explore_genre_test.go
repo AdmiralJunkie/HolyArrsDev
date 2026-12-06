@@ -146,7 +146,7 @@ func TestExploreGenrePage(t *testing.T) {
 	}
 }
 
-// #713: under All, Action, Adventure, Fantasy and Sci-Fi open a page of
+// Under All, Action, Adventure, Fantasy and Sci-Fi open a page of
 // movies and shows. With one part off it holds the kind that is on
 // instead of failing.
 func TestExploreGenreAllOnePartOff(t *testing.T) {
@@ -178,7 +178,7 @@ func TestExploreGenreAllOnePartOff(t *testing.T) {
 	getJSON(t, srv.URL+"/api/v1/explore/genre?type=shows&genre=10759", 404)
 }
 
-// #713: the "Trending <genre>" row on an All genre page asks for the
+// The "Trending <genre>" row on an All genre page asks for the
 // genre per kind (Action for movies, Action & Adventure for shows), and
 // only for the kinds that are on.
 func TestExploreTopAllGenre(t *testing.T) {
@@ -200,7 +200,7 @@ func TestExploreTopAllGenre(t *testing.T) {
 	getJSON(t, base+"53", 400)
 }
 
-// #713: with TV shows off, Explore shows no shows (their title pages are
+// With TV shows off, Explore shows no shows (their title pages are
 // off too): not in the head, the hero or the Browse by genre cards.
 func TestExploreHidesKindThatIsOff(t *testing.T) {
 	t.Parallel()

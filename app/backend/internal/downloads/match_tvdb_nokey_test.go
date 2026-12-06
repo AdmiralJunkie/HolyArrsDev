@@ -16,7 +16,7 @@ func (n nameShows) Show(context.Context, string) (metadata.Show, error) {
 	return metadata.Show{}, metadata.ErrShowNotFound
 }
 
-// A saved TVDB show default with no TVDB key (#989): matching an outside
+// A saved TVDB show default with no TVDB key: matching an outside
 // torrent to a show looks it up on TMDB instead of finding nothing.
 func TestMatchShowsWithKeylessTVDBDefault(t *testing.T) {
 	ctx := context.Background()

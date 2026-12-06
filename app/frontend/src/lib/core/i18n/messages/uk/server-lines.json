@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} відмовився прибрати завантаження: {why}. HolyArrs більше не просить: видаліть його знову, зберігши файли, або скасуйте видалення",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Видалення скасовано; завантаження залишається в {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} виборів альбомів тут ще немає, тому їх пропущено: {names}. Коли вони з'являться, задайте їх на сторінці виконавця",
-	"server.subtitles.put-back-the-timing-of-from": "Повернуто таймінг {rel} до виправлення синхронізації"
+	"server.subtitles.put-back-the-timing-of-from": "Повернуто таймінг {rel} до виправлення синхронізації",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: стежити за оновленнями лише для серій, які у вас є"
 }

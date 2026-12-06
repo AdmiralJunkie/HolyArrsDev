@@ -7,7 +7,7 @@ import (
 
 // TVDBOrTMDB is TheTVDB as a show details source that still answers with
 // no key of the owner's own. Sonarr needs no key to find or add a show, so
-// a saved TVDB choice must not hide every show (#989): when TVDB has no
+// a saved TVDB choice must not hide every show: when TVDB has no
 // working key (none set, or refused), TMDB answers. Its shows say they came
 // from TMDB, so a show added this way keeps TMDB for its refreshes. When
 // TMDB cannot answer (down, off), TVDB's own error stays.

@@ -14,7 +14,7 @@ import (
 )
 
 // tagSite is a Torznab site that tags only some releases with the movie's id,
-// as the #715 tracker does: an id search finds the tagged ones, a search by
+// as some trackers do: an id search finds the tagged ones, a search by
 // words finds every one. Each release has its own guid; two names differ only
 // in letter case.
 type tagSite struct {
@@ -125,7 +125,7 @@ func TestSearch_HandTopUpRespectsWindow(t *testing.T) {
 	}
 }
 
-// #715 end to end: Check releases lists all four releases of the movie the
+// End to end: Check releases lists all four releases of the movie the
 // tracker shows (two differ only in letter case) plus the other title's,
 // which the judge labels and does not let pass.
 func TestReleaseCheck_ListsUntaggedReleases(t *testing.T) {
