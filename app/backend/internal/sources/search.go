@@ -282,6 +282,11 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 	if v, ok := r.Job.Params["choose"].(bool); ok && !v {
 		show = true
 	}
+	// A look-only Library folder never takes a download: only a search that lists Releases runs for it.
+	if !show && mediafiles.SlotLookOnly(ctx, s.Store.Read(), slotID) {
+		r.SetResult(map[string]any{"skipped": mediafiles.ErrLookOnly.Error()})
+		return nil
+	}
 	from := c.sl.State
 	// Only an automatic search about to look for an empty episode is held.
 	if !handSearch && !show && (from == mediafiles.SlotWanted || from == mediafiles.SlotStalled || from == mediafiles.SlotFailed ||

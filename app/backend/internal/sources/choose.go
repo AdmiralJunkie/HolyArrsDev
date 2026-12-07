@@ -142,6 +142,9 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 	if err != nil {
 		return Choice{}, ErrNoSlot
 	}
+	if mediafiles.SlotLookOnly(ctx, db, slotID) {
+		return Choice{}, lookOnlyChoiceErr()
+	}
 	if !canTakePick(c.sl.State) && !StuckChoice(c.sl, time.Now()) && s.settleGone(ctx, c.sl) {
 		if c, err = s.loadSlot(ctx, slotID); err != nil {
 			return Choice{}, ErrNoSlot
@@ -696,6 +699,12 @@ func (s *Searcher) chooseMany(ctx context.Context, rel domain.Release, slots []i
 	}
 	const notAired = "the Release gate is skipped: some episodes have not aired yet"
 	var took []int64
+	db := s.Store.Read()
+	slots = slices.DeleteFunc(slices.Clone(slots), func(id int64) bool { return mediafiles.SlotLookOnly(ctx, db, id) })
+	if len(slots) == 0 {
+		return Choice{}, lookOnlyChoiceErr()
+	}
+	ch.SlotID = slots[0]
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		for _, id := range slots {
 			if _, err := freeStuckChoiceTx(ctx, tx, id, by); err != nil {
