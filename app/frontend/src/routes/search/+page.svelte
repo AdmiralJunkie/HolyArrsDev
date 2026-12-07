@@ -12,11 +12,8 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	import { createSearchEntry } from '#lib/discover/index.ts';
+	import { createSearchEntry, createSearchArtists, createSearchRecent, createSearchBrowse, SearchShowCard } from '#lib/discover/index.ts';
 	import { artistCard, inLibrary, movieCard, personCard, showCard, type Card, type LibraryAnswer } from '#lib/discover/index.ts';
-	import { createSearchArtists } from '#lib/discover/index.ts';
-	import { createSearchRecent } from '#lib/discover/index.ts';
-	import { createSearchBrowse } from '#lib/discover/index.ts';
 	import { type IconName } from '#lib/ui/Icon.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
@@ -415,12 +412,6 @@
 	let askArtist: ReturnType<typeof AskArtistDialog> | undefined = $state();
 	/** The + on a movie or show card asks or adds as on Explore. */
 	let flow: ReturnType<typeof QuickAsk> | undefined = $state();
-	/** A show added or asked for from its card: the card reads so from now on. */
-	function patchShow(key: string, s: LookupShow, change: Partial<LookupShow>) {
-		const list = groups.show;
-		const i = list?.findIndex((c) => c.key === key) ?? -1;
-		if (list && i >= 0) list[i] = showCard({ ...s, ...change }, i);
-	}
 </script>
 
 <svelte:head><title>{searched ? t('discover.search.searchTitle', { searched }) : t('discover.search.search')} · HolyArrs</title></svelte:head>
@@ -450,14 +441,7 @@
 			{/snippet}
 		</WideCard>
 	{:else if c.show && !c.show.title_id && !c.show.never_add && (manage || (session.can('ask') && !c.show.ask?.mine))}
-		<!-- A show TMDB does not know has no title page: like an artist, its card adds or asks for it by its own id (#1487). -->
-		{@const sh = c.show}
-		<WideCard cover title={c.name} image={c.wide} poster={c.image} logo={c.logo} art={c.art} kind="show" subtitle={c.subtitle} owned={c.owned} typed={scope === 'all'}>
-			{#snippet action()}
-				{#if manage}<Button variant="primary" icon="plus" onclick={() => flow?.openShow(sh, 'add', (ch) => patchShow(c.key, sh, ch))}>{t('discover.search.add')}</Button>
-				{:else}<Button variant="primary" icon="wish" onclick={() => flow?.openShow(sh, 'ask', (ch) => patchShow(c.key, sh, ch))}>{sh.ask ? t('discover.search.askToo') : t('discover.search.ask')}</Button>{/if}
-			{/snippet}
-		</WideCard>
+		<SearchShowCard {c} show={c.show} list={groups.show} {manage} typed={scope === 'all'} open={(act, done) => flow?.openShow(c.show!, act, done)} />
 	{:else}
 		{@const e = c.ec && flow ? flow.live(c.ec) : c.ec}
 		{@const act = e ? (flow?.action(e) ?? null) : null}
