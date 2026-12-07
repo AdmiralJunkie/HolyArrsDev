@@ -133,8 +133,8 @@ func TestDownloadsViewAutoGrabRequestedByMultipleAsks(t *testing.T) {
 	// Ana asks first (asked_at earlier), Bo asks second with different quality.
 	exec41(t, x.s, `INSERT INTO asks (id, created_at, created_by, updated_at, updated_by, kind, tmdb_id, name, state, title_id, asked_by, asked_at, decided_by, decided_at, quality, quality_name, quality_rules_id, quality_extra)
 		SELECT 1, 't', '{}', 't', '{}', 'movie', '1', 'Salt Choir', 'approved', t.id, 2, '2020-01-01T00:00:00Z', 1, '2020-01-02T00:00:00Z', 'standard', 'Standard', 0, 0 FROM titles t LIMIT 1`)
-	exec41(t, x.s, `INSERT INTO asks (id, created_at, created_by, updated_at, updated_by, kind, tmdb_id, name, state, title_id, asked_by, asked_at, decided_by, decided_at, quality, quality_name, quality_rules_id, quality_extra)
-		SELECT 2, 't', '{}', 't', '{}', 'movie', '1', 'Salt Choir', 'approved', t.id, 3, '2020-01-03T00:00:00Z', 1, '2020-01-04T00:00:00Z', '4k', '4K', 0, 1 FROM titles t LIMIT 1`)
+	exec41(t, x.s, `INSERT INTO asks (id, created_at, created_by, updated_at, updated_by, kind, tmdb_id, name, state, title_id, asked_by, asked_at, decided_by, decided_at, quality, quality_name, quality_rules_id, quality_extra, four_k)
+		SELECT 2, 't', '{}', 't', '{}', 'movie', '1', 'Salt Choir', 'approved', t.id, 3, '2020-01-03T00:00:00Z', 1, '2020-01-04T00:00:00Z', '4k', '4K', 0, 1, 1 FROM titles t LIMIT 1`)
 	exec41(t, x.s, `INSERT INTO ask_people (ask_id, user_id, asked_at) VALUES (1, 2, '2020-01-01T00:00:00Z'), (2, 3, '2020-01-03T00:00:00Z')`)
 	exec41(t, x.s, `UPDATE downloads SET started_by = '{"id":-1,"kind":"system"}'`)
 
@@ -146,7 +146,7 @@ func TestDownloadsViewAutoGrabRequestedByMultipleAsks(t *testing.T) {
 	if rows[0].RequestedBy != "ana" {
 		t.Fatalf("main copy: RequestedBy = %q, want ana", rows[0].RequestedBy)
 	}
-	exec41(t, x.s, `UPDATE asks SET quality_extra = 0 WHERE id = 2`)
+	exec41(t, x.s, `UPDATE asks SET quality = 'hd', quality_name = 'HD', quality_extra = 0, four_k = 0 WHERE id = 2`)
 	if rows := viewAs(t, x, owner); len(rows) != 1 || rows[0].RequestedBy != "owner" {
 		t.Fatalf("ambiguous requester should retain title-creator fallback: %+v", rows)
 	}

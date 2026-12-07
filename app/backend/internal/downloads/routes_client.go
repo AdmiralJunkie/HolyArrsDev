@@ -474,8 +474,10 @@ func (a *Web) titleOwner(ctx context.Context, titleID int64) string {
 // automaticRequesterSQL identifies a requester only when the download's slots
 // fit a request that was active when the download was created. A completed
 // request still counts for its original download, but not for later upgrades.
-// Separate requested copies and future-only requests need more provenance than
-// a title match supplies. If eligible requests name different people, don't guess.
+// Each request counts only for its own copy, as requests.askTarget picks it
+// (4K, a line kept as its own copy, else the plain main copy) and its own parts (seasons, episodes, episodes airing after a
+// future-only request, albums). If eligible requests name different people,
+// don't guess.
 const automaticRequesterSQL = `(SELECT MIN(a.asked_by)
 	FROM asks a
 	WHERE a.title_id = (SELECT i.title_id FROM slots s JOIN items i ON i.id = s.item_id
@@ -483,13 +485,19 @@ const automaticRequesterSQL = `(SELECT MIN(a.asked_by)
 	AND a.state IN ('approved', 'available')
 	AND julianday(a.decided_at) <= julianday(d.created_at)
 	AND (a.state = 'approved' OR julianday(d.created_at) <= julianday(a.available_at))
-	AND a.four_k = 0 AND a.quality_extra = 0 AND a.future_only = 0
 	AND NOT EXISTS (SELECT 1 FROM json_each(d.slot_ids) j
 		LEFT JOIN slots s ON s.id = j.value LEFT JOIN items i ON i.id = s.item_id
 		LEFT JOIN versions v ON v.id = s.version_id
-		WHERE i.title_id IS NOT a.title_id OR v.is_main IS NOT 1 OR NOT COALESCE((
-			(a.kind = 'movie' AND i.kind = 'movie') OR (a.kind = 'show' AND i.kind = 'episode' AND (
-				(json_array_length(a.seasons) = 0 AND json_array_length(a.episodes) = 0)
+		WHERE i.title_id IS NOT a.title_id
+			OR NOT COALESCE((a.four_k = 1 AND v.four_k = 1)
+				OR (a.four_k = 0 AND a.quality_extra = 1 AND a.quality LIKE 'own-_%' AND v.four_k = 0 AND v.ask_line = a.quality)
+				OR (a.four_k = 0 AND NOT (a.quality_extra = 1 AND a.quality LIKE 'own-_%') AND v.four_k = 0 AND v.ask_line = '' AND v.is_main = 1), 0)
+			OR NOT COALESCE((
+			(a.kind = 'movie' AND i.kind = 'movie') OR (a.kind = 'artist' AND i.kind = 'track' AND (json_array_length(a.albums) = 0
+				OR EXISTS (SELECT 1 FROM parts p, json_each(a.albums) al WHERE p.id = i.part_id
+					AND json_extract(p.source_ids, '$.musicbrainz') = json_extract(al.value, '$.mbid')))) OR (a.kind = 'show' AND i.kind = 'episode' AND (
+				(a.future_only = 1 AND julianday(i.air_date) > julianday(a.asked_at))
+				OR (a.future_only = 0 AND json_array_length(a.seasons) = 0 AND json_array_length(a.episodes) = 0)
 				OR EXISTS (SELECT 1 FROM json_each(a.seasons) sn WHERE sn.value = json_extract(i.numbers, '$.season'))
 				OR EXISTS (SELECT 1 FROM json_each(a.episodes) en, json_each(en.value, '$.episodes') ep
 					WHERE json_extract(en.value, '$.season') = json_extract(i.numbers, '$.season')
