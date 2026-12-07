@@ -80,17 +80,22 @@ func (d *introDB) key(ctx context.Context) string {
 	return strings.TrimSpace(k)
 }
 
-// lookup asks TheIntroDB about a show's play: by TheTVDB id when the title
-// has one (the only id TheIntroDB reads Jellyfin's other episode orders
-// for), else TMDB, else IMDb; with the file's length so the right cut answers.
+// lookup asks TheIntroDB about a play. An episode: by TheTVDB id when the
+// title has one (the only id TheIntroDB reads Jellyfin's other episode
+// orders for), else TMDB, else IMDb. A movie: by TMDB, else IMDb. Either
+// with the file's length, so the right cut answers.
 func (d *introDB) lookup(ctx context.Context, ps *playSession) skipTimes {
 	key := d.key(ctx)
-	if key == "" || ps.show == nil {
+	if key == "" || ps.skip == nil {
 		return skipTimes{}
 	}
-	q := url.Values{"season": {strconv.Itoa(ps.show.season)}, "episode": {strconv.Itoa(ps.show.number)}}
-	switch ids := ps.show.ids; {
-	case ids["tvdb"] != "":
+	q := url.Values{}
+	if !ps.skip.movie() {
+		q.Set("season", strconv.Itoa(ps.skip.season))
+		q.Set("episode", strconv.Itoa(ps.skip.number))
+	}
+	switch ids := ps.skip.ids; {
+	case ids["tvdb"] != "" && !ps.skip.movie():
 		q.Set("tvdb_id", ids["tvdb"])
 		if m := jellyfinOrder(ctx, ps); m != "" {
 			q.Set("mapping", m)

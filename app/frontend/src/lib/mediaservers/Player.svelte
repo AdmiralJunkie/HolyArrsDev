@@ -20,6 +20,9 @@
 	// after 3 seconds of playing untouched and come back on any move, tap or key. Keys: Space or K plays and
 	// pauses, the arrows (or J and L) skip 10 seconds and change the volume, M mutes, F goes full screen. While the
 	// video is in picture in picture, the player says so and offers to bring it back (P4).
+	// A movie gets the same skip times; when its credits start (else when it ends) its end screen (N1, N3 to N6,
+	// PlayerMovieEnd) offers the next part of its collection or a similar movie, looked up while it plays
+	// (player-after.ts); a countdown that doesn't play one closes the player and goes back to the movie's page.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -34,6 +37,10 @@
 	import PlayerEndScreen from './PlayerEndScreen.svelte';
 	import PlayerShowEnd from './PlayerShowEnd.svelte';
 	import PlayerEpisodes from './PlayerEpisodes.svelte';
+	import PlayerMovieEnd from './PlayerMovieEnd.svelte';
+	import { loadAfter, type MovieAfter } from './player-after.ts';
+	import { goto } from '$app/navigation';
+	import { appPath, detailPath, to } from '#lib/core/paths.ts';
 	import { PlayerArt, type EpisodeArt } from './player-art.svelte.ts';
 	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, skipTimes, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent, type SkipTimes } from './player-api.ts';
 	import { creditsFrom, parts, skippable, type Part } from './player-skip.ts';
@@ -67,11 +74,13 @@
 	// Picks where to start while asking; null while not asking.
 	let choose: ((ticks: number) => void) | null = null;
 	// A show's episode playing, the one after it, and the end of episode countdown. ending: the end screen showing
-	// (next: G2, last: G4); early: it came when the credits started, so they still roll and can be watched;
+	// (next: G2, last: G4, movie: PlayerMovieEnd); early: it came when the credits started, so they still roll and can be watched;
 	// creditsAt: where they start (seconds; 0 unknown); watchingCredits: I chose to, so they don't end it again.
 	let nowEp = $state<Episode | null>(null);
 	let upNext = $state<Episode | null>(null);
-	let ending = $state<'next' | 'last' | null>(null);
+	let ending = $state<'next' | 'last' | 'movie' | null>(null);
+	// What a movie's end screen offers, looked up once it plays.
+	let after = $state.raw<MovieAfter | null>(null);
 	let early = $state(false);
 	// The episode's intro, recap and credits (player-skip.ts), asked once it plays.
 	let skipped = $state.raw<SkipTimes | null>(null);
@@ -98,7 +107,7 @@
 	// The window the video shrinks to at the end of an episode (a share of the screen; 0: no window, on narrow screens).
 	let winW = $state(0);
 	let winH = $state(0);
-	const shrink = $derived(ending === 'next' && winW >= 760 ? Math.min(448, winW * 0.36) / winW : 0);
+	const shrink = $derived((ending === 'next' || ending === 'movie') && winW >= 760 ? Math.min(448, winW * 0.36) / winW : 0);
 
 	const at = () => (video && Number.isFinite(video.currentTime) ? video.currentTime * TICKS : undefined);
 
@@ -115,6 +124,7 @@
 		ending = null;
 		early = false;
 		skipped = null;
+		after = null;
 		watchingCredits = false;
 		media.fallback = 0;
 		art.load(open.titleId);
@@ -157,7 +167,8 @@
 				// A show: the episode playing, and the one after it for Next episode and Up next.
 				nowEp = s.episode ?? nowEp;
 				upNext = s.next ?? null;
-				if (s.episode) void skipTimes(s.play).then((k) => !gone && (skipped = k), () => {});
+				void skipTimes(s.play).then((k) => !gone && (skipped = k), () => {});
+				if (!s.episode) void art.tmdbId().then(loadAfter).then((a) => !gone && (after = a));
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
 			} catch (e) {
 				if (!gone) {
@@ -211,7 +222,7 @@
 	function tapVideo(e: PointerEvent) {
 		if (phase !== 'playing' || e.button > 0) return;
 		// The finished episode's window: back to its credits.
-		if (ending === 'next') {
+		if (ending === 'next' || ending === 'movie') {
 			if (early) watchCredits();
 			return;
 		}
@@ -324,7 +335,7 @@
 		}
 		if (Date.now() - lastSent >= 10_000) send('timeupdate');
 		// The credits start: the end screen comes while they roll.
-		if (creditsAt > 0 && !ending && !watchingCredits && nowEp && video && video.currentTime >= creditsAt && video.currentTime < media.length - 1) beginEnd(true);
+		if (creditsAt > 0 && !ending && !watchingCredits && video && video.currentTime >= creditsAt && video.currentTime < media.length - 1) beginEnd(true);
 	}
 
 	/** Skip: on to the end of the intro or recap playing. */
@@ -370,9 +381,9 @@
 		queueMicrotask(() => root?.querySelector<HTMLElement>('[data-testid="player-episodes-button"], [data-testid="player-end-episodes"]')?.focus());
 	}
 
-	/** An episode ended: count down to the next one, or after a show's last to closing; a movie closes. */
+	/** An episode ended: count down to the next one, or after a show's last to closing; a movie to what's after it. */
 	function ended() {
-		if (phase !== 'playing' || !nowEp || ending === 'last') {
+		if (phase !== 'playing' || ending === 'last') {
 			closePlayer();
 			return;
 		}
@@ -381,18 +392,22 @@
 			playNext();
 			return;
 		}
+		if (ending === 'movie') {
+			movieDone();
+			return;
+		}
 		beginEnd(false);
 	}
 
-	/** The end screen (early: at the credits) and its countdown: to the next episode, or to closing. */
+	/** The end screen (early: at the credits) and its countdown: to the next episode, to closing, or a movie's. */
 	function beginEnd(atCredits: boolean) {
-		ending = upNext ? 'next' : 'last';
+		ending = !nowEp ? 'movie' : upNext ? 'next' : 'last';
 		early = atCredits;
 		countdown = UP_NEXT_SECONDS;
 		clearInterval(countTimer);
 		countTimer = setInterval(() => {
 			countdown -= 1;
-			if (countdown <= 0) (ending === 'next' ? playNext : closePlayer)();
+			if (countdown <= 0) (ending === 'next' ? playNext : ending === 'movie' ? movieDone : closePlayer)();
 		}, 1000);
 	}
 
@@ -407,6 +422,46 @@
 		stopCountdown();
 		early = false;
 		watchingCredits = true;
+		poke();
+	}
+
+	/** A movie's countdown ran out (or its credits did): play what's offered when it can, else back to its page. */
+	function movieDone() {
+		if (after?.mode !== 'none' && after?.item?.playable) playAfter();
+		else backToMovie();
+	}
+
+	/** Plays the movie offered after this one (the server Play offers first for it). */
+	function playAfter() {
+		const it = after?.item;
+		stopCountdown();
+		if (it?.titleId) player.open = { titleId: it.titleId, title: it.name };
+	}
+
+	/** Cancel, Back to the movie: the player closes onto the finished movie's page. */
+	function backToMovie() {
+		const open = player.open;
+		closePlayer();
+		if (!open) return;
+		const here = appPath(location.pathname);
+		const tmdb = after?.tmdb;
+		if (here !== `/library/${open.titleId}` && !(tmdb && here === detailPath('movie', tmdb))) void goto(to(`/library/${open.titleId}`));
+	}
+
+	/** Go to movie: the offered movie's page, its Library page when it has one (to request it there). */
+	function goToAfter() {
+		const it = after?.item;
+		closePlayer();
+		if (it) void goto(to(it.titleId ? `/library/${it.titleId}` : detailPath(it.kind, it.tmdb)));
+	}
+
+	/** Play again: the movie from 0:00, the end screen gone. */
+	function playAgain() {
+		stopCountdown();
+		early = false;
+		watchingCredits = false;
+		media.seek(0);
+		if (video?.paused) void video.play().catch(() => {});
 		poke();
 	}
 
@@ -458,7 +513,7 @@
 <svelte:window bind:innerWidth={winW} bind:innerHeight={winH} onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
-	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next'} class:side={episodesOpen} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
+	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={video}
@@ -503,6 +558,9 @@
 		{/if}
 		{#if ending === 'next' && upNext}
 			<PlayerEndScreen show={player.open.title} now={nowEp} ep={upNext} art={nextArt} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} windowW={winW * shrink} windowH={winH * shrink} onplay={playNext} oncancel={closePlayer} oncredits={watchCredits} onepisodes={openEpisodes} />
+		{/if}
+		{#if ending === 'movie'}
+			<PlayerMovieEnd title={player.open.title} {after} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} windowW={winW * shrink} windowH={winH * shrink} onplay={playAfter} oncancel={backToMovie} ongo={goToAfter} onagain={playAgain} oncredits={watchCredits} />
 		{/if}
 		{#if ending === 'last'}
 			<PlayerShowEnd show={player.open.title} count={countdown} {early} onback={closePlayer} oncredits={watchCredits} />

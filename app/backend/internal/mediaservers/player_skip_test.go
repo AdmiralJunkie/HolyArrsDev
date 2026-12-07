@@ -77,6 +77,8 @@ func (f *fakeIntroDB) serve(t *testing.T) string {
 			w.WriteHeader(http.StatusUnauthorized)
 		case r.URL.Path == "/v4/media" && q.Get("tvdb_id") == "100" && q.Get("season") == "1" && q.Get("episode") == "3":
 			_, _ = w.Write([]byte(`{"tvdb_id":100,"intro":[{"start_ms":null,"end_ms":85000}],"recap":[],"credits":[{"start_ms":2580000,"end_ms":null}],"preview":[]}`))
+		case r.URL.Path == "/v4/media" && q.Get("tmdb_id") == "329865" && !q.Has("season") && !q.Has("episode"):
+			_, _ = w.Write([]byte(`{"tmdb_id":329865,"intro":[],"credits":[{"start_ms":6600000,"end_ms":null}]}`))
 		case r.URL.Path == "/v4/media" && q.Get("tvdb_id") == "81189":
 			_, _ = w.Write([]byte(`{"tvdb_id":81189,"intro":[],"recap":[],"credits":[],"preview":[]}`))
 		default:
@@ -151,6 +153,37 @@ func TestPlayerSkipFromTheIntroDB(t *testing.T) {
 	}
 	if rec := playerSend(t, owner, "PUT", "/api/v1/settings/skip-times", `{"key":""}`); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"key":false`) {
 		t.Fatalf("a key can always be removed: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// A movie's play asks TheIntroDB by its TMDB id, with no season or episode,
+// and gets where its credits start.
+func TestPlayerSkipForAMovie(t *testing.T) {
+	tidb := &fakeIntroDB{}
+	t.Setenv(EnvIntroDBURL, tidb.serve(t))
+	kept := true
+	w, _, h := playerWorld(t, &kept)
+	h.MetadataOff = func() bool { return false }
+	me := playerAs(h, 1)
+	if rec := playerSend(t, settingsAs(h), "PUT", "/api/v1/settings/skip-times", `{"key":"tidb-key"}`); rec.Code != 200 {
+		t.Fatalf("save the key: %d %s", rec.Code, rec.Body)
+	}
+	var started struct {
+		Play string `json:"play"`
+	}
+	rec := playerCall(t, me, "POST", "/api/v1/player/titles/"+strconv.FormatInt(w.title, 10)+"/start")
+	if err := json.Unmarshal(rec.Body.Bytes(), &started); rec.Code != 200 || err != nil {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body)
+	}
+	body := playerCall(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/skip").Body.String()
+	if !strings.Contains(body, `"source":"theintrodb"`) || !strings.Contains(body, `"credits":{"start_ticks":66000000000,"end_ticks":0}`) || !strings.Contains(body, `"intro":null`) {
+		t.Fatalf("a movie's credits: %s", body)
+	}
+	tidb.mu.Lock()
+	q := tidb.asked[len(tidb.asked)-1]
+	tidb.mu.Unlock()
+	if !strings.Contains(q, "tmdb_id=329865") || !strings.Contains(q, "duration_ms=7200000") || strings.Contains(q, "season") || strings.Contains(q, "mapping") {
+		t.Fatalf("asked %s", q)
 	}
 }
 

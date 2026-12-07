@@ -77,7 +77,7 @@ type playSession struct {
 	session  string    // Jellyfin's PlaySessionId
 	master   string    // the master playlist's full address, without the api key
 	file     string    // when played as it is (direct play): the file's address; master is then ""
-	show     *playShow // a show's episode: what finds its skip times (player_skip.go); nil for a movie
+	skip     *playSkip // what finds its skip times (player_skip.go)
 	addrs    []string
 	index    map[string]int
 	started  time.Time

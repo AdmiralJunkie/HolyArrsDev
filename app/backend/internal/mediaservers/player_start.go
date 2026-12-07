@@ -267,8 +267,9 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	ps := &playSession{id: playID(), user: who.UserID, server: tg.server, srv: opt.srv, in: opt.in, item: tg.item}
+	ps.skip = &playSkip{ids: tg.ids}
 	if tg.show {
-		ps.show = &playShow{series: tg.series, ids: tg.ids, season: tg.season, number: tg.number}
+		ps.skip = &playSkip{series: tg.series, ids: tg.ids, season: tg.season, number: tg.number}
 	}
 	if !opt.srv.open(ctx, w, tg, ps, deref(body.Can), body.Transcode) {
 		return

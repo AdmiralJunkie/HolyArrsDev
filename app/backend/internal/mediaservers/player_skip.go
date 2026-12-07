@@ -1,7 +1,8 @@
 package mediaservers
 
-// HolyArrsDev: the parts of an episode the player can skip (intro, recap) and
-// where its end credits start (the next episode shows while they roll).
+// HolyArrsDev: the parts of an episode or a movie the player can skip (intro,
+// recap) and where its end credits start (the end screen shows while they
+// roll).
 // Jellyfin 10.10 and later keep media segments for an item when a plugin
 // fills them in (Intro Skipper, for one); without them TheIntroDB answers,
 // when the owner saved a key for it (player_introdb.go). The player asks
@@ -29,7 +30,7 @@ type skipPart struct {
 	End   int64 `json:"end_ticks"`
 }
 
-// skipTimes are an episode's parts; a nil part is not known.
+// skipTimes are a play's parts; a nil part is not known.
 type skipTimes struct {
 	Source  string    `json:"source"` // jellyfin, theintrodb, or "" (none known)
 	Intro   *skipPart `json:"intro"`
@@ -39,13 +40,16 @@ type skipTimes struct {
 
 func (s skipTimes) none() bool { return s.Intro == nil && s.Recap == nil && s.Credits == nil }
 
-// playShow is what a show's play keeps to look up its parts.
-type playShow struct {
-	series string            // the server's id for the show
+// playSkip is what a play keeps to look up its parts: a show's episode
+// (season and number set), or a movie (both 0).
+type playSkip struct {
+	series string            // a show's id on the server ("" for a movie)
 	ids    map[string]string // the Library title's source ids (tvdb, tmdb, imdb)
 	season int
 	number int
 }
+
+func (q *playSkip) movie() bool { return q.series == "" }
 
 // skipIDs are the title's ids TheIntroDB may be asked by (a TMDB id
 // copied from another source's field is left out).
@@ -53,8 +57,8 @@ func skipIDs(t mediafiles.Title) map[string]string {
 	return map[string]string{"tvdb": t.SourceIDs["tvdb"], "tmdb": t.TrustedTMDB(), "imdb": t.SourceIDs["imdb"]}
 }
 
-// playerSkip answers an episode's parts for the player: Jellyfin's media
-// segments first, else TheIntroDB. A movie has none (yet).
+// playerSkip answers a play's parts for the player: Jellyfin's media
+// segments first, else TheIntroDB.
 func (h *Handlers) playerSkip(w http.ResponseWriter, r *http.Request) {
 	who, _ := webserver.From(r.Context())
 	ps, err := h.plays.begin(who.UserID, r.PathValue("play"))
@@ -64,7 +68,7 @@ func (h *Handlers) playerSkip(w http.ResponseWriter, r *http.Request) {
 	}
 	defer h.plays.done(ps)
 	var out skipTimes
-	if ps.show != nil {
+	if ps.skip != nil {
 		ctx, cancel := context.WithTimeout(r.Context(), skipWait)
 		defer cancel()
 		out = ps.srv.segments(ctx, ps)
@@ -147,7 +151,7 @@ func earlier(a, b *skipPart) *skipPart {
 // "" for the usual aired order, or when the show can't be read.
 func jellyfinOrder(ctx context.Context, ps *playSession) string {
 	q := url.Values{"userId": {ps.in.AccountID}}
-	res, err := playerFetch(ctx, ps.server, ps.in, http.MethodGet, strings.TrimRight(ps.server.URL, "/")+"/Items/"+url.PathEscape(ps.show.series)+"?"+q.Encode(), nil)
+	res, err := playerFetch(ctx, ps.server, ps.in, http.MethodGet, strings.TrimRight(ps.server.URL, "/")+"/Items/"+url.PathEscape(ps.skip.series)+"?"+q.Encode(), nil)
 	if err != nil {
 		return ""
 	}

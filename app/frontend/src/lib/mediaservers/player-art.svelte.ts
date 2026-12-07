@@ -30,6 +30,11 @@ export class PlayerArt {
 			.catch(() => '');
 	}
 
+	/** The title's TMDB id ("" when it has no real one): a movie's end screen looks up what comes after it. */
+	tmdbId(): Promise<string> {
+		return this.tmdb;
+	}
+
 	/** An episode's still, overview and length in minutes; none of them when TMDB doesn't have the episode. */
 	async episode(season: number, number: number): Promise<EpisodeArt> {
 		const tmdb = await this.tmdb;

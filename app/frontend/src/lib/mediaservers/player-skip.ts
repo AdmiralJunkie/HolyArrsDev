@@ -1,5 +1,5 @@
-// HolyArrsDev: the parts of an episode the player marks on its progress bar and offers to skip (the intro and
-// the recap); the credits only bring the end of episode screen. Times here are in seconds.
+// HolyArrsDev: the parts of an episode or a movie the player marks on its progress bar and offers to skip (the intro and
+// the recap); the credits only bring the end screen. Times here are in seconds.
 import { TICKS, type SkipTimes } from './player-api.ts';
 
 export type PartKind = 'intro' | 'recap' | 'credits';

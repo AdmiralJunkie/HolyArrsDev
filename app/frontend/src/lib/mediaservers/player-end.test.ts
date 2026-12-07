@@ -44,8 +44,9 @@ describe('player end of episode', () => {
 	it('comes when the credits start (Jellyfin’s Outro, else TheIntroDB), else when the episode ends', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/const creditsAt = \$derived\(creditsFrom\(marks\)\);/);
-		expect(p).toMatch(/if \(s\.episode\) void skipTimes\(s\.play\)/);
-		expect(p).toMatch(/if \(creditsAt > 0 && !ending && !watchingCredits && nowEp && video && video\.currentTime >= creditsAt[^\n]*\) beginEnd\(true\);/);
+		// A movie's too: its credits bring its end screen.
+		expect(p).toMatch(/\n\t{4}void skipTimes\(s\.play\)/);
+		expect(p).toMatch(/if \(creditsAt > 0 && !ending && !watchingCredits && video && video\.currentTime >= creditsAt[^\n]*\) beginEnd\(true\);/);
 		// The credits running out before the countdown plays the next episode at once.
 		expect(p).toMatch(/if \(ending === 'next'\) \{\s*playNext\(\);/);
 		expect(p).toMatch(/function watchCredits\(\) \{\s*stopCountdown\(\);\s*early = false;\s*watchingCredits = true;/);
@@ -54,7 +55,7 @@ describe('player end of episode', () => {
 
 	it('shrinks the video to a window top left and shows the next episode beside it', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/const shrink = \$derived\(ending === 'next' && winW >= 760 \? Math\.min\(448, winW \* 0\.36\) \/ winW : 0\);/);
+		expect(p).toMatch(/const shrink = \$derived\(\(ending === 'next' \|\| ending === 'movie'\) && winW >= 760 \? Math\.min\(448, winW \* 0\.36\) \/ winW : 0\);/);
 		expect(p).toMatch(/\.video\.shrunk \{ position: relative; z-index: 2; transform: translate\(48px, 48px\) scale\(var\(--s\)\);/);
 		const e = read('./PlayerEndScreen.svelte');
 		const order = ['player-play-now', 'player-stay'].map((id) => e.indexOf(id));
@@ -69,5 +70,22 @@ describe('player end of episode', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/\{#if ending === 'last'\}\s*<PlayerShowEnd show=\{player\.open\.title\} count=\{countdown\} \{early\} onback=\{closePlayer\} oncredits=\{watchCredits\} \/>/);
 		expect(read('./PlayerShowEnd.svelte')).toMatch(/t\('mediaservers\.player\.finished', \{ title: show \}\)/);
+	});
+
+	it('a movie: its end screen offers what comes after it, looked up while it plays', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/if \(!s\.episode\) void art\.tmdbId\(\)\.then\(loadAfter\)\.then\(\(a\) => !gone && \(after = a\)\);/);
+		expect(p).toMatch(/ending = !nowEp \? 'movie' : upNext \? 'next' : 'last';/);
+		// The countdown plays what's offered when it can, else goes back to the movie's page (as Cancel does).
+		expect(p).toMatch(/function movieDone\(\) \{\s*if \(after\?\.mode !== 'none' && after\?\.item\?\.playable\) playAfter\(\);\s*else backToMovie\(\);/);
+		expect(p).toMatch(/void goto\(to\(`\/library\/\$\{open\.titleId\}`\)\)/);
+		expect(p).toMatch(/<PlayerMovieEnd [^\n]*onplay=\{playAfter\} oncancel=\{backToMovie\} ongo=\{goToAfter\} onagain=\{playAgain\} oncredits=\{watchCredits\} \/>/);
+		const e = read('./PlayerMovieEnd.svelte');
+		// N3 and N5: Play now, then Cancel; N4 and N6: Cancel, then Go to movie; N1: Back to the movie, then Play again.
+		const at = (id: string, from = 0) => e.indexOf(`data-testid="${id}"`, from);
+		expect(at('player-play-now')).toBeLessThan(at('player-stay'));
+		expect(at('player-stay', at('player-play-now'))).toBeLessThan(at('player-go-to-movie'));
+		expect(at('player-back-to-movie')).toBeLessThan(at('player-play-again'));
+		expect(e).toMatch(/\{#if item && !item\.inLibrary\}<span class="chip" data-testid="player-not-in-library">/);
 	});
 });
