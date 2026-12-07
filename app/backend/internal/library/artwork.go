@@ -12,6 +12,7 @@ import (
 	neturl "net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -71,6 +72,19 @@ const TVMazeImages = "https://static.tvmaze.com/"
 // TVDBImages is TheTVDB's picture host (posters for shows whose details
 // come from TheTVDB, #1488); matched as an exact https prefix.
 const TVDBImages = "https://artworks.thetvdb.com/"
+
+// tvdbPicturePath is a TheTVDB picture path under TVDBImages: banners/,
+// plain path parts, a picture file name.
+var tvdbPicturePath = regexp.MustCompile(`^banners/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:jpe?g|png|webp)$`)
+
+// TVDBArtworkURL is TheTVDB's picture for a path taken from
+// /api/v1/artwork/tvdb?p=; ok is false for anything that is not one.
+func TVDBArtworkURL(p string) (string, bool) {
+	if len(p) > 200 || !tvdbPicturePath.MatchString(p) {
+		return "", false
+	}
+	return TVDBImages + p, true
+}
 
 // PictureSources is the app's ArtworkCache.Allowed list for the metadata
 // server at server: TMDB, the server's own pictures, its older picture

@@ -8854,6 +8854,44 @@
         "x-holyarrs-scope": "read"
       }
     },
+    "/api/v1/artwork/tvdb": {
+      "get": {
+        "description": "A TheTVDB picture (show search and import matches when TheTVDB gives show details), fetched once from artworks.thetvdb.com into the artwork cache and served from there, so the browser never calls TheTVDB.",
+        "operationId": "tvdbArtwork",
+        "parameters": [
+          {
+            "description": "The picture's path on artworks.thetvdb.com, starting with banners/.",
+            "in": "query",
+            "name": "p",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {}
+            },
+            "description": "The picture."
+          },
+          "404": {
+            "description": "Not a TheTVDB picture path."
+          },
+          "502": {
+            "description": "TheTVDB did not give the picture."
+          }
+        },
+        "summary": "A TheTVDB picture",
+        "tags": [
+          "Library"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/artwork/{name}": {
       "get": {
         "description": "A cached picture.",

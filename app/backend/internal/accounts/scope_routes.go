@@ -274,7 +274,7 @@ func init() {
 
 		"GET /", "GET /login", "GET /plex-done", "GET /live",
 		"GET /api/v1/albums/{id}", "GET /api/v1/albums/{id}/tracks", "GET /api/v1/albums/{id}/cover", "GET /api/v1/alerts",
-		"GET /api/v1/artists/lookup", "GET /api/v1/artwork/{name}", "GET /api/v1/artwork/tmdb/{size}/{file}", "GET /api/v1/artwork/img/{kind}/{id}/{file}", "GET /api/v1/asks",
+		"GET /api/v1/artists/lookup", "GET /api/v1/artwork/{name}", "GET /api/v1/artwork/tmdb/{size}/{file}", "GET /api/v1/artwork/tvdb", "GET /api/v1/artwork/img/{kind}/{id}/{file}", "GET /api/v1/asks",
 		"GET /api/v1/asks/limit", "GET /api/v1/asks/{id}", "GET /api/v1/asks/{id}/parts", "GET /api/v1/auth/me", "GET /api/v1/auth/sso/links", "GET /api/v1/auth/plex/my-link", "GET /api/v1/auth/media-link",
 		"GET /api/v1/calendar", "GET /api/v1/downloaders", "GET /api/v1/tags",
 		"GET /api/v1/downloads", "GET /api/v1/downloads/view", "GET /api/v1/downloads/matches", "GET /api/v1/downloads/clients", "GET /api/v1/events",
@@ -299,11 +299,12 @@ func init() {
 	}
 }
 
-// Storage groups: reading them is Library work, changing them is Settings,
+// The TheTVDB picture relay, and storage groups: reading them is Library work, changing them is Settings,
 // like the Library folders they hold. Kept apart from RoutePerms, which is at
 // its size cap.
 func init() {
 	for r, p := range map[string]webserver.Perm{
+		"GET /api/v1/artwork/tvdb":           webserver.NeedSignedIn,
 		"GET /api/v1/storage-groups":         webserver.PermManageLibrary,
 		"GET /api/v1/storage-groups/place":   webserver.PermManageLibrary,
 		"POST /api/v1/storage-groups":        webserver.PermSettings,

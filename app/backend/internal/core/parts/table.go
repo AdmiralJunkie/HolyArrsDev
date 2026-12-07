@@ -517,6 +517,7 @@ var routeOwners = map[string]Owner{
 	"POST /api/v1/titles/refresh":                    Media,
 	"GET /api/v1/artwork/{name}":                     Media,
 	"GET /api/v1/artwork/tmdb/{size}/{file}":         Media,
+	"GET /api/v1/artwork/tvdb":                       Media,
 	"GET /api/v1/calendar":                           Media,
 	"GET /api/v1/pick-rules":                         Media,
 	"GET /api/v1/settings/status":                    Core,
