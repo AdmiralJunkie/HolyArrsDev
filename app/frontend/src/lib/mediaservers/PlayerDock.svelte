@@ -2,8 +2,8 @@
 	// HolyArrsDev: the player's controls, design B (the Floating dock): one frosted pill along the bottom with
 	// Play/Pause (white), back and forward 10 seconds, the time played, the progress bar, the time left, Volume
 	// (a slider opens beside it on hover), Picture in picture where the browser has it (P1), and Full screen.
-	// A show's dock has Episodes (E1) after Volume, which opens the Episodes panel; Subtitles and Settings join it
-	// with their panels.
+	// A show's dock has Episodes (E1) after Volume, which opens the Episodes panel. Subtitles and audio (CC) and
+	// Settings follow it: both open the Settings panel, on Subtitles and on Quality (step 4).
 	// During an intro or a recap a Skip button sits after the time played (K3 with L5's outlined pill, filling as
 	// the part runs). stub: the controls are hidden, so the dock shrinks to just that button with the time left in
 	// the part beside it (L2); the button slides along as the dock narrows, and back as it grows.
@@ -14,7 +14,7 @@
 	import type { PlayerMedia } from './player-media.svelte.ts';
 	import { through, type Part } from './player-skip.ts';
 
-	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip, onepisodes, episodesOpen = false }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: () => void; onepisodes?: () => void; episodesOpen?: boolean } = $props();
+	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip, onepisodes, episodesOpen = false, onsubtitles, onsettings, panel = null }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: () => void; onepisodes?: () => void; episodesOpen?: boolean; onsubtitles?: () => void; onsettings?: () => void; panel?: 'subtitles' | 'settings' | null } = $props();
 
 	const left = $derived(Math.max(0, media.length - media.time));
 	const volIcon = $derived(media.muted || media.volume === 0 ? 'muted' : media.volume < 0.5 ? 'volumeLow' : 'volume');
@@ -54,6 +54,12 @@
 		</span>
 		{#if onepisodes}
 			<button type="button" class="b" class:on={episodesOpen} aria-label={t('mediaservers.player.episodes')} title={t('mediaservers.player.episodes')} aria-expanded={episodesOpen} onclick={onepisodes} data-testid="player-episodes-button"><PlayerIcon name="episodes" /></button>
+		{/if}
+		{#if onsubtitles}
+			<button type="button" class="b" class:on={panel === 'subtitles'} aria-label={t('mediaservers.player.subsAndAudio')} title={t('mediaservers.player.subsAndAudio')} aria-expanded={panel === 'subtitles'} onclick={onsubtitles} data-testid="player-subtitles-button"><PlayerIcon name="subtitles" /></button>
+		{/if}
+		{#if onsettings}
+			<button type="button" class="b" class:on={panel === 'settings'} aria-label={t('mediaservers.player.settings')} title={t('mediaservers.player.settings')} aria-expanded={panel === 'settings'} onclick={onsettings} data-testid="player-settings-button"><PlayerIcon name="settings" /></button>
 		{/if}
 		{#if media.canPip}
 			<button type="button" class="b" class:on={media.pip} aria-label={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} title={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} onclick={() => media.togglePip()} data-testid="player-pip"><PlayerIcon name={media.pip ? 'pipBack' : 'pip'} /></button>

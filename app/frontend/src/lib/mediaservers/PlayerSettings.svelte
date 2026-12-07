@@ -1,0 +1,144 @@
+<script lang="ts">
+	// HolyArrsDev: the player's Settings panel (designs S1 to S5, in the Episodes panel's look). Four tabs: Subtitles
+	// and Audio (the dock's CC button opens it on Subtitles), Quality and Speed (its Settings button opens it on
+	// Quality). The ticked row is what plays. Text subtitles switch at once; picture subtitles, another audio track and
+	// another quality start the play again where it is (the player says so while it does, S5). Quality's options
+	// faster than the measured connection are greyed but can still be picked. State: player-settings.svelte.ts.
+	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import PlayerIcon from './PlayerIcon.svelte';
+	import { fmt } from './player-controls.ts';
+	import type { PlayerSettings } from './player-settings.svelte.ts';
+	import { audioLine, QUALITIES, qualityName, SPEEDS, subtitleLine, tooFast, trackName, type SettingsTab } from './player-tracks.ts';
+
+	let { s, time, onclose }: { s: PlayerSettings; time: number; onclose: () => void } = $props();
+
+	type Row = { key: string; name: string; line: string; on: boolean; slow?: boolean; pick: () => void };
+	const tab = $derived<SettingsTab>(s.open ?? 'subs');
+	const TABS: [SettingsTab, string][] = [
+		['subs', 'mediaservers.player.tabSubs'],
+		['audio', 'mediaservers.player.tabAudio'],
+		['quality', 'mediaservers.player.tabQuality'],
+		['speed', 'mediaservers.player.tabSpeed']
+	];
+	const tr = $derived(s.tracks);
+	const rows = $derived.by<Row[]>(() => {
+		switch (tab) {
+			case 'subs':
+				return [
+					{ key: 'off', name: t('mediaservers.player.subsOff'), line: '', on: s.shown < 0, pick: () => s.pickSubtitle(-1) },
+					...(tr?.subtitles ?? []).map((x) => ({ key: String(x.index), name: trackName(x), line: subtitleLine(x), on: s.shown === x.index, pick: () => s.pickSubtitle(x.index) }))
+				];
+			case 'audio':
+				return (tr?.audio ?? []).map((x) => ({ key: String(x.index), name: trackName(x), line: audioLine(x), on: s.audio === x.index, pick: () => s.pickAudio(x.index) }));
+			case 'quality':
+				return QUALITIES.map((q) => ({
+					key: String(q),
+					name: qualityName(q),
+					line: tooFast(q, s.mbps) ? t('mediaservers.player.qualitySlow') : q === 'auto' ? t('mediaservers.player.qualityAutoLine') : q === 'original' ? [tr?.video, tr?.source_bitrate ? t('mediaservers.player.mbps', { n: Math.round(tr.source_bitrate / 1e5) / 10 }) : ''].filter(Boolean).join(' · ') : t('mediaservers.player.qualityTranscoded'),
+					on: s.quality === q,
+					slow: tooFast(q, s.mbps),
+					pick: () => s.pickQuality(q)
+				}));
+			default:
+				return SPEEDS.map((x) => ({ key: String(x), name: x === 1 ? t('mediaservers.player.speedNormal') : `${x}×`, line: '', on: s.speed === x, pick: () => s.pickSpeed(x) }));
+		}
+	});
+	const heading = $derived(tab === 'subs' || tab === 'audio' ? t('mediaservers.player.subsAndAudio') : t('mediaservers.player.settings'));
+	const note = $derived(
+		tab === 'audio' && rows.length > 1
+			? t('mediaservers.player.audioNote', { time: fmt(time) })
+			: tab === 'quality'
+				? (s.mbps !== null ? t('mediaservers.player.measured', { n: s.mbps }) + ' ' : '') + t('mediaservers.player.qualityNote', { time: fmt(time) })
+				: ''
+	);
+	const foot = $derived(
+		tab === 'speed'
+			? t('mediaservers.player.speedFoot')
+			: tab === 'quality'
+				? s.method === 'direct'
+					? [t('mediaservers.player.directPlay'), tr?.video].filter(Boolean).join(' · ')
+					: [t('mediaservers.player.transcoding', { n: Math.round((tr?.max_bitrate ?? 0) / 1e5) / 10 }), tr?.video].filter(Boolean).join(' · ')
+				: t('mediaservers.player.profileFoot')
+	);
+	let head = $state<HTMLElement>();
+	$effect(() => {
+		head?.focus();
+	});
+	function key(e: KeyboardEvent) {
+		if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+		const at = TABS.findIndex(([k]) => k === tab);
+		const next = TABS[(at + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length][0];
+		e.preventDefault();
+		s.open = next;
+		queueMicrotask(() => (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+	}
+</script>
+
+<aside class="panel" aria-label={heading} data-testid="player-settings">
+	<header>
+		<h2 bind:this={head} tabindex="-1">{heading}</h2>
+		<button type="button" class="x" aria-label={t('mediaservers.player.closePanel')} title={t('mediaservers.player.closePanel')} onclick={onclose} data-testid="player-settings-close"><PlayerIcon name="close" size={20} /></button>
+	</header>
+	<div class="tabs" role="tablist" tabindex="-1" onkeydown={key}>
+		{#each TABS as [k, words] (k)}
+			<button type="button" role="tab" aria-selected={tab === k} tabindex={tab === k ? 0 : -1} class:on={tab === k} onclick={() => (s.open = k)} data-testid="player-tab-{k}">{t(words)}</button>
+		{/each}
+	</div>
+	{#if note}<p class="note" data-testid="player-settings-note"><PlayerIcon name="info" size={18} /><span>{note}</span></p>{/if}
+	<div class="list" role="tabpanel">
+		{#if !tr && (tab === 'subs' || tab === 'audio')}
+			<p class="empty">{t('mediaservers.player.noTracks')}</p>
+		{:else}
+			<ul>
+				{#each rows as r (r.key)}
+					<li>
+						<button type="button" class="row" class:on={r.on} class:slow={r.slow} aria-pressed={r.on} onclick={r.pick} data-testid="player-setting-{tab}-{r.key}">
+							<span class="words"><b dir="auto">{r.name}</b>{#if r.line}<small>{r.line}</small>{/if}</span>
+							{#if r.on}<span class="tick"><PlayerIcon name="check" size={22} /></span>{/if}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
+	<p class="foot">{foot}</p>
+</aside>
+
+<style>
+	/* Design D's side panel, as the Episodes panel: frosted, on the right, the dock narrows beside it. */
+	.panel { position: absolute; z-index: 3; top: 16px; right: 16px; bottom: 16px; width: min(376px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; border-radius: 18px; background: rgb(14 14 20 / 80%); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; animation: in 0.22s cubic-bezier(.2, .8, .2, 1) both; }
+	@keyframes in { from { opacity: 0; transform: translateX(24px); } }
+	header { display: flex; align-items: center; gap: 6px; padding: 12px 10px 0 18px; }
+	h2 { flex: 1; min-width: 0; margin: 0; font: 600 17px/1.3 var(--font-ui); outline: none; }
+	.x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
+	.x:hover { background: rgb(255 255 255 / 14%); }
+	button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 14px; padding: 4px; border-radius: 12px; background: rgb(255 255 255 / 8%); }
+	.tabs button { height: 34px; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: #fff; font: 500 13px/1 var(--font-ui); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.tabs button:hover { background: rgb(255 255 255 / 10%); }
+	.tabs button.on { background: #fff; color: #111; }
+	.note { display: flex; gap: 10px; align-items: center; margin: 0 14px; padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / 6%); font: 400 13px/1.4 var(--font-ui); color: rgb(255 255 255 / 80%); }
+	.note :global(svg) { flex: none; }
+	.list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 0 10px; }
+	/* The HolyArrs pill scroll bar, in white for the dark panel (as the Episodes panel). */
+	.list::-webkit-scrollbar { width: 12px; background: transparent; }
+	.list::-webkit-scrollbar-track { margin: 4px; border: 3px solid transparent; border-radius: 12px; background: rgb(255 255 255 / 6%) padding-box; }
+	.list::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+	.list::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 12px; background: rgb(255 255 255 / 26%) padding-box; }
+	.list::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 40%) padding-box; }
+	@supports not selector(::-webkit-scrollbar) { .list { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 24%) transparent; } }
+	ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+	.row { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; text-align: start; cursor: pointer; }
+	.row:hover { background: rgb(255 255 255 / 8%); }
+	.row.on { background: rgb(255 255 255 / 10%); }
+	.row.slow { opacity: 0.5; }
+	.row.slow small { color: #ffb4a8; opacity: 1; }
+	.words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+	b { font: 500 15px/1.3 var(--font-ui); }
+	small { font: 400 12px/1.3 var(--font-ui); opacity: 0.66; }
+	.tick { flex: none; display: grid; color: #e5484d; }
+	.empty { margin: 16px 6px; font: 400 14px/1.5 var(--font-ui); opacity: 0.75; }
+	.foot { margin: 0 18px; font: 400 12px/1.5 var(--font-ui); color: rgb(255 255 255 / 60%); }
+	@media (max-width: 640px) { .panel { top: 8px; right: 8px; bottom: 8px; width: calc(100vw - 16px); } }
+	@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+</style>

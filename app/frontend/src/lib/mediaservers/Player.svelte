@@ -23,6 +23,9 @@
 	// A movie gets the same skip times; when its credits start (else when it ends) its end screen (N1, N3 to N6,
 	// PlayerMovieEnd) offers the next part of its collection or a similar movie, looked up while it plays
 	// (player-after.ts); a countdown that doesn't play one closes the player and goes back to the movie's page.
+	// The dock's Subtitles and audio and Settings buttons open the Settings panel (step 4, S1 to S5, PlayerSettings):
+	// text subtitles are drawn on the video (PlayerSubtitles), another track or quality starts the play again where it
+	// is; a show's next episode starts with tracks like the ones playing (player-settings.svelte.ts).
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -38,6 +41,10 @@
 	import PlayerShowEnd from './PlayerShowEnd.svelte';
 	import PlayerEpisodes from './PlayerEpisodes.svelte';
 	import PlayerMovieEnd from './PlayerMovieEnd.svelte';
+	import PlayerSettings from './PlayerSettings.svelte';
+	import PlayerSubtitles from './PlayerSubtitles.svelte';
+	import { PlayerSettings as SettingsState } from './player-settings.svelte.ts';
+	import type { SettingsTab } from './player-tracks.ts';
 	import { loadAfter, type MovieAfter } from './player-after.ts';
 	import { goto } from '$app/navigation';
 	import { appPath, detailPath, to } from '#lib/core/paths.ts';
@@ -110,10 +117,20 @@
 	const shrink = $derived((ending === 'next' || ending === 'movie') && winW >= 760 ? Math.min(448, winW * 0.36) / winW : 0);
 
 	const at = () => (video && Number.isFinite(video.currentTime) ? video.currentTime * TICKS : undefined);
+	const settings = new SettingsState({
+		restart: () => again(at() ?? 0, false),
+		report: (i) => current && void reportProgress(current, at() ?? 0, video?.paused ?? false, 'timeupdate', i),
+		rate: (x) => {
+			if (!video) return;
+			video.defaultPlaybackRate = x;
+			video.playbackRate = x;
+		}
+	});
+	const panelOf = (x: SettingsTab | null) => (x ? (x === 'subs' || x === 'audio' ? 'subtitles' : 'settings') : null);
 
 	$effect(() => {
 		const open = player.open;
-		if (!open) return;
+		if (!open) return settings.reset();
 		const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		phase = 'starting';
 		error = '';
@@ -132,6 +149,8 @@
 		queueMicrotask(() => closeBtn?.focus());
 		void (async () => {
 			try {
+				// The connection, timed while the rest starts (Quality: Auto, and the options too fast for it).
+				const measuring = settings.measure();
 				// Where I stopped last; a failed look just starts from the beginning.
 				const p = await canPlay(open.titleId, open.episode).catch(() => null);
 				if (gone) return;
@@ -145,6 +164,9 @@
 				const episode = open.episode ?? (nowEp ? { season: nowEp.season, episode: nowEp.episode } : undefined);
 				const again = next;
 				next = null;
+				// Another film or episode: Jellyfin picks its tracks (like the ones carried from the episode before).
+				if (!again) settings.newItem();
+				settings.stopped();
 				let from = again?.from ?? 0;
 				if (here && offerResume(here) && !again) {
 					resumeAt = here.resume_ticks ?? 0;
@@ -155,13 +177,16 @@
 					phase = 'starting';
 				}
 				const server = open.server ?? on?.id;
-				const s = await startPlay(open.titleId, from, again?.transcode ? { transcode: true, server, episode } : { can: browserCan(), server, episode });
+				await measuring;
+				if (gone) return;
+				const s = await startPlay(open.titleId, from, { ...settings.startOptions(browserCan(), again?.transcode), server, episode });
 				if (gone) {
 					void stopPlay(s.play, s.start_ticks);
 					return;
 				}
 				current = s.play;
 				playingOn = s.server;
+				settings.started(s);
 				// The Library's Play labels name the server I last played from: ask them again.
 				forgetPlay();
 				// A show: the episode playing, and the one after it for Next episode and Up next.
@@ -214,7 +239,7 @@
 		awake = true;
 		clearTimeout(hideTimer);
 		hideTimer = setTimeout(() => {
-			if (media.playing && !overDock && !episodesOpen) awake = false;
+			if (media.playing && !overDock && !episodesOpen && !settings.open) awake = false;
 		}, 3000);
 	}
 
@@ -364,6 +389,7 @@
 		stopCountdown();
 		episodesOpen = false;
 		if (!open) return;
+		settings.carry();
 		player.open = { ...open, server: open.server ?? playingOn, episode: { season: e.season, episode: e.episode } };
 	}
 
@@ -372,7 +398,22 @@
 		clearInterval(countTimer);
 		countTimer = undefined;
 		episodesOpen = !episodesOpen;
+		settings.open = null;
 		poke();
+	}
+
+	/** The Settings panel on a tab; its button again closes it (the other button moves it to its own tabs). */
+	function openPanel(tab: SettingsTab) {
+		settings.open = panelOf(settings.open) === panelOf(tab) ? null : tab;
+		episodesOpen = false;
+		poke();
+	}
+
+	function closeSettings() {
+		const which = panelOf(settings.open);
+		settings.open = null;
+		poke();
+		queueMicrotask(() => root?.querySelector<HTMLElement>(`[data-testid="player-${which}-button"]`)?.focus());
 	}
 
 	function closeEpisodes() {
@@ -491,6 +532,11 @@
 	}
 
 	function onkey(e: KeyboardEvent) {
+		if (e.key === 'Escape' && settings.open) {
+			e.preventDefault();
+			closeSettings();
+			return;
+		}
 		if (e.key === 'Escape' && episodesOpen) {
 			e.preventDefault();
 			closeEpisodes();
@@ -513,7 +559,7 @@
 <svelte:window bind:innerWidth={winW} bind:innerHeight={winH} onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
-	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
+	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={video}
@@ -539,6 +585,7 @@
 				<button type="button" class="pip-back" onclick={() => media.togglePip()} data-testid="player-pip-back"><PlayerIcon name="pipBack" size={20} />{t('mediaservers.player.pipBack')}</button>
 			</div>
 		{/if}
+		{#if phase === 'playing' && !ending && !media.pip}<PlayerSubtitles cues={settings.cues} time={media.time} lifted={awake} />{/if}
 		<div class="top" onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} role="presentation">
 			<span class="title-chip">
 			<button bind:this={closeBtn} type="button" class="close" aria-label={t('mediaservers.player.close')} title={t('mediaservers.player.close')} onclick={closePlayer} data-testid="player-close"><Icon name="back" size={22} /></button>
@@ -550,10 +597,10 @@
 		</div>
 		{#if phase === 'playing'}
 			<div class="dock-wrap" class:keep={!awake && !!live} onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={poke} role="presentation">
-				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} />
+				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} onsubtitles={() => openPanel('subs')} onsettings={() => openPanel('quality')} panel={panelOf(settings.open)} />
 			</div>
 		{/if}
-		{#if upNext && phase === 'playing' && !ending && !episodesOpen}
+		{#if upNext && phase === 'playing' && !ending && !episodesOpen && !settings.open}
 			<PlayerNextCard ep={upNext} art={nextArt} fallback={art.backdrop} faded={!awake} onplay={playNext} />
 		{/if}
 		{#if ending === 'next' && upNext}
@@ -568,7 +615,8 @@
 		{#if episodesOpen && nowEp}
 			<PlayerEpisodes titleId={player.open.titleId} server={playingOn} now={nowEp} {art} onplay={playEpisode} onclose={closeEpisodes} />
 		{/if}
-		{#if phase === 'starting'}<p class="note" role="status" data-testid="player-starting">{t('mediaservers.player.starting')}</p>{/if}
+		{#if settings.open}<PlayerSettings s={settings} time={media.time} onclose={closeSettings} />{/if}
+		{#if phase === 'starting'}<p class="note" role="status" data-testid="player-starting">{#if settings.switching}<span class="spin still"></span>{/if}{settings.switching || t('mediaservers.player.starting')}</p>{/if}
 		{#if phase === 'asking'}
 			<div class="note ask" role="group" aria-label={t('mediaservers.player.resumeAsk')} data-testid="player-resume">
 				<p>{t('mediaservers.player.resumeAsk')}</p>
@@ -619,6 +667,8 @@
 	/* Waiting for the stream: a ring in the middle. */
 	.spin { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 25%); border-top-color: #fff; animation: spin 0.9s linear infinite; pointer-events: none; }
 	@keyframes spin { to { transform: rotate(360deg); } }
+	/* S5: switching a track or the quality: the ring above the words. */
+	.spin.still { position: static; display: block; margin: 0 auto 14px; }
 	/* P4: the video plays in its own small window; the player says so and offers it back. */
 	.pip-note { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: #0b0c12; }
 	.pip-mark { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: rgb(255 255 255 / 10%); }

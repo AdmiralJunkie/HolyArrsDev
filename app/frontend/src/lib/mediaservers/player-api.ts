@@ -10,7 +10,16 @@ export type EpisodePick = { season: number; episode: number };
  * method: direct plays the file as it is (url is the file), transcode plays HLS (url is the master playlist). A show's
  * play names its episode and the one after it (next: null after the last).
  */
-export type Started = { play: string; url: string; method: 'direct' | 'transcode'; server: number; title: string; runtime_ticks: number; start_ticks: number; episode?: Episode; next?: Episode | null };
+export type Started = { play: string; url: string; method: 'direct' | 'transcode'; server: number; title: string; runtime_ticks: number; start_ticks: number; episode?: Episode; next?: Episode | null; tracks?: Tracks };
+/** HolyArrsDev: an audio or subtitle track of a play (index: the server's stream index; text: subtitles the player draws). */
+export type Track = { index: number; language?: string; title: string; codec?: string; channels?: number; default?: boolean; forced?: boolean; hearing_impaired?: boolean; text?: boolean; external?: boolean };
+/** A play's tracks and the ones playing (-1: none); burned: the subtitles are in the picture; max_bitrate 0: played as it is. */
+export type Tracks = { audio: Track[]; subtitles: Track[]; audio_index: number; subtitle_index: number; burned: boolean; video: string; source_bitrate: number; max_bitrate: number };
+/** A track the episode before played, for the next one's (rel: its place among its kind). */
+export type LikeTrack = { codec: string; title: string; language: string; rel: number };
+export type Like = { audio?: LikeTrack; subtitle?: LikeTrack; subtitle_off?: boolean };
+/** How to start: the tracks (subtitle -1: none), the most the stream may use in bits a second, Quality Original. */
+export type StartTracks = { audio?: number; subtitle?: number; maxBitrate?: number; original?: boolean; like?: Like };
 /** One part of an episode, in ticks; end_ticks 0 runs to the end of the file. */
 export type SkipPart = { start_ticks: number; end_ticks: number };
 /** Where a play's intro, recap and end credits are (null: not known), and who said so ('': nobody). */
@@ -32,13 +41,18 @@ export const canPlay = (titleId: number, ep?: EpisodePick) => api.get<Playable>(
  * Starts a movie at startTicks (0 is the beginning). With can, Jellyfin plays the file as it is when this browser
  * can; transcode asks for the HLS stream anyway (after the browser failed on the file).
  */
-export const startPlay = (titleId: number, startTicks = 0, opts: { can?: BrowserCan; transcode?: boolean; server?: number; episode?: EpisodePick } = {}) =>
+export const startPlay = (titleId: number, startTicks = 0, opts: { can?: BrowserCan; transcode?: boolean; server?: number; episode?: EpisodePick } & StartTracks = {}) =>
 	api.post<Started>(`/player/titles/${titleId}/start`, {
 		start_ticks: Math.max(0, Math.round(startTicks)),
 		...(opts.can ? { can: opts.can } : {}),
 		...(opts.transcode ? { transcode: true } : {}),
 		...(opts.server ? { server: opts.server } : {}),
-		...(opts.episode ? { season: opts.episode.season, episode: opts.episode.episode } : {})
+		...(opts.episode ? { season: opts.episode.season, episode: opts.episode.episode } : {}),
+		...(opts.audio !== undefined ? { audio: opts.audio } : {}),
+		...(opts.subtitle !== undefined ? { subtitle: opts.subtitle } : {}),
+		...(opts.maxBitrate ? { max_bitrate: Math.round(opts.maxBitrate) } : {}),
+		...(opts.original ? { original: true } : {}),
+		...(opts.like ? { like: opts.like } : {})
 	});
 
 /** An episode's short name: S1 E3, or S1 E1–2 for a file holding both. */
@@ -72,8 +86,8 @@ export function browserCan(v: Pick<HTMLVideoElement, 'canPlayType'> | null = typ
 }
 
 /** Tells Jellyfin where I am in a play, so the dashboard shows it and the resume point keeps. Best effort. */
-export function reportProgress(play: string, ticks: number, paused: boolean, event: ProgressEvent): Promise<void> {
-	return api.post<void>(`/player/plays/${play}/progress`, { position_ticks: Math.max(0, Math.round(ticks)), paused, event }).catch(() => {});
+export function reportProgress(play: string, ticks: number, paused: boolean, event: ProgressEvent, subtitle?: number): Promise<void> {
+	return api.post<void>(`/player/plays/${play}/progress`, { position_ticks: Math.max(0, Math.round(ticks)), paused, event, ...(subtitle !== undefined ? { subtitle_index: subtitle } : {}) }).catch(() => {});
 }
 
 /** Ends a play at ticks so Jellyfin keeps the resume point and stops transcoding; also sent as the page goes, so it may outlive it. */

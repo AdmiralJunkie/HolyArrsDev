@@ -114,7 +114,7 @@ describe('direct play', () => {
 	});
 	it('the player offers direct play, and plays a file it fails on again as a transcode from where it got to', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/startPlay\(open\.titleId, from, again\?\.transcode \? \{ transcode: true, server, episode \} : \{ can: browserCan\(\), server, episode \}\)/);
+		expect(p).toMatch(/startPlay\(open\.titleId, from, \{ \.\.\.settings\.startOptions\(browserCan\(\), again\?\.transcode\), server, episode \}\)/);
 		expect(p).toMatch(/const ticks = \(v\.currentTime > 0 \? v\.currentTime : startAt\) \* TICKS;\s*again\(ticks, true\);/);
 		expect(p).toMatch(/v\.removeEventListener\('error', failed\);/);
 	});
@@ -147,7 +147,7 @@ describe('play menu and library play', () => {
 		const core = read('../core/trailer/theater.svelte.ts');
 		expect(core).toMatch(/wantTimer \?\?= setTimeout\(askPlay, 40\);/);
 		expect(core).toMatch(/for \(let i = 0; i < ids\.length; i \+= 500\)/);
-		expect(read('./Player.svelte')).toMatch(/playingOn = s\.server;\s*\/\/[^\n]*\n\s*forgetPlay\(\);/);
+		expect(read('./Player.svelte')).toMatch(/playingOn = s\.server;\s*settings\.started\(s\);\s*\/\/[^\n]*\n\s*forgetPlay\(\);/);
 	});
 });
 
@@ -171,7 +171,7 @@ describe('shows', () => {
 	it('the player names the episode, offers the Next card, and counts down at the end of an episode', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/\{#if nowEp\}<span class="ep" dir="auto" data-testid="player-episode">\{epLine\(nowEp\)\}<\/span>\{\/if\}/);
-		expect(p).toMatch(/\{#if upNext && phase === 'playing' && !ending && !episodesOpen\}\s*<PlayerNextCard ep=\{upNext\}[^\n]*onplay=\{playNext\} \/>/);
+		expect(p).toMatch(/\{#if upNext && phase === 'playing' && !ending && !episodesOpen && !settings\.open\}\s*<PlayerNextCard ep=\{upNext\}[^\n]*onplay=\{playNext\} \/>/);
 		expect(p).toMatch(/const UP_NEXT_SECONDS = 10;/);
 		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) \(ending === 'next' \? playNext : ending === 'movie' \? movieDone : closePlayer\)\(\);/);
 		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode: \{ season: e\.season, episode: e\.episode \} \};/);
