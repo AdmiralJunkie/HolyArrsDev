@@ -415,6 +415,12 @@
 	let askArtist: ReturnType<typeof AskArtistDialog> | undefined = $state();
 	/** The + on a movie or show card asks or adds as on Explore. */
 	let flow: ReturnType<typeof QuickAsk> | undefined = $state();
+	/** A show added or asked for from its card: the card reads so from now on. */
+	function patchShow(key: string, s: LookupShow, change: Partial<LookupShow>) {
+		const list = groups.show;
+		const i = list?.findIndex((c) => c.key === key) ?? -1;
+		if (list && i >= 0) list[i] = showCard({ ...s, ...change }, i);
+	}
 </script>
 
 <svelte:head><title>{searched ? t('discover.search.searchTitle', { searched }) : t('discover.search.search')} · HolyArrs</title></svelte:head>
@@ -441,6 +447,15 @@
 			{#snippet action()}
 				{#if manage}<Button variant="primary" icon="plus" onclick={() => addArtist?.open(a)}>{t('discover.search.add')}</Button>
 				{:else}<Button variant="primary" icon="wish" onclick={() => askArtist?.open(a)}>{a.ask ? t('discover.search.askToo') : t('discover.search.ask')}</Button>{/if}
+			{/snippet}
+		</WideCard>
+	{:else if c.show && !c.show.title_id && !c.show.never_add && (manage || (session.can('ask') && !c.show.ask?.mine))}
+		<!-- A show TMDB does not know has no title page: like an artist, its card adds or asks for it by its own id (#1487). -->
+		{@const sh = c.show}
+		<WideCard cover title={c.name} image={c.wide} poster={c.image} logo={c.logo} art={c.art} kind="show" subtitle={c.subtitle} owned={c.owned} typed={scope === 'all'}>
+			{#snippet action()}
+				{#if manage}<Button variant="primary" icon="plus" onclick={() => flow?.openShow(sh, 'add', (ch) => patchShow(c.key, sh, ch))}>{t('discover.search.add')}</Button>
+				{:else}<Button variant="primary" icon="wish" onclick={() => flow?.openShow(sh, 'ask', (ch) => patchShow(c.key, sh, ch))}>{sh.ask ? t('discover.search.askToo') : t('discover.search.ask')}</Button>{/if}
 			{/snippet}
 		</WideCard>
 	{:else}
