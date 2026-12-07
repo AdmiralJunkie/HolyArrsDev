@@ -9,15 +9,17 @@ import "github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 // the play belongs to the caller. A read key may use the GETs.
 func init() {
 	for r, need := range map[string]webserver.Perm{
-		"GET /api/v1/player/titles":                   webserver.NeedSignedIn,
-		"GET /api/v1/player/titles/{id}":              webserver.NeedSignedIn,
-		"POST /api/v1/player/titles/{id}/start":       webserver.NeedSignedIn,
-		"GET /api/v1/player/plays/{play}/master.m3u8": webserver.NeedSignedIn,
-		"GET /api/v1/player/plays/{play}/part/{n}":    webserver.NeedSignedIn,
-		"GET /api/v1/player/plays/{play}/file":        webserver.NeedSignedIn,
-		"POST /api/v1/player/plays/{play}/progress":   webserver.NeedSignedIn,
-		"POST /api/v1/player/plays/{play}/stop":       webserver.NeedSignedIn,
-		"GET /api/v1/player/plays/{play}/skip":        webserver.NeedSignedIn,
+		"GET /api/v1/player/titles":                         webserver.NeedSignedIn,
+		"GET /api/v1/player/titles/{id}":                    webserver.NeedSignedIn,
+		"POST /api/v1/player/titles/{id}/start":             webserver.NeedSignedIn,
+		"GET /api/v1/player/plays/{play}/master.m3u8":       webserver.NeedSignedIn,
+		"GET /api/v1/player/plays/{play}/part/{n}":          webserver.NeedSignedIn,
+		"GET /api/v1/player/plays/{play}/file":              webserver.NeedSignedIn,
+		"POST /api/v1/player/plays/{play}/progress":         webserver.NeedSignedIn,
+		"POST /api/v1/player/plays/{play}/stop":             webserver.NeedSignedIn,
+		"GET /api/v1/player/plays/{play}/skip":              webserver.NeedSignedIn,
+		"GET /api/v1/player/plays/{play}/subtitles/{index}": webserver.NeedSignedIn,
+		"GET /api/v1/player/speed":                          webserver.NeedSignedIn,
 		// The owner's TheIntroDB key for the player's skip times.
 		"GET /api/v1/settings/skip-times":       webserver.PermSettings,
 		"PUT /api/v1/settings/skip-times":       webserver.PermSettings,
@@ -32,6 +34,8 @@ func init() {
 		"GET /api/v1/player/plays/{play}/part/{n}",
 		"GET /api/v1/player/plays/{play}/file",
 		"GET /api/v1/player/plays/{play}/skip",
+		"GET /api/v1/player/plays/{play}/subtitles/{index}",
+		"GET /api/v1/player/speed",
 		"GET /api/v1/settings/skip-times",
 	} {
 		ReadRoutes[r] = true

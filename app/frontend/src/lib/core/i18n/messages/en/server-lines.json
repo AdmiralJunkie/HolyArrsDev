@@ -2517,5 +2517,6 @@
 	"server.mediaservers.the-playlist-could-not-be-read": "the playlist could not be read",
 	"server.mediaservers.send-ids-1-to-500-title": "send ids: 1 to 500 title ids",
 	"server.mediaservers.connect-a-jellyfin-plex-or-emby": "connect a Jellyfin, Plex or Emby server first",
-	"server.mediaservers.metadata-lookups-are-off-so-theintrodb": "metadata lookups are off, so TheIntroDB is too"
+	"server.mediaservers.metadata-lookups-are-off-so-theintrodb": "metadata lookups are off, so TheIntroDB is too",
+	"server.mediaservers.no-such-subtitle-track": "no such subtitle track"
 }

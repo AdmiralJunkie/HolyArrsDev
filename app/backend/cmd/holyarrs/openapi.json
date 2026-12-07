@@ -26569,6 +26569,10 @@
                   },
                   "position_ticks": {
                     "type": "integer"
+                  },
+                  "subtitle_index": {
+                    "description": "The text subtitle track the player now shows (-1: none), switched without a restart.",
+                    "type": "integer"
                   }
                 },
                 "type": "object"
@@ -26754,6 +26758,105 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/player/plays/{play}/subtitles/{index}": {
+      "get": {
+        "description": "HolyArrsDev fork. One of the play's text subtitle tracks (an index from the start answer's tracks.subtitles with text true) as WebVTT, relayed from the media server, for the player to draw. Any text track, so the player switches them without a restart. Only the person playing may ask. Private, no-store.",
+        "operationId": "getPlayerSubtitles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/vtt": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The subtitles."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such play of yours, or no such text subtitle track."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The media server did not give them."
+          }
+        },
+        "summary": "Subtitles of a play",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/player/speed": {
+      "get": {
+        "description": "HolyArrsDev fork. kb KiB of noise (256 when not given, at most 8192), for the player to time how fast HolyArrs reaches the browser: Quality's Auto limit and the options faster than the connection. Private, no-store.",
+        "operationId": "playerSpeedTest",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kb",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The noise."
+          }
+        },
+        "summary": "Time the connection",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/player/titles": {
       "get": {
         "description": "HolyArrsDev fork. For many Library titles at once (ids: a comma list of 1 to 500 title ids), the ones the signed-in person can play here (a connected media server keeps their sign-in and has the title), each with the server Play offers first (the one they last played from, else the first). Titles that can't be played are left out.",
@@ -26908,7 +27011,7 @@
     },
     "/api/v1/player/titles/{id}/start": {
       "post": {
-        "description": "HolyArrsDev fork. Starts a movie for the signed-in person: their own kept Jellyfin sign-in asks the server for a transcoded HLS stream (H.264 and AAC; direct play is off for now), so their Jellyfin library limits apply. Answers the play id and the address of its relayed master playlist. A person has at most two plays going (a new one ends their oldest); one nobody asks anything of for two minutes ends. Errors carry a reason as GET /api/v1/player/titles/{id} does, plus busy. An optional body {\"start_ticks\": n} starts from a resume point (a point past the end starts from the beginning); HolyArrs then reports the play to Jellyfin as started.",
+        "description": "HolyArrsDev fork. Starts a movie for the signed-in person: their own kept Jellyfin sign-in asks the server for a transcoded HLS stream (H.264 and AAC; direct play is off for now), so their Jellyfin library limits apply. Answers the play id and the address of its relayed master playlist. A person has at most two plays going (a new one ends their oldest); one nobody asks anything of for two minutes ends. Errors carry a reason as GET /api/v1/player/titles/{id} does, plus busy. An optional body {\"start_ticks\": n} starts from a resume point (a point past the end starts from the beginning); HolyArrs then reports the play to Jellyfin as started. HolyArrsDev step 4: the body may name the audio and subtitle tracks and the quality, and the answer lists the tracks (tracks); the tracks playing are reported to Jellyfin, so it remembers them when the person's profile says to.",
         "operationId": "startPlayer",
         "parameters": [
           {
@@ -26925,6 +27028,10 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "audio": {
+                    "description": "The audio track to play (an index from tracks.audio); none: Jellyfin's pick from the person's profile. A browser plays only a file's first audio track, so another one is transcoded.",
+                    "type": "integer"
+                  },
                   "can": {
                     "description": "What the browser plays as it is: video codecs (h264) and audio codecs (aac, mp3, opus, flac, ac3, eac3). When Jellyfin says the file plays as it is, the play is direct; without it the movie is transcoded.",
                     "properties": {
@@ -26943,11 +27050,68 @@
                     },
                     "type": "object"
                   },
+                  "like": {
+                    "description": "A show's next episode: the tracks the episode before played. When the person's Jellyfin profile remembers audio or subtitle selections, the tracks most like them are played (scored as Jellyfin's web app does).",
+                    "properties": {
+                      "audio": {
+                        "properties": {
+                          "codec": {
+                            "type": "string"
+                          },
+                          "language": {
+                            "type": "string"
+                          },
+                          "rel": {
+                            "description": "Its place among the tracks of its kind, from 0.",
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "subtitle": {
+                        "properties": {
+                          "codec": {
+                            "type": "string"
+                          },
+                          "language": {
+                            "type": "string"
+                          },
+                          "rel": {
+                            "description": "Its place among the tracks of its kind, from 0.",
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "subtitle_off": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "max_bitrate": {
+                    "description": "The most the stream may use, in bits a second (Quality). With transcode, the transcode's rate; without, the connection's limit (Auto): a file faster than it is transcoded, at most at 20 Mbps.",
+                    "type": "integer"
+                  },
+                  "original": {
+                    "description": "Quality: Original: the file as it is whatever its bit rate; when the browser can't play it, a transcode at up to 120 Mbps.",
+                    "type": "boolean"
+                  },
                   "server": {
                     "description": "The server to play from (an id from servers); none plays from the one used last, else the first.",
                     "type": "integer"
                   },
                   "start_ticks": {
+                    "type": "integer"
+                  },
+                  "subtitle": {
+                    "description": "The subtitle track (an index from tracks.subtitles), -1 for none; none: Jellyfin's pick. Picture subtitles are burned into a transcode; text ones are for the player to draw from GET /api/v1/player/plays/{play}/subtitles/{index}.",
                     "type": "integer"
                   },
                   "transcode": {
@@ -26988,6 +27152,108 @@
                     },
                     "title": {
                       "type": "string"
+                    },
+                    "tracks": {
+                      "description": "The play's audio and subtitle tracks, the ones playing (-1: none), whether the subtitles are burned into the picture, the file's picture and bit rate, and a transcode's limit (0 when played as it is).",
+                      "properties": {
+                        "audio": {
+                          "items": {
+                            "properties": {
+                              "channels": {
+                                "type": "integer"
+                              },
+                              "codec": {
+                                "type": "string"
+                              },
+                              "default": {
+                                "type": "boolean"
+                              },
+                              "external": {
+                                "type": "boolean"
+                              },
+                              "forced": {
+                                "type": "boolean"
+                              },
+                              "hearing_impaired": {
+                                "type": "boolean"
+                              },
+                              "index": {
+                                "type": "integer"
+                              },
+                              "language": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "description": "Text subtitles: the player draws them.",
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "audio_index": {
+                          "type": "integer"
+                        },
+                        "burned": {
+                          "type": "boolean"
+                        },
+                        "max_bitrate": {
+                          "type": "integer"
+                        },
+                        "source_bitrate": {
+                          "type": "integer"
+                        },
+                        "subtitle_index": {
+                          "type": "integer"
+                        },
+                        "subtitles": {
+                          "items": {
+                            "properties": {
+                              "channels": {
+                                "type": "integer"
+                              },
+                              "codec": {
+                                "type": "string"
+                              },
+                              "default": {
+                                "type": "boolean"
+                              },
+                              "external": {
+                                "type": "boolean"
+                              },
+                              "forced": {
+                                "type": "boolean"
+                              },
+                              "hearing_impaired": {
+                                "type": "boolean"
+                              },
+                              "index": {
+                                "type": "integer"
+                              },
+                              "language": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "description": "Text subtitles: the player draws them.",
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "video": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
                     },
                     "url": {
                       "type": "string"

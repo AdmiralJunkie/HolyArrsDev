@@ -32,6 +32,7 @@ type fakeJellyfinPlayer struct {
 	reports  []string // each playback report: its path, then its body
 	direct   bool     // the movie plays as it is when asked (step 4)
 	infos    []map[string]any
+	extra    func(w http.ResponseWriter, r *http.Request) bool // HolyArrsDev: answers a request first when it returns true
 }
 
 // movieFile is the fake movie's file, played as it is.
@@ -62,6 +63,9 @@ func (f *fakeJellyfinPlayer) serve(t *testing.T) *httptest.Server {
 		f.mu.Lock()
 		f.asked = append(f.asked, r.Method+" "+r.URL.RequestURI())
 		f.mu.Unlock()
+		if f.extra != nil && f.extra(w, r) {
+			return
+		}
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/Items/mv-9" && r.URL.Query().Get("userId") == "jf-user-1":
 			_, _ = w.Write([]byte(`{"Id":"mv-9","RunTimeTicks":72000000000,"UserData":{"PlaybackPositionTicks":600000000,"Played":false}}`))

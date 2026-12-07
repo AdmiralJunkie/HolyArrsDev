@@ -39,6 +39,7 @@ func (h *Handlers) playerProgress(w http.ResponseWriter, r *http.Request) {
 		PositionTicks *int64 `json:"position_ticks"`
 		Paused        bool   `json:"paused"`
 		Event         string `json:"event"`
+		SubtitleIndex *int   `json:"subtitle_index"` // the text subtitle track now showing (-1: none)
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&body); err != nil || body.PositionTicks == nil {
 		webserver.Fail(w, http.StatusBadRequest, "send position_ticks")
@@ -51,6 +52,9 @@ func (h *Handlers) playerProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	defer h.plays.done(ps)
 	pos := h.plays.moveTo(ps, *body.PositionTicks)
+	if i := body.SubtitleIndex; i != nil && (*i == -1 || ps.textSubtitle(*i)) && !ps.tracks.Burned {
+		h.plays.showSubtitle(ps, *i)
+	}
 	event := ""
 	switch body.Event {
 	case "pause", "unpause", "timeupdate":
@@ -85,6 +89,14 @@ func (p *players) moveTo(ps *playSession, pos int64) int64 {
 	return pos
 }
 
+// showSubtitle keeps which text subtitle track the player shows (switched
+// without a restart), for the reports.
+func (p *players) showSubtitle(ps *playSession, index int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	ps.subtitle = index
+}
+
 // report sends one playback report (started, progress or stopped) to the
 // play's server as the person's player; failures are only logged.
 func report(ps *playSession, ev playEvent, pos int64, paused bool, event string) {
@@ -98,6 +110,12 @@ func jellyfinReport(ctx context.Context, ps *playSession, path string, pos int64
 	body := map[string]any{
 		"ItemId": ps.item, "MediaSourceId": ps.source, "PlaySessionId": ps.session, "PositionTicks": pos,
 		"IsPaused": paused, "PlayMethod": ps.method(), "CanSeek": true,
+		"SubtitleStreamIndex": ps.subtitle,
+	}
+	// The tracks playing, so Jellyfin remembers them when the person's profile
+	// says to (player_tracks.go).
+	if ps.audio >= 0 {
+		body["AudioStreamIndex"] = ps.audio
 	}
 	if event != "" {
 		body["EventName"] = event

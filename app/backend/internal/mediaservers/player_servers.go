@@ -41,8 +41,10 @@ type playServer interface {
 	// open asks the server for a stream of tg and fills ps: its source,
 	// length and session, and either file (played as it is) or master (a
 	// transcode). can is what the browser plays as it is; transcode asks
-	// for a transcode anyway. On failure it has answered w and returns false.
-	open(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, can browserCan, transcode bool) bool
+	// for a transcode anyway; want also carries the tracks and quality asked
+	// for (player_tracks.go). It fills ps.tracks, ps.audio and ps.subtitle.
+	// On failure it has answered w and returns false.
+	open(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, want playWant) bool
 	// report tells the server where a play is; failures are only logged.
 	report(ctx context.Context, ps *playSession, ev playEvent, pos int64, paused bool, event string)
 	// endStream stops whatever the server still does for a play (a transcode).
@@ -55,6 +57,8 @@ type playServer interface {
 	// segments are where a show's play has its intro, recap and credits;
 	// none when the server does not say (player_skip.go).
 	segments(ctx context.Context, ps *playSession) skipTimes
+	// subtitle is where the server gives a play's text subtitle track as WebVTT.
+	subtitle(ps *playSession, index int) string
 }
 
 // playServers are the kinds of server the player can play from.
@@ -259,9 +263,11 @@ func (jellyfinPlay) position(ctx context.Context, tg playerTarget, in accounts.P
 	return userPosition(ctx, tg, in)
 }
 
-func (jellyfinPlay) open(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, can browserCan, transcode bool) bool {
-	return jellyfinOpen(ctx, w, tg, ps, can, transcode)
+func (jellyfinPlay) open(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, want playWant) bool {
+	return jellyfinOpen(ctx, w, tg, ps, want)
 }
+
+func (jellyfinPlay) subtitle(ps *playSession, index int) string { return jellyfinSubtitle(ps, index) }
 
 var jellyfinReports = map[playEvent]string{
 	playStarted:  "/Sessions/Playing",

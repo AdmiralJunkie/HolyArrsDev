@@ -226,6 +226,8 @@ GET /api/v1/player/plays/{play}/file auth=signed_in scope=read assurance=false p
 GET /api/v1/player/plays/{play}/master.m3u8 auth=signed_in scope=read assurance=false part=media
 GET /api/v1/player/plays/{play}/part/{n} auth=signed_in scope=read assurance=false part=media
 GET /api/v1/player/plays/{play}/skip auth=signed_in scope=read assurance=false part=media
+GET /api/v1/player/plays/{play}/subtitles/{index} auth=signed_in scope=read assurance=false part=media
+GET /api/v1/player/speed auth=signed_in scope=read assurance=false part=media
 GET /api/v1/player/titles auth=signed_in scope=read assurance=false part=media
 GET /api/v1/player/titles/{id} auth=signed_in scope=read assurance=false part=media
 GET /api/v1/plugin-hooks/botcheck auth=owner scope=admin assurance=false part=core

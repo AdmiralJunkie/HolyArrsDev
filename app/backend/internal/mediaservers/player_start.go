@@ -52,16 +52,21 @@ func userPosition(ctx context.Context, tg playerTarget, in accounts.PlayerSignIn
 
 // playbackInfo is the part of Jellyfin's PlaybackInfo answer the player reads.
 type playbackInfo struct {
-	MediaSources []struct {
-		ID                 string `json:"Id"`
-		RunTimeTicks       int64  `json:"RunTimeTicks"`
-		TranscodingURL     string `json:"TranscodingUrl"`
-		SupportsDirectPlay bool   `json:"SupportsDirectPlay"`
-		Container          string `json:"Container"`
-		ETag               string `json:"ETag"`
-	} `json:"MediaSources"`
-	PlaySessionID string `json:"PlaySessionId"`
-	ErrorCode     string `json:"ErrorCode"`
+	MediaSources  []mediaSource `json:"MediaSources"`
+	PlaySessionID string        `json:"PlaySessionId"`
+	ErrorCode     string        `json:"ErrorCode"`
+}
+
+// withTracks adds the audio and subtitle tracks asked for to a PlaybackInfo
+// request (none: the server picks, from the person's profile).
+func withTracks(req map[string]any, want playWant) map[string]any {
+	if want.audio != nil {
+		req["AudioStreamIndex"] = *want.audio
+	}
+	if want.subtitle != nil {
+		req["SubtitleStreamIndex"] = *want.subtitle
+	}
+	return req
 }
 
 // playbackRequest asks for a transcoded HLS stream only (step 2): H.264 and
@@ -75,16 +80,20 @@ type playbackInfo struct {
 // than at a segment's start, and with the video copied (an H.264 file) the
 // first segment's frames then don't line up with the playlist and browsers
 // show black.
-func playbackRequest(userID string) []byte {
-	b, _ := json.Marshal(map[string]any{
+//
+// Picture subtitles (the only ones with no WebVTT version) are burned into the
+// picture by Jellyfin; text ones are left out of it, for the player to draw.
+func playbackRequest(userID string, want playWant) []byte {
+	capped := want.transcodeCap()
+	b, _ := json.Marshal(withTracks(map[string]any{
 		"UserId":              userID,
-		"MaxStreamingBitrate": playerBitrate,
+		"MaxStreamingBitrate": capped,
 		"EnableDirectPlay":    false,
 		"EnableDirectStream":  false,
 		"EnableTranscoding":   true,
 		"AutoOpenLiveStream":  true,
 		"DeviceProfile": map[string]any{
-			"MaxStreamingBitrate": playerBitrate,
+			"MaxStreamingBitrate": capped,
 			"DirectPlayProfiles":  []any{},
 			"TranscodingProfiles": []any{map[string]any{
 				"Container": "ts", "Type": "Video", "VideoCodec": "h264", "AudioCodec": "aac", "Context": "Streaming",
@@ -94,7 +103,7 @@ func playbackRequest(userID string) []byte {
 			"CodecProfiles":     []any{},
 			"SubtitleProfiles":  []any{map[string]any{"Format": "vtt", "Method": "External"}},
 		},
-	})
+	}, want))
 	return b
 }
 
@@ -128,21 +137,23 @@ func codecList(in []string, known map[string]bool) string {
 
 // directRequest asks only whether the file plays as it is in this browser:
 // transcoding off, so Jellyfin answers SupportsDirectPlay and no stream. It
-// returns nil when the browser can play nothing as it is.
-func directRequest(userID string, can browserCan) []byte {
-	video, audio := codecList(can.Video, directVideo), codecList(can.Audio, directAudio)
+// returns nil when the browser can play nothing as it is. A browser plays a
+// file's first audio track only, so any other one needs a transcode
+// (IsSecondaryAudio, as Jellyfin's web app asks), and picture subtitles too.
+func directRequest(userID string, want playWant) []byte {
+	video, audio := codecList(want.can.Video, directVideo), codecList(want.can.Audio, directAudio)
 	if video == "" || audio == "" {
 		return nil
 	}
-	b, _ := json.Marshal(map[string]any{
+	b, _ := json.Marshal(withTracks(map[string]any{
 		"UserId":              userID,
-		"MaxStreamingBitrate": playerDirectMax,
+		"MaxStreamingBitrate": want.directCap(),
 		"EnableDirectPlay":    true,
 		"EnableDirectStream":  false,
 		"EnableTranscoding":   false,
 		"AutoOpenLiveStream":  true,
 		"DeviceProfile": map[string]any{
-			"MaxStreamingBitrate": playerDirectMax,
+			"MaxStreamingBitrate": want.directCap(),
 			"DirectPlayProfiles": []any{map[string]any{
 				"Container": "mp4,m4v", "Type": "Video", "VideoCodec": video, "AudioCodec": audio,
 			}},
@@ -154,10 +165,13 @@ func directRequest(userID string, can browserCan) []byte {
 					map[string]any{"Condition": "LessThanEqual", "Property": "VideoBitDepth", "Value": "8", "IsRequired": false},
 					map[string]any{"Condition": "EqualsAny", "Property": "VideoRangeType", "Value": "SDR", "IsRequired": false},
 				},
+			}, map[string]any{
+				"Type":       "VideoAudio",
+				"Conditions": []any{map[string]any{"Condition": "Equals", "Property": "IsSecondaryAudio", "Value": "false", "IsRequired": false}},
 			}},
 			"SubtitleProfiles": []any{map[string]any{"Format": "vtt", "Method": "External"}},
 		},
-	})
+	}, want))
 	return b
 }
 
@@ -225,6 +239,14 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		Server     int64       `json:"server"` // the server to play from; none: the one used last, else the first
 		Season     *int        `json:"season"` // a show's episode to play (both set); none: the person's next one
 		Episode    *int        `json:"episode"`
+		// The Settings panel (player_tracks.go): the audio and subtitle tracks
+		// (subtitle -1: none), the most the stream may use in bits a second,
+		// Quality: Original, and the episode before's tracks.
+		Audio      *int       `json:"audio"`
+		Subtitle   *int       `json:"subtitle"`
+		MaxBitrate int64      `json:"max_bitrate"`
+		Original   bool       `json:"original"`
+		Like       *trackLike `json:"like"`
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&body)
 	start := max(body.StartTicks, 0)
@@ -271,7 +293,8 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 	if tg.show {
 		ps.skip = &playSkip{series: tg.series, ids: tg.ids, season: tg.season, number: tg.number}
 	}
-	if !opt.srv.open(ctx, w, tg, ps, deref(body.Can), body.Transcode) {
+	want := playWant{can: deref(body.Can), transcode: body.Transcode, original: body.Original, bitrate: max(body.MaxBitrate, 0), audio: body.Audio, subtitle: body.Subtitle, like: body.Like}
+	if !opt.srv.open(ctx, w, tg, ps, want) {
 		return
 	}
 	if ps.runtime > 0 && start >= ps.runtime {
@@ -301,6 +324,7 @@ func (h *Handlers) playerStart(w http.ResponseWriter, r *http.Request) {
 		"title":         tg.name,
 		"runtime_ticks": ps.runtime,
 		"start_ticks":   start,
+		"tracks":        ps.tracks,
 	}
 	if tg.show {
 		// The episode playing, and the one after it (null after the last) for
@@ -421,32 +445,61 @@ func fetchSigned(ctx context.Context, m domain.MediaServer, auth, method, addr s
 	return res, nil
 }
 
-// jellyfinOpen asks Jellyfin for a stream of tg for ps: played as it is when
-// the browser can (step 4), else transcoded.
-func jellyfinOpen(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, can browserCan, transcode bool) bool {
+// jellyfinOpen asks Jellyfin for a stream of tg for ps, with the tracks and
+// quality asked for; a show's next episode with the tracks most like the
+// episode before's, when the person's profile remembers them.
+func jellyfinOpen(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, want playWant) bool {
+	src, ok := jellyfinStream(ctx, w, tg, ps, want)
+	if !ok {
+		return false
+	}
+	if want.like == nil || want.audio != nil || want.subtitle != nil {
+		return true
+	}
+	remAudio, remSubs := jellyfinRemember(ctx, tg, ps.in)
+	audio, subtitle, changed := likeWant(want.like, src, remAudio, remSubs, ps.tracks)
+	if !changed {
+		return true
+	}
+	want.audio, want.subtitle = audio, subtitle
+	*ps = playSession{id: ps.id, user: ps.user, server: ps.server, srv: ps.srv, in: ps.in, item: ps.item, skip: ps.skip}
+	_, ok = jellyfinStream(ctx, w, tg, ps, want)
+	return ok
+}
+
+// jellyfinStream asks Jellyfin for one stream of tg for ps: played as it is
+// when the browser can (step 4), else transcoded. It returns the source the
+// server answered with.
+func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, want playWant) (mediaSource, bool) {
 	in := ps.in
 	base := strings.TrimRight(tg.server.URL, "/")
+	var answered mediaSource
 	// Played as it is when the browser can (step 4), else transcoded.
-	if req := directRequest(in.AccountID, can); req != nil && !transcode {
+	if req := directRequest(in.AccountID, want); req != nil && !want.transcode {
 		pi, ok := askPlayback(ctx, w, tg, in, req)
 		if !ok {
-			return false
+			return answered, false
+		}
+		if len(pi.MediaSources) > 0 {
+			answered = pi.MediaSources[0]
 		}
 		if len(pi.MediaSources) > 0 && pi.MediaSources[0].SupportsDirectPlay && pi.ErrorCode == "" {
 			src := pi.MediaSources[0]
-			ps.source, ps.runtime, ps.session = src.ID, src.RunTimeTicks, pi.PlaySessionID
-			ps.file = directFile(base, tg.item, src.ID, pi.PlaySessionID, in.DeviceID, src.ETag)
+			if tr := tracksOf(src, 0); !tr.Burned {
+				ps.source, ps.runtime, ps.session, ps.tracks = src.ID, src.RunTimeTicks, pi.PlaySessionID, tr
+				ps.file = directFile(base, tg.item, src.ID, pi.PlaySessionID, in.DeviceID, src.ETag)
+			}
 		}
 	}
 	if ps.file == "" {
-		pi, ok := askPlayback(ctx, w, tg, in, playbackRequest(in.AccountID))
+		pi, ok := askPlayback(ctx, w, tg, in, playbackRequest(in.AccountID, want))
 		if !ok {
-			return false
+			return answered, false
 		}
 		if pi.ErrorCode != "" || len(pi.MediaSources) == 0 || pi.MediaSources[0].TranscodingURL == "" {
 			log.Printf("player: %s: no stream offered (%s)", tg.server.Name, pi.ErrorCode)
 			failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered no stream for this movie")
-			return false
+			return answered, false
 		}
 		src := pi.MediaSources[0]
 		// The stream address is a path under the server's own address (as
@@ -458,9 +511,11 @@ func jellyfinOpen(ctx context.Context, w http.ResponseWriter, tg playerTarget, p
 		master, ok := serverAddress(base, ref)
 		if !ok {
 			failPlayer(w, http.StatusBadGateway, "server", "the Jellyfin server offered a stream somewhere else")
-			return false
+			return answered, false
 		}
 		ps.source, ps.runtime, ps.session, ps.master = src.ID, src.RunTimeTicks, pi.PlaySessionID, withoutStartTime(master)
+		ps.tracks, answered = tracksOf(src, want.transcodeCap()), src
 	}
-	return true
+	ps.audio, ps.subtitle = ps.tracks.AudioIndex, ps.tracks.SubtitleIndex
+	return answered, true
 }

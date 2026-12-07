@@ -71,13 +71,16 @@ type playSession struct {
 	srv      playServer // how to talk to that kind of server
 	in       accounts.PlayerSignIn
 	item     string
-	source   string    // Jellyfin's MediaSourceId
-	runtime  int64     // the movie's length in ticks (10,000,000 a second)
-	position int64     // where it was last reported, in ticks
-	session  string    // Jellyfin's PlaySessionId
-	master   string    // the master playlist's full address, without the api key
-	file     string    // when played as it is (direct play): the file's address; master is then ""
-	skip     *playSkip // what finds its skip times (player_skip.go)
+	source   string     // Jellyfin's MediaSourceId
+	runtime  int64      // the movie's length in ticks (10,000,000 a second)
+	position int64      // where it was last reported, in ticks
+	session  string     // Jellyfin's PlaySessionId
+	master   string     // the master playlist's full address, without the api key
+	file     string     // when played as it is (direct play): the file's address; master is then ""
+	skip     *playSkip  // what finds its skip times (player_skip.go)
+	tracks   playTracks // its audio and subtitle tracks (player_tracks.go)
+	audio    int        // the audio track playing (-1: none), for the reports
+	subtitle int        // the subtitle track showing (-1: none), for the reports
 	addrs    []string
 	index    map[string]int
 	started  time.Time
@@ -211,18 +214,20 @@ func (p *players) address(ps *playSession, n int) (string, bool) {
 }
 
 func (h *Handlers) playerRoutes(m *http.ServeMux) {
-	m.HandleFunc("GET /api/v1/player/titles", h.playerTitles)                   // Which of many Library titles I can play here, and from where
-	m.HandleFunc("GET /api/v1/player/titles/{id}", h.playerTitle)               // Can this title play here, and where did I stop it
-	m.HandleFunc("POST /api/v1/player/titles/{id}/start", h.playerStart)        // Start playing a movie: direct play or a transcode
-	m.HandleFunc("GET /api/v1/player/plays/{play}/master.m3u8", h.playerMaster) // A transcoded play's relayed master playlist
-	m.HandleFunc("GET /api/v1/player/plays/{play}/part/{n}", h.playerPart)      // One relayed playlist or segment of a play
-	m.HandleFunc("POST /api/v1/player/plays/{play}/progress", h.playerProgress) // Where a play is, reported to the media server
-	m.HandleFunc("GET /api/v1/player/plays/{play}/file", h.playerFile)          // A direct-played file, relayed by ranges
-	m.HandleFunc("POST /api/v1/player/plays/{play}/stop", h.playerStop)         // End a play and its transcode
-	m.HandleFunc("GET /api/v1/player/plays/{play}/skip", h.playerSkip)          // Where an episode's intro, recap and credits are
-	m.HandleFunc("GET /api/v1/settings/skip-times", h.getSkipTimes)             // Is a TheIntroDB key saved for the player's skip times
-	m.HandleFunc("PUT /api/v1/settings/skip-times", h.putSkipTimes)             // Save or remove the TheIntroDB key
-	m.HandleFunc("POST /api/v1/settings/skip-times/test", h.testSkipTimes)      // Check a TheIntroDB key
+	m.HandleFunc("GET /api/v1/player/titles", h.playerTitles)                           // Which of many Library titles I can play here, and from where
+	m.HandleFunc("GET /api/v1/player/titles/{id}", h.playerTitle)                       // Can this title play here, and where did I stop it
+	m.HandleFunc("POST /api/v1/player/titles/{id}/start", h.playerStart)                // Start playing a movie: direct play or a transcode
+	m.HandleFunc("GET /api/v1/player/plays/{play}/master.m3u8", h.playerMaster)         // A transcoded play's relayed master playlist
+	m.HandleFunc("GET /api/v1/player/plays/{play}/part/{n}", h.playerPart)              // One relayed playlist or segment of a play
+	m.HandleFunc("POST /api/v1/player/plays/{play}/progress", h.playerProgress)         // Where a play is, reported to the media server
+	m.HandleFunc("GET /api/v1/player/plays/{play}/file", h.playerFile)                  // A direct-played file, relayed by ranges
+	m.HandleFunc("POST /api/v1/player/plays/{play}/stop", h.playerStop)                 // End a play and its transcode
+	m.HandleFunc("GET /api/v1/player/plays/{play}/skip", h.playerSkip)                  // Where an episode's intro, recap and credits are
+	m.HandleFunc("GET /api/v1/player/plays/{play}/subtitles/{index}", h.playerSubtitle) // A play's text subtitle track as WebVTT
+	m.HandleFunc("GET /api/v1/player/speed", h.playerSpeed)                             // Noise to time the connection by, for Quality
+	m.HandleFunc("GET /api/v1/settings/skip-times", h.getSkipTimes)                     // Is a TheIntroDB key saved for the player's skip times
+	m.HandleFunc("PUT /api/v1/settings/skip-times", h.putSkipTimes)                     // Save or remove the TheIntroDB key
+	m.HandleFunc("POST /api/v1/settings/skip-times/test", h.testSkipTimes)              // Check a TheIntroDB key
 	h.introDB = newIntroDB(h.Vault, func() bool { return h.MetadataOff != nil && h.MetadataOff() })
 }
 

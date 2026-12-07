@@ -1,13 +1,20 @@
 AccessToken
 Address
 AppName
+Bitrate
 Category
+Channels
+Codec
 CollectionType
 Configuration
 Container
+DefaultAudioStreamIndex
+DefaultSubtitleStreamIndex
 DeleteStatus
+DeliveryMethod
 DestDir
 DisplayOrder
+DisplayTitle
 DownloadPaused
 DownloadRate
 DownloadRateHi
@@ -22,15 +29,23 @@ FileSizeLo
 Filename
 FinalDir
 Guid
+Height
 HistoryTime
 IPv6
 Id
+Index
 IndexNumber
 IndexNumberEnd
 IsAdministrator
+IsDefault
 IsDisabled
+IsExternal
+IsForced
+IsHearingImpaired
+IsTextSubtitleStream
 ItemId
 Items
+Language
 LastPlayedDate
 LocationType
 Locations
@@ -38,6 +53,7 @@ MarkStatus
 MaxParentalRating
 MediaContainer
 MediaSources
+MediaStreams
 Metadata
 Metascore
 MinPostTime
@@ -61,6 +77,8 @@ ProviderIds
 Ratings
 RemainingSizeHi
 RemainingSizeLo
+RememberAudioSelections
+RememberSubtitleSelections
 Response
 RunTimeTicks
 ScriptStatus
@@ -72,6 +90,7 @@ Source
 StartTicks
 Status
 SupportsDirectPlay
+Title
 TotalRecordCount
 TranscodingUrl
 Type
@@ -264,6 +283,7 @@ attributes
 attribution
 audio
 audio_channels
+audio_index
 audio_languages
 audio_tracks
 audio_unknown
@@ -336,6 +356,7 @@ built
 built_at
 built_in_auto
 bulk_search_respects_gate
+burned
 by
 by_hand
 by_id
@@ -1109,6 +1130,7 @@ license
 license_url
 lidarr
 life-span
+like
 likes
 limit
 limit_down
@@ -1179,6 +1201,7 @@ matches
 matchingSubtitles
 max
 max_age_days
+max_bitrate
 max_inactive_seeding_time
 max_inactive_seeding_time_enabled
 max_rating
@@ -1717,6 +1740,7 @@ region
 regions
 rejected
 rejections
+rel
 related
 relations
 relativePath
@@ -2011,6 +2035,7 @@ source
 sourceName
 sourceTitle
 sourceType
+source_bitrate
 source_data
 source_file
 source_id
@@ -2079,6 +2104,8 @@ subs
 subsonic-response
 subtitle
 subtitleId
+subtitle_index
+subtitle_off
 subtitles
 success_count
 suggest
