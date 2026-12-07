@@ -215,6 +215,8 @@ articles_success
 articles_tried
 artist
 artist-credit
+artistId
+artistName
 artist_folder_pattern
 artist_id
 artist_image
@@ -777,6 +779,8 @@ following
 for_work
 force
 forced
+foreignAlbumId
+foreignArtistId
 foreign_parts_only
 forgotten
 format
@@ -1993,6 +1997,7 @@ song
 songs
 songs_done
 sort-name
+sortName
 sortTitle
 sort_name
 source
