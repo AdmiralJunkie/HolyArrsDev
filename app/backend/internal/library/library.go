@@ -209,7 +209,7 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 
 	// Pick the Library folder and check it on disk before taking the writer.
 	db := s.Read()
-	lf, hands, turn, err := TitleFolder(ctx, s, opt.LibraryFolderID, "movie", opt.PickRulesID, downloadPaths, by)
+	lf, hands, turn, err := TitleFolder(ctx, s, opt.LibraryFolderID, "movie", opt.PickRulesID, downloadPaths, opt.WhyAdded != "by_hand", by)
 	if err != nil {
 		return 0, err
 	}

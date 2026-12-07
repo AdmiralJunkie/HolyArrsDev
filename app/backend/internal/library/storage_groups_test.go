@@ -89,7 +89,7 @@ func switchGroups(t *testing.T, s *database.Store, on bool) {
 // a successful add does.
 func place(t *testing.T, s *database.Store, kind string) (mediafiles.LibraryFolder, error) {
 	t.Helper()
-	lf, _, turn, err := TitleFolder(context.Background(), s, 0, kind, 0, nil, domain.System)
+	lf, _, turn, err := TitleFolder(context.Background(), s, 0, kind, 0, nil, false, domain.System)
 	KeepTurn(context.Background(), s, turn)
 	return lf, err
 }
@@ -148,7 +148,7 @@ func TestMostFreeThenFallBackToManual(t *testing.T) {
 		t.Fatalf("manual: %v", err)
 	}
 	// A pick by hand always wins, even a folder of a full group.
-	if lf, _, _, err := TitleFolder(ctx, s, h.ID, "movie", 0, nil, domain.System); err != nil || lf.ID != h.ID {
+	if lf, _, _, err := TitleFolder(ctx, s, h.ID, "movie", 0, nil, false, domain.System); err != nil || lf.ID != h.ID {
 		t.Fatalf("by hand: got %d err %v", lf.ID, err)
 	}
 	// Adding a movie with no folder says what to do.
@@ -262,10 +262,10 @@ func TestFolderPickRulesMustFit(t *testing.T) {
 	ids := twoPickRules(t, s)
 	setFolderRules(t, s, a.ID, ids[0])
 	group(t, s, "Main", 1, StrategyMostFree, 0, a.ID, b.ID)
-	if lf, _, _, err := TitleFolder(ctx, s, 0, "movie", ids[1], nil, domain.System); err != nil || lf.ID != b.ID {
+	if lf, _, _, err := TitleFolder(ctx, s, 0, "movie", ids[1], nil, false, domain.System); err != nil || lf.ID != b.ID {
 		t.Fatalf("other rules: got %d err %v, want %d", lf.ID, err, b.ID)
 	}
-	if lf, _, _, err := TitleFolder(ctx, s, 0, "movie", ids[0], nil, domain.System); err != nil || lf.ID != a.ID {
+	if lf, _, _, err := TitleFolder(ctx, s, 0, "movie", ids[0], nil, false, domain.System); err != nil || lf.ID != a.ID {
 		t.Fatalf("its rules: got %d err %v, want %d", lf.ID, err, a.ID)
 	}
 }
@@ -505,7 +505,7 @@ func TestRoundRobinTurnMovesOnlyWhenTheTitleIsMade(t *testing.T) {
 	group(t, s, "Spread", 1, StrategyRoundRobin, 0, a.ID, b.ID, c.ID)
 	pick := func() (mediafiles.LibraryFolder, *Turn) {
 		t.Helper()
-		lf, _, turn, err := TitleFolder(ctx, s, 0, "movie", 0, nil, domain.System)
+		lf, _, turn, err := TitleFolder(ctx, s, 0, "movie", 0, nil, false, domain.System)
 		if err != nil {
 			t.Fatal(err)
 		}

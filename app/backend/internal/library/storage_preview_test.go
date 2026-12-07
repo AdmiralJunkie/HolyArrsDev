@@ -44,7 +44,7 @@ func TestPlacePreviewFollowsThePickRules(t *testing.T) {
 		t.Fatalf("its rules: %d %+v", code, v)
 	}
 	// The add itself agrees with the preview.
-	if lf, _, turn, err := TitleFolder(ctx, s, 0, "movie", ids[1], nil, domain.System); err != nil || lf.ID != hd.ID {
+	if lf, _, turn, err := TitleFolder(ctx, s, 0, "movie", ids[1], nil, false, domain.System); err != nil || lf.ID != hd.ID {
 		t.Fatalf("add with other rules: got %d err %v", lf.ID, err)
 	} else {
 		DropTurn(turn)

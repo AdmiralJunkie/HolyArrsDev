@@ -49,6 +49,14 @@ func PendingDownloads(db database.Lister) library.PendingDownloads {
 				p.Size += max(f.Size, 0)
 				p.Left += int64(float64(max(f.Size, 0)) * (1 - min(max(f.Progress, 0), 1)))
 			}
+			// No file list yet (SABnzbd never sends one, a magnet waits for
+			// its metadata): the release's size stands in.
+			if p.Size == 0 && d.ReleaseID != nil {
+				if rs, err := database.Select[domain.Release](ctx, db, "releases", "id = ?", *d.ReleaseID); err == nil && len(rs) == 1 && rs[0].Size > 0 {
+					p.Size = rs[0].Size
+					p.Left = int64(float64(p.Size) * (1 - min(max(d.Progress, 0), 1)))
+				}
+			}
 			if d.SavePath != "" {
 				if ours, ok := domain.MapPath(d.SavePath, maps[d.DownloaderID]); ok {
 					p.SavePath = ours

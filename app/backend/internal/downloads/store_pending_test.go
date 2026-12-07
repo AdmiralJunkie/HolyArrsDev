@@ -48,3 +48,34 @@ func TestPendingDownloadsForStorageGroups(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+// A download with no file list yet (SABnzbd sends none) counts its release's
+// size, less what it has fetched.
+func TestPendingDownloadsFallBackToReleaseSize(t *testing.T) {
+	ctx := context.Background()
+	s, v := openSettingsWorld(t)
+	d, err := Add(ctx, s, v, Input{Name: "n", Adapter: "nzbget", URL: "http://10.0.0.5:6789"}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dl int64
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO sources (id, created_at, created_by, updated_at, updated_by, name, protocol, format, url) VALUES (77, '2026-01-01T00:00:00Z', '{}', '2026-01-01T00:00:00Z', '{}', 'src', 'usenet', 'newznab', 'http://x')`); err != nil {
+			return err
+		}
+		res, err := tx.Exec(`INSERT INTO releases (created_at, created_by, updated_at, updated_by, source_id, name, link_ref, protocol, size, found_by) VALUES ('2026-01-01T00:00:00Z', '{}', '2026-01-01T00:00:00Z', '{}', 77, 'x', 'l', 'usenet', 4000, 'feed')`)
+		if err != nil {
+			return err
+		}
+		rid, _ := res.LastInsertId()
+		r := &domain.Download{DownloaderID: d.ID, ReleaseID: &rid, SlotIDs: []int64{}, ExternalID: "q", State: "downloading", Progress: 0.25, StartedBy: domain.System}
+		dl, err = database.Insert(tx, "downloads", r, domain.System)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	p := PendingDownloads(s.Read())(ctx, []int64{dl})[dl]
+	if p.Size != 4000 || p.Left != 3000 {
+		t.Fatalf("got %+v, want the release size 4000 with 3000 left", p)
+	}
+}

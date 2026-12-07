@@ -20,7 +20,7 @@ func TestRoundRobinTurnsOutOfOrder(t *testing.T) {
 	group(t, s, "Spread", 1, StrategyRoundRobin, 0, a.ID, b.ID)
 	pick := func() (int64, *Turn) {
 		t.Helper()
-		lf, _, turn, err := TitleFolder(ctx, s, 0, "movie", 0, nil, domain.System)
+		lf, _, turn, err := TitleFolder(ctx, s, 0, "movie", 0, nil, false, domain.System)
 		if err != nil {
 			t.Fatal(err)
 		}

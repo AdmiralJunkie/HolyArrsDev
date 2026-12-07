@@ -206,6 +206,10 @@ type PlaceRequest struct {
 	PickRulesID int64
 	// DownloadPaths are the Downloader folders, for the folder checks.
 	DownloadPaths []string
+	// Unattended is an add nobody can be asked about (an approved request,
+	// an outside list, an import): a manual group then takes its folder with
+	// the most free space instead of stopping the add.
+	Unattended bool
 }
 
 // Placement is where the storage groups put a new title.
@@ -282,6 +286,10 @@ func PlaceNewTitle(ctx context.Context, s *database.Store, req PlaceRequest, dry
 		p.Group = g.Name
 		switch g.Strategy {
 		case StrategyManual:
+			if req.Unattended {
+				p.Folder = best(ok, func(c placeCandidate) float64 { return float64(c.free) })
+				return p, nil
+			}
 			e := &ChooseFolderError{Group: g.Name}
 			for _, c := range ok {
 				e.Choices = append(e.Choices, FolderChoice{ID: c.lf.ID, Path: c.lf.Path, Label: c.lf.Label, FreeSpace: c.free})
