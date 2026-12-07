@@ -15,20 +15,20 @@ test('test_release_milestone_only_open_version_numbers', () => {
 
 const MAIN = 'HolyArrs/HolyArrs';
 
-test('test_pr_is_on_dashboard_only', () => {
-  assert.deepEqual(place({ isPR: true, milestone: null }), { dashboard: 'New', roadmap: null, fieldOnly: false });
-  assert.deepEqual(place({ isPR: true, milestone: { title: 'Later', state: 'OPEN' } }), { dashboard: 'New', roadmap: null, fieldOnly: false });
-  assert.deepEqual(place({ isPR: true, milestone: rel }), { dashboard: 'Fixing', roadmap: null, fieldOnly: false });
+test('test_pr_shows_on_both_projects', () => {
+  assert.deepEqual(place({ isPR: true, milestone: null }), { dashboard: 'New', roadmap: 'New', fieldOnly: false });
+  assert.deepEqual(place({ isPR: true, milestone: { title: 'Later', state: 'OPEN' } }), { dashboard: 'New', roadmap: 'New', fieldOnly: false });
+  assert.deepEqual(place({ isPR: true, milestone: rel }), { dashboard: 'Fixing', roadmap: 'Scheduled', fieldOnly: false });
 });
 
-test('test_main_repo_issue_is_field_only_on_dashboard', () => {
-  assert.deepEqual(place({ isPR: false, repo: MAIN, desk: 'Reply', roadmap: 'Bugs' }), { dashboard: 'Reply', roadmap: 'Bugs', fieldOnly: true });
-  assert.deepEqual(place({ isPR: false, repo: MAIN, desk: null, roadmap: null }), { dashboard: 'New', roadmap: null, fieldOnly: true });
+test('test_main_repo_issue_mirrors_fields', () => {
+  assert.deepEqual(place({ isPR: false, repo: MAIN, desk: 'Reply', roadmap: 'Bugs' }), { dashboard: 'Reply', roadmap: 'Bugs', fieldOnly: false });
+  assert.deepEqual(place({ isPR: false, repo: MAIN, desk: null, roadmap: null }), { dashboard: 'New', roadmap: 'New', fieldOnly: false });
 });
 
 test('test_other_repo_issue_follows_fields_by_status', () => {
   assert.deepEqual(place({ isPR: false, repo: 'HolyArrs/HolyArrs-Plugins', desk: 'Reply', roadmap: null }), { dashboard: 'Reply', roadmap: null, fieldOnly: false });
-  assert.deepEqual(place({ isPR: false, repo: 'HolyArrs/HolyArrs-Plugins', desk: null, roadmap: null }), { dashboard: 'New', roadmap: null, fieldOnly: false });
+  assert.deepEqual(place({ isPR: false, repo: 'HolyArrs/HolyArrs-Plugins', desk: null, roadmap: null }), { dashboard: 'New', roadmap: 'New', fieldOnly: false });
 });
 
 test('test_roadmap_status_mirrors_roadmap_field', () => {
@@ -45,8 +45,8 @@ test('test_roadmap_status_mirrors_roadmap_field', () => {
     { itemId: 'iY', contentId: null, open: null, status: 'Planned' },
   ];
   const p = plan(open, current, 'roadmap');
-  assert.deepEqual(p.add.map((x) => [x.contentId, x.status]), [['A', 'Bugs']]); // C has no Roadmap value: not added
-  assert.deepEqual(p.move.map((x) => [x.itemId, x.status]), [['iD', 'Voting']]); // old PR card B is left until it closes
+  assert.deepEqual(p.add.map((x) => [x.contentId, x.status]), [['A', 'Bugs'], ['C', 'New']]); // C is untriaged: shown under New
+  assert.deepEqual(p.move.map((x) => [x.itemId, x.status]), [['iD', 'Voting'], ['iB', 'Scheduled']]); // PR B is in a release
   assert.deepEqual(p.archive.map((x) => x.itemId), ['iX']); // unreadable content is left alone
 });
 
@@ -71,7 +71,7 @@ function fake({ deny = false } = {}) {
   const writes = [];
   const project = (n) => ({
     id: `P${n}`,
-    field: { id: `F${n}`, options: ['New', 'Reply', 'Waiting', 'Fixing', 'Bugs', 'Planned', 'Voting', 'In review'].map((name) => ({ id: `${n}-${name}`, name })) },
+    field: { id: `F${n}`, options: ['New', 'Reply', 'Waiting', 'Fixing', 'Bugs', 'Planned', 'Voting', 'In review', 'Scheduled'].map((name) => ({ id: `${n}-${name}`, name })) },
     items: { pageInfo: { hasNextPage: false }, nodes: [
       { id: `${n}-old`, fieldValueByName: { name: 'Fixing' }, content: { __typename: 'Issue', id: 'OLD', number: 9, state: 'CLOSED', repository: { nameWithOwner: 'HolyArrs/HolyArrs' } } },
     ] },
@@ -85,14 +85,14 @@ function fake({ deny = false } = {}) {
         return { addProjectV2ItemById: { item: { id: 'new' } } };
       }
       if (/search\(/.test(q) && /is:closed/.test(v.q)) return { rateLimit: { remaining: 5000 }, search: { pageInfo: { hasNextPage: false }, nodes: [
-        { __typename: 'Issue', id: 'OLD', number: 9, repository: { nameWithOwner: 'HolyArrs/HolyArrs' }, milestone: null,
+        { __typename: 'Issue', id: 'OLD', number: 9, repository: { nameWithOwner: 'HolyArrs/HolyArrs', isPrivate: false }, milestone: null,
           issueFieldValues: { nodes: [{ name: 'Reply', field: { id: DESK_FIELD } }] } },
-        { __typename: 'Issue', id: 'DONE', number: 8, repository: { nameWithOwner: 'HolyArrs/HolyArrs' }, milestone: null, issueFieldValues: { nodes: [] } },
+        { __typename: 'Issue', id: 'DONE', number: 8, repository: { nameWithOwner: 'HolyArrs/HolyArrs', isPrivate: false }, milestone: null, issueFieldValues: { nodes: [] } },
       ] } };
       if (/search\(/.test(q)) return { rateLimit: { remaining: 5000 }, search: { pageInfo: { hasNextPage: false }, nodes: [
-        { __typename: 'Issue', id: 'I1', number: 1, repository: { nameWithOwner: 'HolyArrs/HolyArrs' }, milestone: null,
+        { __typename: 'Issue', id: 'I1', number: 1, repository: { nameWithOwner: 'HolyArrs/HolyArrs', isPrivate: false }, milestone: null,
           issueFieldValues: { nodes: [{ name: 'Reply', field: { id: DESK_FIELD } }, { name: 'Bugs', field: { id: ROADMAP_FIELD } }] } },
-        { __typename: 'PullRequest', id: 'PR1', number: 18, repository: { nameWithOwner: 'HolyArrs/HolyArrs-Plugins' }, milestone: null },
+        { __typename: 'PullRequest', id: 'PR1', number: 18, repository: { nameWithOwner: 'HolyArrs/HolyArrs-Plugins', isPrivate: false }, milestone: null },
       ] } };
       if (/projectV2\(number/.test(q)) return { organization: { projectV2: project(v.n) } };
       throw new Error('unexpected query');
@@ -104,7 +104,7 @@ test('test_sync_writes_both_projects', async () => {
   const gh = fake();
   const r = await syncProjects(gh, { log: () => {} });
   // Dashboard: the PR and the issue; the closed issue still in Reply keeps its card, Status Reply. Roadmap: only the open issue.
-  assert.deepEqual(r, { Dashboard: { added: 2, moved: 1, archived: 0 }, Roadmap: { added: 1, moved: 0, archived: 1 } });
+  assert.deepEqual(r, { Dashboard: { added: 2, moved: 1, archived: 0 }, Roadmap: { added: 2, moved: 0, archived: 1 } });
   assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '1-Reply'));
   assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && /Bugs/.test(w[2])));
   assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '1-New'));
@@ -132,4 +132,10 @@ test('test_closed_issue_in_reply_stays_on_dashboard_as_reply', () => {
   assert.deepEqual(dash.archive.map((a) => a.itemId), ['iX']);
   const road = plan([closed], [{ itemId: 'rC', contentId: 'C', open: false, status: 'Bugs' }], 'roadmap');
   assert.deepEqual(road.archive.map((a) => a.itemId), ['rC']);
+});
+
+test('test_private_repo_never_reaches_roadmap', () => {
+  assert.equal(place({ isPR: false, repo: 'HolyArrs/secret', private: true, desk: 'New', roadmap: 'Planned' }).roadmap, null);
+  assert.equal(place({ isPR: true, repo: 'HolyArrs/secret', private: true, milestone: rel }).roadmap, null);
+  assert.equal(place({ isPR: false, repo: 'HolyArrs/secret', private: true, desk: 'Reply', roadmap: null }).dashboard, 'Reply');
 });
