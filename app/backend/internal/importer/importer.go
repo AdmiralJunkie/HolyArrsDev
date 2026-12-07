@@ -589,7 +589,7 @@ func insideReal(root, p string) bool {
 
 // inSameNamedFolder returns the file inside p when p is a folder holding a
 // regular file of the same name, else p. rdt-client names a file without the
-// torrent folder that shares its name (#984, #1544).
+// torrent folder that shares its name.
 func inSameNamedFolder(p string) string {
 	if fi, err := os.Stat(p); err == nil && fi.IsDir() {
 		in := filepath.Join(p, filepath.Base(p))
