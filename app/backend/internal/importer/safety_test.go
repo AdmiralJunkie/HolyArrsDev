@@ -23,6 +23,19 @@ func TestCandidatesFileInsideSameNamedFolder(t *testing.T) {
 	}
 }
 
+// A same-named folder that is a link out of the download folder is refused.
+func TestCandidatesSameNamedFolderLinkOut(t *testing.T) {
+	root, out := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(out, relName+".mkv"), 10)
+	if err := os.Symlink(out, filepath.Join(root, relName+".mkv")); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	cands, bad := candidates(root, []domain.SeenFile{{Name: relName + ".mkv", Size: 10}})
+	if len(cands) != 0 || len(bad) != 1 {
+		t.Fatalf("cands %+v bad %+v", cands, bad)
+	}
+}
+
 func TestCandidatesRefuseNamesOutsideTheDownload(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, relName+".mkv"), 10)
