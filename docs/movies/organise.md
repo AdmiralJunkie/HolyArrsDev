@@ -60,6 +60,8 @@ The preview says why it skips a file:
 
 :::caution
 **Also delete its files** moves files to the holding folder. HolyArrs removes them for good after 7 days by default.
+
+With **Settings > Naming and files > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
 :::
 
 1. Open the movie and press **Delete**.
