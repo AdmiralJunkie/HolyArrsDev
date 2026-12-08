@@ -2510,5 +2510,7 @@
 	"server.subtitles.put-back-the-timing-of-from": "Tempo de {rel} reposto como antes da correção de sincronia",
 	"server.shows.keep-up-to-date-only-episodes": "{name}: Manter em dia só os episódios que tem",
 	"server.library.deleted-for-good": "{path} eliminado definitivamente",
-	"server.library.send-kind-movie-show-or-music": "envie ?kind=movie, show ou music"
+	"server.library.send-kind-movie-show-or-music": "envie ?kind=movie, show ou music",
+	"server.library.this-version-s-file-is-back": "o ficheiro desta Versão está novamente no disco; primeiro volte a analisar o título",
+	"server.library.version-library-folder-unread": "a pasta da biblioteca desta Versão não pode ser lida ou está vazia; verifique se a unidade está ligada"
 }
