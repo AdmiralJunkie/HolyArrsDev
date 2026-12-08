@@ -26,14 +26,20 @@ HolyArrsDev only. A remote-friendly HolyArrs for LG TVs, in two parts:
   Skip intro and recap, the Next card, and the same end screens (Up next with a
   countdown, the end of a show, what comes after a movie). Resume points are
   kept in Jellyfin.
+- The player's side panels, as in the web app: Episodes (a show's seasons and
+  episodes, from the dock or the end of an episode), Subtitles and audio, and
+  Playback settings (Quality and Speed). Text subtitles are drawn on the video;
+  another audio track, picture subtitles or another quality restart the video
+  where it is; the next episode starts with tracks like the ones playing.
 
 Remote: arrows move, OK selects, Back goes back. In the player, with the
 controls hidden, OK pauses and Left and Right go back or on 10 seconds (presses
 add up); any other arrow shows the controls, with focus on the progress bar.
 Down reaches the dock's buttons, Up the Next card. Rewind and Fast forward move
-30 seconds. Back hides the controls, then stops.
+30 seconds. Back hides the controls, then stops. In a side panel Up and Down
+move along it, Left and Right change its tab, and Back closes it.
 
-Not yet: subtitles and audio choice, quality choice, Continue watching, Explore,
+Not yet: Continue watching, Explore,
 search and requests.
 
 ## Why it is its own app

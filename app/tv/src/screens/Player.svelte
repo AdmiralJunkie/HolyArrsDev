@@ -12,19 +12,30 @@
 	// skips. With the controls showing, focus starts on the progress bar (Left, Right seek; OK pauses); Down goes
 	// to the dock's buttons, Up to the Next card. Back hides the controls, then stops. Rewind and Fast forward
 	// move 30 seconds; Play, Pause and Stop work as named.
+	//
+	// The dock's Episodes (a show's), Subtitles and audio, and Settings buttons open the web app's side panels
+	// (EpisodesPanel, SettingsPanel), and the end of an episode has Episodes too. While one is open the arrows and OK
+	// are the panel's, Back closes it (the Episodes panel goes from a season to the seasons first), and the media keys
+	// still work. Text subtitles are drawn on the video (Subtitles); another track or quality starts the play again
+	// where it is; a show's next episode starts with tracks like the ones playing (settings.svelte.ts).
 	import { onDestroy, onMount } from 'svelte';
 	import { epCode, TICKS } from '../lib/format.ts';
 	import { loadTitle } from '../lib/library.ts';
-	import { plainCan, reportProgress, skipTimes, startPlay, stopPlay, tvCan, type Episode, type EpisodePick, type SkipTimes, type Started } from '../lib/playback.ts';
+	import { offerResume, plainCan, reportProgress, skipTimes, startPlay, stopPlay, tvCan, type Episode, type EpisodePick, type SkipTimes, type Started } from '../lib/playback.ts';
 	import { focus, KEY } from '../lib/remote.ts';
 	import { back, keys, swap } from '../lib/screens.svelte.ts';
 	import { episodeArt, movieAfter, sized, tmdbOf, type EpisodeArt, type MovieAfter } from '../player/art.ts';
 	import Dock from '../player/Dock.svelte';
 	import EndScreen from '../player/EndScreen.svelte';
+	import EpisodesPanel from '../player/EpisodesPanel.svelte';
 	import Icon from '../player/Icon.svelte';
 	import NextCard from '../player/NextCard.svelte';
 	import { creditsFrom, parts, skippable } from '../player/parts.ts';
+	import { endSession, PlayerSettings } from '../player/settings.svelte.ts';
+	import SettingsPanel from '../player/SettingsPanel.svelte';
 	import ShowEnd from '../player/ShowEnd.svelte';
+	import Subtitles from '../player/Subtitles.svelte';
+	import type { SettingsTab } from '../player/tracks.ts';
 
 	let { id, title, startSeconds, server, episode }: { id: number; title: string; startSeconds: number; server?: number; episode?: EpisodePick } = $props();
 
@@ -43,6 +54,8 @@
 	let hls: HlsLike | null = null;
 	let started = $state<Started | null>(null);
 	let mode: Mode = 'best';
+	// The server this plays from, once it started (a restart stays on it).
+	let playingOn = $state(0);
 	let usedBeyond = false;
 	let phase = $state<'starting' | 'playing' | 'failed'>('starting');
 	let problem = $state('');
@@ -60,7 +73,7 @@
 	let countdown = $state(UP_NEXT);
 	let stopped = false;
 	let backdrop = $state<string | null>(null);
-	let tmdb = '';
+	let tmdb = $state('');
 	let nextArt = $state<EpisodeArt>({});
 	let after = $state<MovieAfter | null>(null);
 	let sleepTimer: ReturnType<typeof setTimeout> | undefined;
@@ -70,6 +83,22 @@
 	let watchdog: ReturnType<typeof setInterval> | undefined;
 	let lastMove = 0;
 	let lastTime = -1;
+	// The Episodes panel is open (the Settings panel is open while settings.open names a tab).
+	let episodesOpen = $state(false);
+	let episodesPanel = $state<{ back(): boolean } | null>(null);
+	const settings = new PlayerSettings({
+		restart: () => restartHere(),
+		report: (i) => {
+			if (started) reportProgress(started.play, video.currentTime, video.paused, 'timeupdate', i);
+		},
+		rate: (x) => {
+			if (!video) return;
+			video.defaultPlaybackRate = x;
+			video.playbackRate = x;
+		}
+	});
+	const panelOf = (x: SettingsTab | null) => (x ? (x === 'subs' || x === 'audio' ? 'subtitles' : 'settings') : null);
+	const panel = $derived(episodesOpen ? 'episodes' : panelOf(settings.open));
 
 	const total = $derived(duration > 0 ? duration : started ? started.runtime_ticks / TICKS : 0);
 	const shown = $derived(pending !== null ? pending : time);
@@ -87,12 +116,13 @@
 		awake = true;
 		clearTimeout(sleepTimer);
 		sleepTimer = setTimeout(sleep, 4000);
+		if (panel || ending) return;
 		if (focusBar || !inDock()) requestAnimationFrame(() => root && focus(root.querySelector<HTMLElement>('[data-dock="scrub"]')));
 	}
 
 	function sleep() {
 		clearTimeout(sleepTimer);
-		if (!root || !playing || ending || phase !== 'playing') return;
+		if (!root || !playing || ending || panel || phase !== 'playing') return;
 		awake = false;
 		const a = document.activeElement as HTMLElement | null;
 		if (a && root.contains(a)) a.blur();
@@ -118,15 +148,20 @@
 		problem = '';
 		mode = how;
 		skip = null;
+		settings.stopped();
 		try {
-			const can = how === 'best' ? await tvCan() : plainCan();
+			// The connection is timed while the TV is asked what it plays (Quality: Auto, and the options too fast for it).
+			const both = await Promise.all([how === 'best' ? tvCan() : Promise.resolve(plainCan()), settings.measure()]);
+			const can = both[0];
 			usedBeyond = !!can.limits;
-			const s = await startPlay(id, from * TICKS, { can, transcode: how === 'transcode', server, episode });
+			const s = await startPlay(id, from * TICKS, { ...settings.startOptions(can, how === 'transcode'), server: playingOn || server, episode });
 			if (stopped) {
 				void stopPlay(s.play, from);
 				return;
 			}
 			started = s;
+			playingOn = s.server;
+			settings.started(s);
 			await attach(s, from);
 			skipTimes(s.play).then(
 				(t) => (skip = t),
@@ -177,6 +212,17 @@
 		fail("The film stopped and didn't recover.");
 	}
 
+	/** Another track or quality was picked: this play ends and starts again where it is, with them. */
+	function restartHere() {
+		if (!started) return;
+		const at = video.currentTime || time;
+		const was = started;
+		started = null;
+		detach();
+		void stopPlay(was.play, at);
+		void begin(at, 'best');
+	}
+
 	function fail(why: string) {
 		phase = 'failed';
 		problem = why;
@@ -208,6 +254,7 @@
 	async function leave() {
 		if (stopped) return;
 		stopped = true;
+		endSession();
 		stopCountdown();
 		const s = started;
 		const at = video ? video.currentTime : 0;
@@ -226,7 +273,47 @@
 
 	function playNext() {
 		if (!started || !upNext) return;
+		settings.carry();
 		replace({ name: 'player', id, title, startSeconds: 0, server: started.server, episode: { season: upNext.season, episode: upNext.episode } });
+	}
+
+	/** Plays another episode of this show on the same server, from where I stopped in it (with tracks like these). */
+	function playEpisode(e: Episode) {
+		if (!started) return;
+		settings.carry();
+		const from = offerResume(e.resume_ticks, e.runtime_ticks) ? e.resume_ticks / TICKS : 0;
+		replace({ name: 'player', id, title, startSeconds: from, server: started.server, episode: { season: e.season, episode: e.episode } });
+	}
+
+	/** The Episodes panel; opening it at the end of an episode stops that countdown. Its button again closes it. */
+	function openEpisodes() {
+		if (episodesOpen) return closePanel();
+		clearInterval(countTimer);
+		countTimer = undefined;
+		settings.open = null;
+		episodesOpen = true;
+		wake();
+	}
+
+	/** The Settings panel on a tab; its button again closes it (the other button moves it to its own tabs). */
+	function openPanel(tab: SettingsTab) {
+		if (panelOf(settings.open) === panelOf(tab)) return closePanel();
+		episodesOpen = false;
+		settings.open = tab;
+		wake();
+	}
+
+	/** Closes the open panel, focus back on the button that opened it. */
+	function closePanel() {
+		const which = panel;
+		episodesOpen = false;
+		settings.open = null;
+		wake();
+		requestAnimationFrame(() => {
+			if (!root) return;
+			const to = root.querySelector<HTMLElement>(`[data-panel="${which}"]`) || root.querySelector<HTMLElement>('[data-dock="scrub"]');
+			focus(to);
+		});
 	}
 
 	/** The end screen (early: at the credits) and its countdown: the next episode, closing, or a movie's offer. */
@@ -298,6 +385,10 @@
 	function key(e: KeyboardEvent): boolean {
 		const code = e.keyCode;
 		if (code === KEY.back || code === KEY.escape || code === KEY.backspace) {
+			if (panel) {
+				if (!(episodesOpen && episodesPanel && episodesPanel.back())) closePanel();
+				return true;
+			}
 			if (ending === 'next' || ending === 'last' || ending === 'movie') void leave();
 			else if (awake && phase === 'playing' && playing) sleep();
 			else void leave();
@@ -308,7 +399,15 @@
 			return true;
 		}
 		if (phase === 'failed' || ending) return false; // their buttons take OK and the arrows
+		// An open panel takes OK and the arrows; the media keys still work.
+		if (panel) return phase === 'playing' && mediaKey(code);
 		if (phase !== 'playing') return true;
+		if (mediaKey(code)) return true;
+		return dockKey(code);
+	}
+
+	/** Play, Pause, Play/Pause, Rewind and Fast forward. Answers whether code was one of them. */
+	function mediaKey(code: number): boolean {
 		switch (code) {
 			case KEY.play:
 				video.play().catch(() => {});
@@ -331,6 +430,11 @@
 				seekBy(30);
 				return true;
 		}
+		return false;
+	}
+
+	/** The arrows and OK with no panel open: the hidden controls, the progress bar, the Next card, the dock's buttons. */
+	function dockKey(code: number): boolean {
 		const where = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-dock') : null;
 		if (!awake) {
 			if (code === KEY.ok && where === 'skip') return false; // the stub's Skip button
@@ -425,7 +529,10 @@
 		clearInterval(reportTimer);
 		clearInterval(countTimer);
 		clearInterval(watchdog);
-		if (!stopped && started) void stopPlay(started.play, video.currentTime);
+		if (!stopped) {
+			endSession();
+			if (started) void stopPlay(started.play, video.currentTime);
+		}
 		if (hls) hls.destroy();
 	});
 
@@ -441,8 +548,12 @@
 	<!-- svelte-ignore a11y_media_has_caption -->
 	<video bind:this={videoEl} class="video" class:shrunk={shrink > 0} style={shrink > 0 ? `transform: translate(77px, 77px) scale(${shrink})` : ''} playsinline></video>
 
+	{#if phase === 'playing' && !ending}
+		<Subtitles cues={settings.cues} {time} lifted={awake} side={!!panel} />
+	{/if}
+
 	{#if phase === 'starting'}
-		<p class="note"><span class="spin still"></span>Starting…</p>
+		<p class="note"><span class="spin still"></span>{settings.switching || 'Starting…'}</p>
 	{:else if waiting && !ending && phase === 'playing'}
 		<span class="spin"></span>
 	{/if}
@@ -472,9 +583,14 @@
 				onback={() => seekBy(-SEEK)}
 				onforward={() => seekBy(SEEK)}
 				onskip={skipPart}
+				side={!!panel}
+				{panel}
+				onepisodes={nowEp ? openEpisodes : undefined}
+				onsubtitles={() => openPanel('subs')}
+				onsettings={() => openPanel('quality')}
 			/>
 		</div>
-		{#if upNext}
+		{#if upNext && !panel}
 			<NextCard ep={upNext} art={nextArt} fallback={backdrop} faded={!awake} onplay={playNext} />
 		{/if}
 	{/if}
@@ -495,6 +611,7 @@
 		>
 			{#snippet buttons()}
 				<button type="button" class="play" data-nav onclick={playNext}><Icon name="play" size={32} />Play now</button>
+				<button type="button" class="ghost big round" data-nav data-panel="episodes" aria-label="Episodes" onclick={openEpisodes}><Icon name="episodes" size={35} /></button>
 				<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the show" onclick={leave}><Icon name="back" size={29} />Cancel</button>
 			{/snippet}
 		</EndScreen>
@@ -535,6 +652,13 @@
 
 	{#if ending === 'last'}
 		<ShowEnd show={title} count={countdown} {early} onback={leave} oncredits={watchCredits} />
+	{/if}
+
+	{#if episodesOpen && nowEp}
+		<EpisodesPanel bind:this={episodesPanel} titleId={id} server={playingOn || server} now={nowEp} {tmdb} onplay={playEpisode} onclose={closePanel} />
+	{/if}
+	{#if settings.open}
+		<SettingsPanel s={settings} {time} onclose={closePanel} />
 	{/if}
 
 	{#if phase === 'failed'}

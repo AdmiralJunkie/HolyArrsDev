@@ -6,7 +6,9 @@
 	// that Skip pill alone, with the time left in the part beside it (the web app's L2).
 	//
 	// The remote (Player.svelte moves focus): the progress bar has focus first, where Left and Right seek and OK
-	// pauses; Down goes to the buttons, Left and Right then move along them and Up goes back to the bar.
+	// pauses; Down goes to the buttons, Left and Right then move along them and Up goes back to the bar. After the
+	// time left: Episodes (a show's), Subtitles and audio, and Settings, which open the side panels (EpisodesPanel,
+	// SettingsPanel); the dock narrows beside an open one.
 	import { clock } from '../lib/format.ts';
 	import Icon from './Icon.svelte';
 	import { through, type Part } from './parts.ts';
@@ -20,10 +22,15 @@
 		marks = [],
 		skip = null,
 		stub = false,
+		side = false,
+		panel = null,
 		ontoggle,
 		onback,
 		onforward,
-		onskip
+		onskip,
+		onepisodes,
+		onsubtitles,
+		onsettings
 	}: {
 		playing: boolean;
 		time: number;
@@ -33,10 +40,15 @@
 		marks?: Part[];
 		skip?: Part | null;
 		stub?: boolean;
+		side?: boolean;
+		panel?: 'episodes' | 'subtitles' | 'settings' | null;
 		ontoggle: () => void;
 		onback: () => void;
 		onforward: () => void;
 		onskip: () => void;
+		onepisodes?: () => void;
+		onsubtitles: () => void;
+		onsettings: () => void;
 	} = $props();
 
 	const pct = (s: number) => (length > 0 ? Math.min(100, Math.max(0, (s / length) * 100)) : 0);
@@ -57,7 +69,7 @@
 		</button>
 	</div>
 {:else}
-	<div class="dock" role="group" aria-label="Player controls">
+	<div class="dock" class:side role="group" aria-label="Player controls">
 		<button type="button" class="b main" data-dock="button" aria-label={playing ? 'Pause' : 'Play'} onclick={ontoggle}><Icon name={playing ? 'pause' : 'play'} /></button>
 		<button type="button" class="b" data-dock="button" aria-label="Back 10 seconds" onclick={onback}><Icon name="back10" size={42} /></button>
 		<button type="button" class="b" data-dock="button" aria-label="Forward 10 seconds" onclick={onforward}><Icon name="forward10" size={42} /></button>
@@ -82,6 +94,11 @@
 			{/if}
 		</div>
 		<span class="time left">-{clock(left)}</span>
+		{#if onepisodes}
+			<button type="button" class="b" class:on={panel === 'episodes'} data-dock="button" data-panel="episodes" aria-label="Episodes" aria-expanded={panel === 'episodes'} onclick={onepisodes}><Icon name="episodes" /></button>
+		{/if}
+		<button type="button" class="b" class:on={panel === 'subtitles'} data-dock="button" data-panel="subtitles" aria-label="Subtitles and audio" aria-expanded={panel === 'subtitles'} onclick={onsubtitles}><Icon name="subtitles" /></button>
+		<button type="button" class="b" class:on={panel === 'settings'} data-dock="button" data-panel="settings" aria-label="Playback settings" aria-expanded={panel === 'settings'} onclick={onsettings}><Icon name="settings" /></button>
 	</div>
 {/if}
 
@@ -112,6 +129,14 @@
 	.dock > *:last-child {
 		margin-right: 0;
 	}
+	/* A side panel is open: the dock narrows into the screen beside it, as in the web app. */
+	.dock.side {
+		left: 641px;
+		transition:
+			left 0.3s ease,
+			width 0.3s ease;
+		width: 1218px;
+	}
 	.dock.stub {
 		width: auto;
 		padding: 0 14px 0 29px;
@@ -132,6 +157,9 @@
 		transition:
 			transform 0.15s ease,
 			background-color 0.15s ease;
+	}
+	.b.on {
+		background: rgb(255 255 255 / 14%);
 	}
 	.b:focus {
 		background: rgb(255 255 255 / 22%);

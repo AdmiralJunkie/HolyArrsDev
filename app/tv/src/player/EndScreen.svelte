@@ -213,6 +213,14 @@
 	.end :global(.ghost.plain) {
 		padding: 0 26px;
 	}
+	.end :global(.ghost.round) {
+		width: 70px;
+		padding: 0;
+		justify-content: center;
+	}
+	.end :global(.ghost.round svg) {
+		margin: 0;
+	}
 	.end :global(.play svg),
 	.end :global(.ghost svg) {
 		margin-right: 8px;

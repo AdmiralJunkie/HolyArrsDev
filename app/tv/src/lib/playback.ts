@@ -27,7 +27,17 @@ export type Started = {
 	start_ticks: number;
 	episode?: Episode;
 	next?: Episode | null;
+	tracks?: Tracks;
 };
+/** An audio or subtitle track of a play (index: the server's stream index; text: subtitles the player draws). */
+export type Track = { index: number; language?: string; title: string; codec?: string; channels?: number; default?: boolean; forced?: boolean; hearing_impaired?: boolean; text?: boolean; external?: boolean };
+/** A play's tracks and the ones playing (-1: none); burned: the subtitles are in the picture; max_bitrate 0: played as it is. */
+export type Tracks = { audio: Track[]; subtitles: Track[]; audio_index: number; subtitle_index: number; burned: boolean; video: string; source_bitrate: number; max_bitrate: number; remux?: boolean };
+/** A track the episode before played, for the next one's (rel: its place among its kind). */
+export type LikeTrack = { codec: string; title: string; language: string; rel: number };
+export type Like = { audio?: LikeTrack; subtitle?: LikeTrack; subtitle_off?: boolean };
+/** How to start: the tracks (subtitle -1: none), the most the stream may use in bits a second, Quality Original. */
+export type StartTracks = { audio?: number; subtitle?: number; maxBitrate?: number; original?: boolean; like?: Like };
 export type SkipPart = { start_ticks: number; end_ticks: number };
 export type SkipTimes = { source: string; intro: SkipPart | null; recap: SkipPart | null; credits: SkipPart | null };
 export type Can = { video: string[]; audio: string[]; limits?: Record<string, { height: number; bits: number; hdr: boolean }> };
@@ -39,18 +49,23 @@ export const canPlay = (titleId: number, ep?: EpisodePick) => get<Playable>(`/pl
 export const episodesOf = (titleId: number, server?: number) =>
 	get<Playable>(`/player/titles/${titleId}?episodes=1${server ? `&server=${server}` : ''}`).then((p) => p.episodes || []);
 
-export const startPlay = (titleId: number, startTicks: number, opts: { can?: Can; transcode?: boolean; server?: number; episode?: EpisodePick }) =>
+export const startPlay = (titleId: number, startTicks: number, opts: { can?: Can; transcode?: boolean; server?: number; episode?: EpisodePick } & StartTracks) =>
 	post<Started>(`/player/titles/${titleId}/start`, {
 		start_ticks: Math.max(0, Math.round(startTicks)),
 		...(opts.can ? { can: opts.can } : {}),
 		...(opts.transcode ? { transcode: true } : {}),
 		...(opts.server ? { server: opts.server } : {}),
-		...(opts.episode ? { season: opts.episode.season, episode: opts.episode.episode } : {})
+		...(opts.episode ? { season: opts.episode.season, episode: opts.episode.episode } : {}),
+		...(opts.audio !== undefined ? { audio: opts.audio } : {}),
+		...(opts.subtitle !== undefined ? { subtitle: opts.subtitle } : {}),
+		...(opts.maxBitrate ? { max_bitrate: Math.round(opts.maxBitrate) } : {}),
+		...(opts.original ? { original: true } : {}),
+		...(opts.like ? { like: opts.like } : {})
 	});
 
 /** Tells the server where I am, so Jellyfin keeps the resume point. Best effort. */
-export function reportProgress(play: string, seconds: number, paused: boolean, event: 'timeupdate' | 'pause' | 'unpause'): void {
-	post(`/player/plays/${play}/progress`, { position_ticks: Math.max(0, Math.round(seconds * TICKS)), paused, event }).catch(() => {});
+export function reportProgress(play: string, seconds: number, paused: boolean, event: 'timeupdate' | 'pause' | 'unpause', subtitle?: number): void {
+	post(`/player/plays/${play}/progress`, { position_ticks: Math.max(0, Math.round(seconds * TICKS)), paused, event, ...(subtitle !== undefined ? { subtitle_index: subtitle } : {}) }).catch(() => {});
 }
 
 /** Ends a play where I stopped, so Jellyfin keeps the point and stops converting. */
