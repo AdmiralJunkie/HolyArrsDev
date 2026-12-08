@@ -518,7 +518,6 @@
 		{/if}
 	</div>
 	{#if !discreet}<SigninPortals symbols={mode !== 'setup'} />{/if}
-	<!-- Language and light or dark stay in discreet mode: they show nothing about the server. -->
 	<SigninTheme {panelEl} />
 </main>
 
