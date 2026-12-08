@@ -455,7 +455,11 @@ func (set showSet) lines(ss *mediafiles.SlotSet, rel mediafiles.ReleaseFacts, re
 			ss.EpisodeTitles = append(ss.EpisodeTitles, *e.it.Name)
 		}
 	}
-	ss.MatchReasons = append(ss.MatchReasons, mediafiles.Reason{Step: "match", Rule: "episode", Effect: "pass", Detail: "holds " + coverLabel(covered)})
+	held := "holds " + coverLabel(covered)
+	if len(found) == 1 && mediafiles.ByName(p, found[0]) {
+		held += fmt.Sprintf(" (its name says %s; its number says S%02dE%02d)", p.Show.Name, p.Show.Seasons[0], p.Show.Episodes[0])
+	}
+	ss.MatchReasons = append(ss.MatchReasons, mediafiles.Reason{Step: "match", Rule: "episode", Effect: "pass", Detail: held})
 	if past != "" {
 		ss.MatchReasons = append(ss.MatchReasons, mediafiles.Reason{Step: "match", Rule: "episode_past_end", Effect: "warn",
 			Detail: "the name also lists " + past + ", which the show does not have; the rest is matched"})
