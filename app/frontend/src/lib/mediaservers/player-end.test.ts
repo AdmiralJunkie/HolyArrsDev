@@ -56,7 +56,9 @@ describe('player end of episode', () => {
 	it('shrinks the video to a window top left and shows the next episode beside it', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/const shrink = \$derived\(\(ending === 'next' \|\| ending === 'movie'\) && winW >= 760 \? Math\.min\(448, winW \* 0\.36\) \/ winW : 0\);/);
-		expect(p).toMatch(/\.video\.shrunk \{ position: relative; z-index: 2; transform: translate\(48px, 48px\) scale\(var\(--s\)\);/);
+		expect(p).toMatch(/\.video\.shrunk \{ z-index: 2; left: 48px; top: 48px; width: calc\(100% \* var\(--s\)\); height: calc\(100% \* var\(--s\)\);/);
+		// No CSS transform on the video: Windows Chrome and Edge draw a hardware-decoded picture wrong under one.
+		expect(p).not.toMatch(/\.video[^{]*\{[^}]*transform:/);
 		const e = read('./PlayerEndScreen.svelte');
 		const order = ['player-play-now', 'player-stay'].map((id) => e.indexOf(id));
 		expect(order[0]).toBeGreaterThan(0);

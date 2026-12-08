@@ -681,7 +681,9 @@
 	/* The page behind can't scroll while the player is open, and its scroll bar (and the space kept for it) goes. */
 	:global(html:has([data-holyarrs-player])) { overflow: hidden; scrollbar-gutter: auto; }
 	.player { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: grid; place-items: center; }
-	.video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+	/* Out of the grid, so it can move to a corner by its box alone: no CSS transform on the video, which Windows
+	   Chrome and Edge draw wrong (black or frozen) for a picture decoded in hardware, such as remuxed HEVC. */
+	.video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 	/* Design B: the title in a frosted chip top left; it and the dock fade together while playing untouched. */
 	.top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 20px); left: 20px; right: 20px; display: flex; align-items: center; gap: 12px; pointer-events: none; transition: opacity 0.25s; }
 	/* Not ".chip": the app has a global .chip (a 24px status pill with a dot). */
@@ -701,8 +703,8 @@
 	.idle .title-chip { pointer-events: none; }
 	/* The end of an episode: the end screen covers the player, the video shrinks into its window. */
 	.ending .top, .ending .dock-wrap { display: none; }
-	.video { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-	.video.shrunk { position: relative; z-index: 2; transform: translate(48px, 48px) scale(var(--s)); transform-origin: 0 0; cursor: pointer; }
+	.video { transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+	.video.shrunk { z-index: 2; left: 48px; top: 48px; width: calc(100% * var(--s)); height: calc(100% * var(--s)); cursor: pointer; }
 	/* Waiting for the stream: a ring in the middle. */
 	.spin { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 25%); border-top-color: #fff; animation: spin 0.9s linear infinite; pointer-events: none; }
 	@keyframes spin { to { transform: rotate(360deg); } }
@@ -715,7 +717,7 @@
 	.pip-hint { margin: 0; max-width: 380px; font: 400 14px/1.5 var(--font-ui); opacity: 0.72; }
 	.pip-back { display: inline-flex; align-items: center; gap: 8px; height: 44px; margin-top: 4px; padding: 0 20px 0 14px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 600 15px/1 var(--font-ui); cursor: pointer; }
 	.pip-back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	@media (prefers-reduced-motion: reduce) { .top, .dock-wrap { transition: none; } .spin { animation-duration: 2.4s; } }
+	@media (prefers-reduced-motion: reduce) { .top, .dock-wrap, .video { transition: none; } .spin { animation-duration: 2.4s; } }
 	/* Next episode: the close button's frosted look, as a pill on the right. */
 	.note { position: absolute; margin: 0; padding: 0 24px; text-align: center; font: var(--t-body); }
 	.failed, .ask { display: grid; gap: 16px; justify-items: center; max-width: 480px; }
