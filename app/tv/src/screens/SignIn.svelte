@@ -2,7 +2,7 @@
 	// Sign in with a HolyArrs name and password (and a two-factor code when the
 	// account has one). Selecting a box opens the TV's on-screen keyboard.
 	import { ApiError, signIn, signInCode, whoAmI, type Me } from '../lib/api.ts';
-	import { focusFirst } from '../lib/remote.ts';
+	import { focus, focusFirst } from '../lib/remote.ts';
 
 	let { onsignedin }: { onsignedin: (me: Me) => void } = $props();
 
@@ -13,6 +13,7 @@
 	let busy = $state(false);
 	let problem = $state('');
 	let box: HTMLElement;
+	let retry = $state<HTMLInputElement | null>(null);
 
 	$effect(() => {
 		void ticket;
@@ -49,6 +50,13 @@
 			else problem = "Signed in, but HolyArrs didn't keep the sign-in. Check the TV's date and time.";
 		} catch (err) {
 			problem = why(err);
+			// The button was disabled while waiting, which drops focus: back to the box to fix.
+			requestAnimationFrame(() => {
+				if (retry) {
+					focus(retry);
+					retry.select();
+				}
+			});
 		}
 		busy = false;
 	}
@@ -60,10 +68,10 @@
 		<h1>{ticket ? 'Enter your two-factor code' : 'Sign in'}</h1>
 		<form onsubmit={go}>
 			{#if ticket}
-				<input class="field" data-nav data-nav-first bind:value={code} inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" />
+				<input class="field" data-nav data-nav-first bind:this={retry} bind:value={code} inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" />
 			{:else}
 				<input class="field" data-nav data-nav-first bind:value={name} autocomplete="username" autocapitalize="off" placeholder="Name" />
-				<input class="field" data-nav bind:value={password} type="password" autocomplete="current-password" placeholder="Password" />
+				<input class="field" data-nav bind:this={retry} bind:value={password} type="password" autocomplete="current-password" placeholder="Password" />
 			{/if}
 			{#if problem}<p class="error">{problem}</p>{/if}
 			<div class="acts">

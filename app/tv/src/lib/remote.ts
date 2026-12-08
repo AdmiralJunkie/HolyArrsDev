@@ -57,6 +57,17 @@ function shown(el: HTMLElement): boolean {
 	return r.width > 0 && r.height > 0;
 }
 
+/**
+ * Whether el is within the screen's width. Posters a row keeps drawn past its
+ * left or right edge are not targets; things below or above the screen are,
+ * since screens scroll up and down to whatever gets focus.
+ */
+function onScreen(el: HTMLElement): boolean {
+	const r = el.getBoundingClientRect();
+	const w = typeof window === 'undefined' ? Infinity : window.innerWidth;
+	return r.right > 0 && r.left < w;
+}
+
 /** The elements focus can move to: inside the open dialog (data-nav-modal) while one shows. */
 function candidates(): HTMLElement[] {
 	const modals = document.querySelectorAll<HTMLElement>('[data-nav-modal]');
@@ -86,7 +97,7 @@ export function next(from: HTMLElement, dir: Dir, all: HTMLElement[] = candidate
 	let best: HTMLElement | null = null;
 	let bestScore = Infinity;
 	for (const el of all) {
-		if (el === from) continue;
+		if (el === from || !onScreen(el)) continue;
 		const b = el.getBoundingClientRect();
 		const bx = b.left + b.width / 2;
 		const by = b.top + b.height / 2;

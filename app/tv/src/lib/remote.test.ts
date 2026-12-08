@@ -36,6 +36,11 @@ describe('remote focus moves', () => {
 		expect(nm(next(a, 'up', all))).toBeNull();
 	});
 
+	it('skips posters drawn off the screen', () => {
+		const off = box('off', -300, 200, 100, 100, 'bottom');
+		expect(nm(next(a, 'left', [...all, off]))).toBeNull();
+	});
+
 	it('goes back to where focus was in a row', () => {
 		remember(b);
 		expect(nm(next(d, 'up', all))).toBe('b');
