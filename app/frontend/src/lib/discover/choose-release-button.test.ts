@@ -5,7 +5,7 @@ const src = readFileSync(new URL('./TitlePage.svelte', import.meta.url), 'utf8')
 const sheet = readFileSync(new URL('./CheckReleasesSheet.svelte', import.meta.url), 'utf8');
 
 describe('Check releases on the title page', () => {
-	const menu = src.slice(src.indexOf('const checkItem'), src.indexOf('const titleMenu'));
+	const menu = src.slice(src.indexOf('const checkItem'), src.indexOf('const notOwnedMenu'));
 	it('sits in More with its words, not as a round icon in the hero (#456)', () => {
 		expect(src).not.toContain('data-testid="hero-choose-release"');
 		expect(menu).toContain("label: t('discover.titleOwned.checkReleases'), icon: 'list'");
