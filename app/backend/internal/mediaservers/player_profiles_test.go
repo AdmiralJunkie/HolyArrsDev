@@ -58,8 +58,8 @@ func TestPlayerProfilesRemux(t *testing.T) {
 	}
 	cp := profileJSON(t, codecProfiles(c))
 	for _, want := range []string{
-		`{"Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"10"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR|HDR10|HDR10Plus|HLG"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"2160"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoProfile","Value":"main|main 10"}],"Codec":"hevc","Type":"Video"}`,
-		`{"Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"8"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"1080"}],"Codec":"av1","Type":"Video"}`,
+		`{"Codec":"hevc","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"10"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR|HDR10|HDR10Plus|HLG"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"2160"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoProfile","Value":"main|main 10"}],"Type":"Video"}`,
+		`{"Codec":"av1","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"8"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"1080"}],"Type":"Video"}`,
 	} {
 		if !strings.Contains(cp, want) {
 			t.Fatalf("codec profiles %s\nmissing %s", cp, want)
