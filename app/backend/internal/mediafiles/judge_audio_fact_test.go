@@ -66,3 +66,13 @@ func TestJudgeNameLeavesMusicAlone(t *testing.T) {
 		}
 	}
 }
+
+// An episode named without any quality gets its audio too, after the
+// inspected resolution.
+func TestJudgeNameAudioWithoutQuality(t *testing.T) {
+	mi := map[string]any{"video_codec": "hevc", "resolution": "1080p", "audio_codec": "truehd"}
+	p := releasename.Parse(JudgeName("Show - S01E02 - Title", mi), releasename.Hints{})
+	if p.Audio.Format != "truehd" || p.Resolution.Value != 1080 {
+		t.Errorf("got audio %q at %d, want truehd at 1080", p.Audio.Format, p.Resolution.Value)
+	}
+}

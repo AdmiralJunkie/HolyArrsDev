@@ -35,22 +35,32 @@ func JudgeName(name string, mediaInfo map[string]any) string {
 		// a file renamed without "HDR" is still HDR, not 4K SDR.
 		name += " " + strings.ReplaceAll(h, "+", " ")
 	}
-	if ac, _ := mediaInfo["audio_codec"].(string); ac != "" && p.Audio.Format == "" && isVideoInfo(mediaInfo) {
-		// Read from the first audio track: a file named without its audio
-		// still counts as TrueHD or DTS for the audio traits. Only when the
-		// parser reads the word back as the audio and still finds the same
-		// group, so a trailing "-GRP" is never lost to the added word.
-		q := name + " " + AudioLabel(ac)
-		cur := releasename.Parse(name, releasename.Hints{})
-		if qp := releasename.Parse(q, releasename.Hints{}); qp.Audio.Format != "" && qp.Group.Value == cur.Group.Value {
-			name = q
-		}
+	if r, _ := mediaInfo["resolution"].(string); inspectedRes.MatchString(r) && p.Resolution.Value == 0 {
+		name += " " + r
 	}
-	r, _ := mediaInfo["resolution"].(string)
-	if !inspectedRes.MatchString(r) || p.Resolution.Value > 0 {
+	// Last, so a name that gave no quality at all has the resolution in it:
+	// the parser only reads an audio word after one.
+	return withInspectedAudio(name, mediaInfo)
+}
+
+// withInspectedAudio is name with the audio codec of a video file's first
+// track, when the name gives none, so it still counts as TrueHD or DTS for
+// the audio traits. The word is added only when the parser reads it back as
+// the audio and still finds the same group.
+func withInspectedAudio(name string, mediaInfo map[string]any) string {
+	ac, _ := mediaInfo["audio_codec"].(string)
+	if ac == "" || !isVideoInfo(mediaInfo) {
 		return name
 	}
-	return name + " " + r
+	p := releasename.Parse(name, releasename.Hints{})
+	if p.Audio.Format != "" {
+		return name
+	}
+	q := name + " " + AudioLabel(ac)
+	if qp := releasename.Parse(q, releasename.Hints{}); qp.Audio.Format == "" || qp.Group.Value != p.Group.Value {
+		return name
+	}
+	return q
 }
 
 // isVideoInfo says the inspection read a video track. A music file's media
