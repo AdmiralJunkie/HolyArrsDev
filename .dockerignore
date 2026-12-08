@@ -6,6 +6,8 @@ config/
 .git/
 app/frontend/node_modules/
 app/frontend/.svelte-kit/
+app/tv/node_modules/
+app/tv/dist/
 app/tests/
 .env
 .env.*

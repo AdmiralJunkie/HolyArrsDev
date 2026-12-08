@@ -9,6 +9,15 @@ COPY app/frontend/ ./
 # Only English is built in; the other languages are signed language packs.
 RUN npm run build
 
+# HolyArrsDev: the TV app (app/tv), built for Chromium 79 (LG webOS 6). The
+# server hands it out from /_app/tv/, which the webOS wrapper opens.
+FROM --platform=$BUILDPLATFORM node:24.22.1-trixie-slim@sha256:43b9ba1142b8dcf33fa8f922ca1be85714adc444e0586c7cf7726daaeabc1bea AS tv
+WORKDIR /src/app/tv
+COPY app/tv/package.json app/tv/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY app/tv/ ./
+RUN npm run build
+
 # Build stage: runs on the build machine and cross-compiles for the target,
 # so multi-arch builds (amd64, arm64, armv7) need no emulation.
 FROM --platform=$BUILDPLATFORM golang:1.27.4@sha256:08bcb99a38f85a265f9a93d1d3323e2440eec333380f3ea26ee0dec9264bb41c AS build
@@ -26,6 +35,7 @@ COPY . .
 # The pages just built are what the program embeds.
 RUN rm -rf app/frontend/dist
 COPY --from=web /src/app/frontend/dist ./app/frontend/dist
+COPY --from=tv /src/app/tv/dist ./app/frontend/dist/_app/tv
 # Inlining is off in HolyArrs's own packages and in the parts of Go's library
 # and the sign-in libraries that are not speed-critical (about 1.3 MB less to
 # download, same measured speed). The database, text handling, unpacking and
