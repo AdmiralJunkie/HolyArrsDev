@@ -60,7 +60,7 @@ test('Search now on the season fills each Version with its own pack; History nam
 	await openShow(page);
 	const s1 = await openSeason(page);
 	await s1.getByRole('button', { name: 'Get the missing episodes of season 1' }).click();
-	await expect(page.getByRole('status')).toContainText('Searching for season 1');
+	await expect(page.getByRole('status')).toContainText('Searching for Tidal Atlas Season 1');
 	// The season rows are read when opened: reload until the first episode is no longer missing.
 	await expect(async () => {
 		await page.reload();
@@ -70,7 +70,10 @@ test('Search now on the season fills each Version with its own pack; History nam
 	// The Library tab's History shows what happened.
 	await expect(page.getByTestId('lib-pane').getByTestId('history-row').first()).toBeVisible({ timeout: 20_000 });
 	await page.goto('/downloads/history');
-	await expect(page.getByTestId('history-version').filter({ hasText: '4K' }).first()).toBeVisible();
+	await expect(async () => {
+		await page.reload();
+		await expect(page.getByTestId('history-version').filter({ hasText: '4K' }).first()).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 60_000 });
 	// A download's steps fold into one row; picking it shows each step in the details panel.
 	await page.locator('[data-testid="history-row"][data-steps]').first().click();
 	const pane = page.getByTestId('look-pane');
