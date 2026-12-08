@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.31: Nyaa as a built-in site, Telegram poster photos, delete at once, and 10 more changes.** 1.3.30 let you change where a show's details come from. [See what's new](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.3.31: Nyaa as a built-in site, Telegram poster photos, delete at once, and 7 more changes.** 1.3.30 let you change where a show's details come from. [See what's new](https://holyarrs.com/whats-new/)
 
 > Every poster, trailer and score in your HolyArrs comes from a server I run and pay for myself, so it stays free for everyone. If HolyArrs made movie night a little better, a sponsor keeps the lights on for all of us 💛
 >
