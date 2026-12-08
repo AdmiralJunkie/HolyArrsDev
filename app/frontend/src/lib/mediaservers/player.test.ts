@@ -237,6 +237,12 @@ describe('a picture that freezes while the sound plays on', () => {
 		expect(p).toMatch(/v\.addEventListener\('error', failed, \{ once: true \}\);\s*unfreeze = failed;/);
 	});
 
+	it('rests while the end screen shows and for a while after the picture is resized', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/if \(ending \|\| Date\.now\(\) < quietUntil\) return freeze\.reset\(\);/);
+		expect(p).toMatch(/\$effect\(\(\) => \{\s*void shrink;\s*quietUntil = Date\.now\(\) \+ 5000;/);
+	});
+
 	it('keeps less played video behind on a remux, and caps the buffer by size', () => {
 		expect(read('./Player.svelte')).toMatch(/maxBufferSize: 60e6, backBufferLength: settings\.tracks\?\.remux \? 10 : 30/);
 	});

@@ -59,6 +59,8 @@ describe('player end of episode', () => {
 		expect(p).toMatch(/\.video\.shrunk \{ z-index: 2; left: 48px; top: 48px; width: calc\(100% \* var\(--s\)\); height: calc\(100% \* var\(--s\)\);/);
 		// No CSS transform on the video: Windows Chrome and Edge draw a hardware-decoded picture wrong under one.
 		expect(p).not.toMatch(/\.video[^{]*\{[^}]*transform:/);
+		// Nor an animated size: every in-between size rebuilds the decoder's surface (the picture froze on Android).
+		expect(p).not.toMatch(/\.video[^{]*\{[^}]*transition:/);
 		const e = read('./PlayerEndScreen.svelte');
 		const order = ['player-play-now', 'player-stay'].map((id) => e.indexOf(id));
 		expect(order[0]).toBeGreaterThan(0);
