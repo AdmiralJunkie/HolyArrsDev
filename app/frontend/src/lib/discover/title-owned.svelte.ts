@@ -111,14 +111,14 @@ export function createOwnedTitle() {
 			}
 		}
 		// Every manager tool, grouped; all of them open on this page (sheets, or the Library tab).
-		type OwnTool = { label: string; icon: 'search' | 'grid' | 'copy' | 'plus' | 'tools' | 'check' | 'refresh' | 'clock' | 'trash'; href?: string; run?: () => void; busy?: boolean; danger?: boolean };
+		type OwnTool = { label: string; icon: 'search' | 'list' | 'copy' | 'plus' | 'tools' | 'check' | 'refresh' | 'clock' | 'trash'; href?: string; run?: () => void; busy?: boolean; danger?: boolean };
 		const ownTools = $derived.by((): { group: string; items: OwnTool[] }[] => {
 			const o = owned;
 			if (!o) return [];
 			return [
 				{ group: t('discover.titleOwned.groupFind'), items: [
 					{ label: t('discover.titleOwned.searchNow'), icon: 'search', run: () => ownRun('search'), busy: busyAction === 'search' },
-					{ label: t('discover.titleOwned.chooseRelease'), icon: 'grid', run: () => openPick(null) }
+					{ label: t('discover.titleOwned.chooseRelease'), icon: 'list', run: () => openPick(null) }
 				] },
 				{ group: t('discover.titleOwned.groupFiles'), items: [
 					{ label: t('discover.titleOwned.renameFiles'), icon: 'copy', run: () => (renameOpen = true) },
