@@ -75,6 +75,25 @@ The image build (`deploy/Dockerfile`, stage `tv`) builds the app and puts it at
 
 ## Installing on the TV
 
+### From the Homebrew Channel (rooted TV)
+
+The package and a Homebrew Channel repository describing it live in
+`webos-repo/` on this branch.
+
+1. Open **Homebrew Channel**, go to **Settings**, choose **Add repository** and
+   enter
+   `https://raw.githubusercontent.com/AdmiralJunkie/HolyArrsDev/feature/webos-tv/app/tv/webos-repo/apps.json`
+2. Back in the apps list, open **HolyArrs** and choose **Install**.
+3. Open HolyArrs from the TV's app list and type your HolyArrs address.
+
+The installed app is only the wrapper: the TV app itself comes from your
+HolyArrs server, so it updates with the server's image. When the wrapper
+changes, raise `version` in `webos/appinfo.json`, package it, run
+`node scripts/webos-repo.mjs <the .ipk>`, remove the old `.ipk` from
+`webos-repo/` and commit; the Homebrew Channel then offers the update.
+
+### With Developer Mode (not rooted)
+
 1. On a computer, make a free LG developer account at webostv.developer.lge.com.
 2. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    that account, turn Dev Mode Status on (the TV restarts), then turn Key Server on.

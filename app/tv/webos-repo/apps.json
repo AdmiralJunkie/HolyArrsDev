@@ -1,0 +1,38 @@
+{
+	"paging": {
+		"page": 1,
+		"count": 1,
+		"maxPage": 1,
+		"itemsTotal": 1,
+		"prevUrl": null,
+		"nextUrl": null
+	},
+	"packages": [
+		{
+			"id": "com.admiraljunkie.holyarrsdev",
+			"title": "HolyArrs",
+			"iconUri": "https://raw.githubusercontent.com/AdmiralJunkie/HolyArrsDev/feature/webos-tv/app/tv/webos/icon.png",
+			"manifest": {
+				"id": "com.admiraljunkie.holyarrsdev",
+				"version": "0.1.0",
+				"type": "web",
+				"title": "HolyArrs",
+				"appDescription": "HolyArrs on the TV: sign in, browse your library and play through your media server.",
+				"iconUri": "https://raw.githubusercontent.com/AdmiralJunkie/HolyArrsDev/feature/webos-tv/app/tv/webos/icon.png",
+				"sourceUrl": "https://github.com/AdmiralJunkie/HolyArrsDev/tree/feature/webos-tv/app/tv",
+				"rootRequired": false,
+				"ipkUrl": "https://raw.githubusercontent.com/AdmiralJunkie/HolyArrsDev/feature/webos-tv/app/tv/webos-repo/com.admiraljunkie.holyarrsdev_0.1.0_all.ipk",
+				"ipkHash": {
+					"sha256": "b7ff126c1b9ba865a5b3c5cf258cd61a2eb69baf23f76519836e9f9bcbc9f6c9"
+				},
+				"ipkSize": 18888
+			},
+			"pool": "main",
+			"category": "multimedia",
+			"requirements": {
+				"webosRelease": ">=6.0"
+			},
+			"shortDescription": "HolyArrs on the TV: sign in, browse your library and play through your media server."
+		}
+	]
+}
