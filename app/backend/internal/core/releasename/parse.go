@@ -248,7 +248,7 @@ func Parse(name string, h Hints) Result {
 	}
 
 	// Known extensions at the end. A program extension after a video one hides a program.
-	sawExe := false
+	sawExe, tsOver := false, false
 	for {
 		i := strings.LastIndexByte(s, '.')
 		if i < 0 {
@@ -258,8 +258,10 @@ func Parse(name string, h Hints) Result {
 		switch {
 		case exeExt[ext]:
 			sawExe = true
-		case (ext == "ts" || ext == "m2ts") && videoExt[strings.ToLower(s[strings.LastIndexByte(s[:i], '.')+1:i])]:
-			// "x.mkv.ts" (#1615): the ".ts" is an extension, not telesync.
+		case (ext == "ts" || ext == "m2ts") && (videoExt[strings.ToLower(s[strings.LastIndexByte(s[:i], '.')+1:i])] || s[i+1:] == ext):
+			// "x.mkv.ts" and a lower-case "x.ts" file (#1615): the ".ts" is an
+			// extension, not telesync; scene names write telesync as "TS".
+			tsOver = true
 		case videoExt[ext]:
 			if sawExe {
 				flags["double_extension"] = true
@@ -477,7 +479,7 @@ func Parse(name string, h Hints) Result {
 		// dash ("Title - 2003.avi") set it apart.
 		last := i+1 == len(toks)
 		// "*2005*": some anime names star the year.
-		if t := strings.Trim(toks[i], "*"); reYear.MatchString(t) && (!last || parenYear && i == titleUpTo || toks[i-1] == "-") {
+		if t := strings.Trim(toks[i], "*"); reYear.MatchString(t) && (!last || tsOver || parenYear && i == titleUpTo || toks[i-1] == "-") {
 			if y, _ := strconv.Atoi(t); y <= nextYear {
 				yearAt = i
 			}

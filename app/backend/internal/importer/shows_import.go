@@ -293,7 +293,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 			plan[i].Why = append(plan[i].Why, why)
 			continue
 		}
-		name := strings.TrimSuffix(filepath.Base(plan[i].SourceFile), filepath.Ext(plan[i].SourceFile))
+		name := releaseStem(plan[i].SourceFile)
 		oldName := ""
 		if len(olds[i]) > 0 {
 			oldName = fileName(olds[i][0])

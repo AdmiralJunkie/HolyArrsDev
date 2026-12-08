@@ -97,6 +97,19 @@ func libraryExt(source string) (base, ext string) {
 	return base, real
 }
 
+// releaseStem is a video's file name as a release name: without its
+// extension, and without the video extension under a ".ts" or ".m2ts"
+// ("x.mkv.ts"). It reads the name only, so it holds after a file has moved.
+func releaseStem(source string) string {
+	name := filepath.Base(source)
+	ext := strings.ToLower(filepath.Ext(name))
+	name = name[:len(name)-len(ext)]
+	if inner := filepath.Ext(name); (ext == ".ts" || ext == ".m2ts") && videoExt[strings.ToLower(inner)] {
+		name = strings.TrimSuffix(name, inner)
+	}
+	return name
+}
+
 var videoExt = map[string]bool{".mkv": true, ".mp4": true, ".avi": true, ".m4v": true, ".ts": true, ".m2ts": true, ".wmv": true,
 	".mov": true, ".webm": true, ".mpg": true, ".mpeg": true}
 

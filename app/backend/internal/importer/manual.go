@@ -666,7 +666,7 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 	for k, v := range facts {
 		info[k] = v
 	}
-	release := strings.TrimSuffix(filepath.Base(src), filepath.Ext(src))
+	release := releaseStem(src)
 	if item.Kind == "track" {
 		// A track's file name carries no format, so add it the way adopted music does.
 		ext := strings.ToLower(filepath.Ext(src))
