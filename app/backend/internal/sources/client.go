@@ -437,7 +437,7 @@ func (c *Client) Caps(ctx context.Context) (Caps, error) {
 		return Caps{}, err
 	}
 	var x capsXML
-	if err := xml.Unmarshal(body, &x); err != nil {
+	if err := outbound.UnmarshalNamesXML(body, &x); err != nil {
 		return Caps{}, &Error{Kind: KindBroken, Msg: "caps are not valid XML: " + err.Error()}
 	}
 	if strings.EqualFold(x.XMLName.Local, "html") {
@@ -720,7 +720,7 @@ func (c *Client) Test(ctx context.Context) (int, error) {
 
 func parseItems(body []byte, protocol string) ([]Item, error) {
 	var x rssXML
-	if err := xml.Unmarshal(body, &x); err != nil {
+	if err := outbound.UnmarshalNamesXML(body, &x); err != nil {
 		return nil, &Error{Kind: KindBroken, Msg: "results are not valid XML: " + err.Error()}
 	}
 	out := make([]Item, 0, len(x.Items))

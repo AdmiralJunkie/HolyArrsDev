@@ -3,7 +3,6 @@ package sources
 import (
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	htmlesc "html"
@@ -17,6 +16,7 @@ import (
 	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
@@ -641,7 +641,7 @@ func parseIPTorrentsFeed(raw []byte) ([]Item, error) {
 			Description string `xml:"description"`
 		} `xml:"channel>item"`
 	}
-	if xml.Unmarshal(raw, &x) != nil {
+	if outbound.UnmarshalNamesXML(raw, &x) != nil {
 		return items, nil
 	}
 	said := make(map[string]string, len(x.Items))
