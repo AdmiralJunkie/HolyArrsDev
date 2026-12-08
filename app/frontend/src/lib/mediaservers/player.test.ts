@@ -171,12 +171,12 @@ describe('shows', () => {
 	it('the player names the episode, offers the Next card, and counts down at the end of an episode', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/\{#if nowEp\}<span class="ep" dir="auto" data-testid="player-episode">\{epLine\(nowEp\)\}<\/span>\{\/if\}/);
-		expect(p).toMatch(/\{#if upNext && phase === 'playing' && !ending && !episodesOpen && !settings\.open\}\s*<PlayerNextCard ep=\{upNext\}[^\n]*onplay=\{playNext\} \/>/);
+		expect(p).toMatch(/\{#if upNext && !missing && phase === 'playing' && !ending && !episodesOpen && !settings\.open\}\s*<PlayerNextCard ep=\{upNext\}[^\n]*onplay=\{playNext\} \/>/);
 		expect(p).toMatch(/const UP_NEXT_SECONDS = 10;/);
-		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) \(ending === 'next' \? playNext : ending === 'movie' \? movieDone : closePlayer\)\(\);/);
+		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) \(ending === 'next' \? \(missing \? goToEpisode : playNext\) : ending === 'movie' \? movieDone : closePlayer\)\(\);/);
 		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode: \{ season: e\.season, episode: e\.episode \} \};/);
 		// Cancel goes back to the show's page; Watch the credits stays on them; closing ends the countdown.
-		expect(p).toMatch(/<PlayerEndScreen [^\n]*onplay=\{playNext\} oncancel=\{closePlayer\} oncredits=\{watchCredits\} onepisodes=\{openEpisodes\} \/>/);
+		expect(p).toMatch(/<PlayerEndScreen [^\n]*onplay=\{playNext\} ongo=\{goToEpisode\} oncancel=\{closePlayer\} oncredits=\{watchCredits\} onepisodes=\{openEpisodes\} \/>/);
 		expect(p).toMatch(/function finish\(\) \{\s*clearTimeout\(watchdog\);\s*clearInterval\(freezeTimer\);\s*unfreeze = null;\s*stopCountdown\(\);/);
 	});
 	it('Play on a show names its episode, Resume when I stopped part way, and asks again when the player closes', () => {
@@ -237,10 +237,8 @@ describe('a picture that freezes while the sound plays on', () => {
 		expect(p).toMatch(/v\.addEventListener\('error', failed, \{ once: true \}\);\s*unfreeze = failed;/);
 	});
 
-	it('rests while the end screen shows and for a while after the picture is resized', () => {
-		const p = read('./Player.svelte');
-		expect(p).toMatch(/if \(ending \|\| Date\.now\(\) < quietUntil\) return freeze\.reset\(\);/);
-		expect(p).toMatch(/\$effect\(\(\) => \{\s*void shrink;\s*quietUntil = Date\.now\(\) \+ 5000;/);
+	it('rests while the end screen shows (a restart would lose it)', () => {
+		expect(read('./Player.svelte')).toMatch(/if \(ending\) return freeze\.reset\(\);/);
 	});
 
 	it('keeps less played video behind on a remux, and caps the buffer by size', () => {

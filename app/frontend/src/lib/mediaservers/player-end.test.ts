@@ -53,21 +53,39 @@ describe('player end of episode', () => {
 		expect(read('./player-api.ts')).not.toMatch(/credits_ticks/);
 	});
 
-	it('shrinks the video to a window top left and shows the next episode beside it', () => {
+	it('lays the next episode over the picture, which keeps its size and place', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/const shrink = \$derived\(\(ending === 'next' \|\| ending === 'movie'\) && winW >= 760 \? Math\.min\(448, winW \* 0\.36\) \/ winW : 0\);/);
-		expect(p).toMatch(/\.video\.shrunk \{ z-index: 2; left: 48px; top: 48px; width: calc\(100% \* var\(--s\)\); height: calc\(100% \* var\(--s\)\);/);
-		// No CSS transform on the video: Windows Chrome and Edge draw a hardware-decoded picture wrong under one.
-		expect(p).not.toMatch(/\.video[^{]*\{[^}]*transform:/);
-		// Nor an animated size: every in-between size rebuilds the decoder's surface (the picture froze on Android).
-		expect(p).not.toMatch(/\.video[^{]*\{[^}]*transition:/);
+		// The video is never moved, resized, transformed, filtered or animated (Windows overlays, Android surfaces).
+		expect(p).not.toMatch(/const shrink|\.shrunk|winW/);
+		expect(p).not.toMatch(/\.video[^{]*\{[^}]*(transform|transition|filter):/);
+		expect(p).toMatch(/\.video \{ position: absolute; left: 0; top: 0; width: 100%; height: 100%;/);
 		const e = read('./PlayerEndScreen.svelte');
-		const order = ['player-play-now', 'player-stay'].map((id) => e.indexOf(id));
+		expect(e).toMatch(/\.end \{ position: absolute; inset: 0; z-index: 1; pointer-events: none;[^}]*linear-gradient\(90deg/);
+		expect(e).not.toMatch(/windowW/);
+		const order = ['player-play-now', 'player-end-episodes', 'player-stay'].map((id) => e.indexOf(id));
 		expect(order[0]).toBeGreaterThan(0);
 		expect(order[1]).toBeGreaterThan(order[0]);
-		// Watch the credits only while they still roll.
-		expect(e).toMatch(/\{#if early\}<button type="button" class="ghost" onclick=\{oncredits\} data-testid="player-credits">/);
+		expect(order[2]).toBeGreaterThan(order[1]);
+		// Watch the credits only while they still roll; Cancel goes back to the show.
+		expect(e).toMatch(/\{#if early\}<button type="button" class="ghost big" onclick=\{oncredits\} data-testid="player-credits">/);
 		expect(e).toMatch(/aria-label=\{t\('mediaservers\.player\.endCancelLabel'\)\} onclick=\{oncancel\}/);
+	});
+
+	it('tags the next episode in my Library, or offers one the server lacks to request (Q5, Q6)', () => {
+		const e = read('./PlayerEndScreen.svelte');
+		expect(e).toMatch(/<span class="tag" class:in=\{!missing\} data-testid=\{missing \? 'player-not-in-library' : 'player-in-library'\}>/);
+		// Missing: no Play now; Cancel, then Go to episode; the ring counts down to closing.
+		expect(e).toMatch(/\{#if !missing\}<button bind:this=\{firstBtn\} type="button" class="play" onclick=\{onplay\}/);
+		expect(e.indexOf('data-testid="player-stay"')).toBeLessThan(e.indexOf('data-testid="player-go-to-episode"'));
+		expect(e).toMatch(/missing \? t\('mediaservers\.player\.closing'\) : t\('mediaservers\.player\.seconds'\)/);
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/if \(s\.episode\) void missingNext\(open\.titleId, s\.episode, upNext\)\.then\(\(m\) => !gone && \(missing = m\)\);/);
+		expect(p).toMatch(/ending = !nowEp \? 'movie' : upNext \|\| missing \? 'next' : 'last';/);
+		expect(p).toMatch(/ending === 'next' \? \(missing \? goToEpisode : playNext\)/);
+		expect(p).toMatch(/function goToEpisode\(\) \{\s*const open = player\.open;\s*closePlayer\(\);\s*if \(open\) void goto\(to\(`\/library\/\$\{open\.titleId\}\?tab=library`\)\);/);
+		expect(p).toMatch(/<PlayerEndScreen [^\n]*ep=\{missing \?\? upNext!\} missing=\{!!missing\}[^\n]*ongo=\{goToEpisode\}/);
+		// The Next card would skip the missing episode: it stays away.
+		expect(p).toMatch(/\{#if upNext && !missing && phase === 'playing'/);
 	});
 
 	it('after a show’s last episode, says so and closes, with Back to the show', () => {
@@ -79,7 +97,7 @@ describe('player end of episode', () => {
 	it('a movie: its end screen offers what comes after it, looked up while it plays', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/if \(!s\.episode\) void art\.tmdbId\(\)\.then\(loadAfter\)\.then\(\(a\) => !gone && \(after = a\)\);/);
-		expect(p).toMatch(/ending = !nowEp \? 'movie' : upNext \? 'next' : 'last';/);
+		expect(p).toMatch(/ending = !nowEp \? 'movie' : upNext \|\| missing \? 'next' : 'last';/);
 		// The countdown plays what's offered when it can, else goes back to the movie's page (as Cancel does).
 		expect(p).toMatch(/function movieDone\(\) \{\s*if \(after\?\.mode !== 'none' && after\?\.item\?\.playable\) playAfter\(\);\s*else backToMovie\(\);/);
 		expect(p).toMatch(/void goto\(to\(`\/library\/\$\{open\.titleId\}`\)\)/);
@@ -90,6 +108,7 @@ describe('player end of episode', () => {
 		expect(at('player-play-now')).toBeLessThan(at('player-stay'));
 		expect(at('player-stay', at('player-play-now'))).toBeLessThan(at('player-go-to-movie'));
 		expect(at('player-back-to-movie')).toBeLessThan(at('player-play-again'));
-		expect(e).toMatch(/\{#if item && !item\.inLibrary\}<span class="chip" data-testid="player-not-in-library">/);
+		expect(e).toMatch(/\{#if item && !item\.inLibrary\}<span class="tag" data-testid="player-not-in-library">/);
+		expect(e).not.toMatch(/windowW/);
 	});
 });

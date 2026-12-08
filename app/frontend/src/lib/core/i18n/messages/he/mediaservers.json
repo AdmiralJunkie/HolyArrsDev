@@ -131,6 +131,8 @@
 	"mediaservers.player.directPlay": "Playing the file as it is",
 	"mediaservers.player.transcoding": "Transcoding at up to {n} Mbps",
 	"mediaservers.player.remuxing": "Remuxing: the picture plays as it is",
+	"mediaservers.player.nextEpisodeTitle": "Next episode",
+	"mediaservers.player.goToEpisode": "Go to episode",
 	"mediaservers.player.speedNormal": "Normal",
 	"mediaservers.player.speedFoot": "The speed stays until the player closes.",
 	"mediaservers.player.profileFoot": "Jellyfin picks the tracks from your Jellyfin profile.",

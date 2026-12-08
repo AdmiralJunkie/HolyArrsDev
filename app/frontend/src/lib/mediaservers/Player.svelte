@@ -8,8 +8,9 @@
 	// closed, finished or when the page goes, so Jellyfin keeps the resume point and stops transcoding.
 	// Shows (step 5) play an episode: the one asked for (player.open.episode), else my next one, named under the
 	// show's name. Next episode starts the one after it; when an episode ends, an Up next card counts down 10 seconds
-	// and plays it. The end of an episode (design G2 with Cancel, PlayerEndScreen) shrinks the video to a window and
-	// shows the next episode with a 10 second countdown, Play now and Cancel (back to the show's page); it comes
+	// and plays it. The end of an episode (design O1 with the Q5/Q6 tag, PlayerEndScreen) lays a card over the video,
+	// which keeps playing full size: the next episode with a 10 second countdown, Play now and Cancel (back to the
+	// show's page), or, for an aired episode HolyArrs knows the server lacks (player-missing.ts), Go to episode; it comes
 	// when the credits start (Jellyfin's Outro media segment, else TheIntroDB's credits), with Watch the credits,
 	// else when the episode ends. The intro and recap, from the same places, get a Skip button in the dock and bands
 	// on its progress bar; while the controls are hidden the dock shrinks to that button (L2). After a show's last episode a card says so and counts down to closing (G4, PlayerShowEnd).
@@ -48,6 +49,7 @@
 	import { FreezeWatch, decodedFrames, pictureRuns } from './player-freeze.ts';
 	import type { SettingsTab } from './player-tracks.ts';
 	import { loadAfter, type MovieAfter } from './player-after.ts';
+	import { missingNext, type Missing } from './player-missing.ts';
 	import { goto } from '$app/navigation';
 	import { appPath, detailPath, to } from '#lib/core/paths.ts';
 	import { PlayerArt, type EpisodeArt } from './player-art.svelte.ts';
@@ -73,9 +75,6 @@
 	const freeze = new FreezeWatch();
 	let freezeTimer: ReturnType<typeof setInterval> | undefined;
 	let unfreeze: ((ticks: number) => void) | null = null;
-	// Resizing the video makes the browser rebuild the surface the hardware decoder draws on: the picture holds for a
-	// moment (seconds on Android). Not a freeze to recover from, so the watch rests a while after each resize.
-	let quietUntil = 0;
 	let started = false;
 	let startedFrom = 0;
 	let error = $state('');
@@ -120,14 +119,8 @@
 	// The next episode's still, overview and length, for the Next card and the end screen.
 	const art = new PlayerArt();
 	let nextArt = $state<EpisodeArt>({});
-	// The window the video shrinks to at the end of an episode (a share of the screen; 0: no window, on narrow screens).
-	let winW = $state(0);
-	let winH = $state(0);
-	const shrink = $derived((ending === 'next' || ending === 'movie') && winW >= 760 ? Math.min(448, winW * 0.36) / winW : 0);
-	$effect(() => {
-		void shrink;
-		quietUntil = Date.now() + 5000;
-	});
+	// The next aired episode when the server doesn't have it (HolyArrs knows it): the end screen offers it to request.
+	let missing = $state.raw<Missing | null>(null);
 
 	const at = () => (video && Number.isFinite(video.currentTime) ? video.currentTime * TICKS : undefined);
 	const settings = new SettingsState({
@@ -150,6 +143,7 @@
 		stalled = false;
 		nowEp = null;
 		upNext = null;
+		missing = null;
 		episodesOpen = false;
 		ending = null;
 		early = false;
@@ -209,6 +203,7 @@
 				// A show: the episode playing, and the one after it for Next episode and Up next.
 				nowEp = s.episode ?? nowEp;
 				upNext = s.next ?? null;
+				if (s.episode) void missingNext(open.titleId, s.episode, upNext).then((m) => !gone && (missing = m));
 				void skipTimes(s.play).then((k) => !gone && (skipped = k), () => {});
 				if (!s.episode) void art.tmdbId().then(loadAfter).then((a) => !gone && (after = a));
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
@@ -228,7 +223,7 @@
 
 	// The next episode's pictures and words, as it changes.
 	$effect(() => {
-		const n = upNext;
+		const n = missing ?? upNext;
 		nextArt = {};
 		if (!n) return;
 		let live = true;
@@ -263,7 +258,7 @@
 	/** A mouse click on the picture plays or pauses; a tap shows the controls, or hides them while they show. */
 	function tapVideo(e: PointerEvent) {
 		if (phase !== 'playing' || e.button > 0) return;
-		// The finished episode's window: back to its credits.
+		// The picture behind the end screen: back to its credits.
 		if (ending === 'next' || ending === 'movie') {
 			if (early) watchCredits();
 			return;
@@ -380,8 +375,8 @@
 		freeze.reset();
 		clearInterval(freezeTimer);
 		freezeTimer = setInterval(() => {
-			// While the end screen shows, a restart would lose it (and shrink the picture again): leave the picture be.
-			if (ending || Date.now() < quietUntil) return freeze.reset();
+			// While the end screen shows, a restart would lose it: leave the picture be.
+			if (ending) return freeze.reset();
 			const running = pictureRuns(v, document.hidden);
 			if (gone() || !freeze.check({ now: Date.now(), time: v.currentTime, frames: decodedFrames(v), running })) return;
 			unfreeze?.(v.currentTime * TICKS);
@@ -422,6 +417,13 @@
 		if (!open) return;
 		next = { from, transcode };
 		player.open = { ...open, server: open.server ?? playingOn, ...(nowEp ? { episode: { season: nowEp.season, episode: nowEp.episode } } : {}) };
+	}
+
+	/** Go to episode: the player closes onto the show's Library tab, where the missing episode can be requested. */
+	function goToEpisode() {
+		const open = player.open;
+		closePlayer();
+		if (open) void goto(to(`/library/${open.titleId}?tab=library`));
 	}
 
 	/** Plays the episode after this one, on the same server (this play ends where it is, so Jellyfin keeps its place). */
@@ -488,13 +490,13 @@
 
 	/** The end screen (early: at the credits) and its countdown: to the next episode, to closing, or a movie's. */
 	function beginEnd(atCredits: boolean) {
-		ending = !nowEp ? 'movie' : upNext ? 'next' : 'last';
+		ending = !nowEp ? 'movie' : upNext || missing ? 'next' : 'last';
 		early = atCredits;
 		countdown = UP_NEXT_SECONDS;
 		clearInterval(countTimer);
 		countTimer = setInterval(() => {
 			countdown -= 1;
-			if (countdown <= 0) (ending === 'next' ? playNext : ending === 'movie' ? movieDone : closePlayer)();
+			if (countdown <= 0) (ending === 'next' ? (missing ? goToEpisode : playNext) : ending === 'movie' ? movieDone : closePlayer)();
 		}, 1000);
 	}
 
@@ -604,7 +606,7 @@
 	}
 </script>
 
-<svelte:window bind:innerWidth={winW} bind:innerHeight={winH} onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
+<svelte:window onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
 	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
@@ -612,8 +614,6 @@
 		<video
 			bind:this={video}
 			class="video"
-			class:shrunk={shrink > 0}
-			style:--s={shrink || null}
 			playsinline
 			data-testid="player-video"
 			{ontimeupdate}
@@ -648,14 +648,14 @@
 				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} onsubtitles={() => openPanel('subs')} onsettings={() => openPanel('quality')} panel={panelOf(settings.open)} />
 			</div>
 		{/if}
-		{#if upNext && phase === 'playing' && !ending && !episodesOpen && !settings.open}
+		{#if upNext && !missing && phase === 'playing' && !ending && !episodesOpen && !settings.open}
 			<PlayerNextCard ep={upNext} art={nextArt} fallback={art.backdrop} faded={!awake} onplay={playNext} />
 		{/if}
-		{#if ending === 'next' && upNext}
-			<PlayerEndScreen show={player.open.title} now={nowEp} ep={upNext} art={nextArt} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} windowW={winW * shrink} windowH={winH * shrink} onplay={playNext} oncancel={closePlayer} oncredits={watchCredits} onepisodes={openEpisodes} />
+		{#if ending === 'next' && (missing || upNext)}
+			<PlayerEndScreen show={player.open.title} now={nowEp} ep={missing ?? upNext!} missing={!!missing} art={nextArt} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} onplay={playNext} ongo={goToEpisode} oncancel={closePlayer} oncredits={watchCredits} onepisodes={openEpisodes} />
 		{/if}
 		{#if ending === 'movie'}
-			<PlayerMovieEnd title={player.open.title} {after} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} windowW={winW * shrink} windowH={winH * shrink} onplay={playAfter} oncancel={backToMovie} ongo={goToAfter} onagain={playAgain} oncredits={watchCredits} />
+			<PlayerMovieEnd title={player.open.title} {after} fallback={art.backdrop} count={countdown} total={UP_NEXT_SECONDS} {early} onplay={playAfter} oncancel={backToMovie} ongo={goToAfter} onagain={playAgain} oncredits={watchCredits} />
 		{/if}
 		{#if ending === 'last'}
 			<PlayerShowEnd show={player.open.title} count={countdown} {early} onback={closePlayer} oncredits={watchCredits} />
@@ -690,10 +690,9 @@
 	/* The page behind can't scroll while the player is open, and its scroll bar (and the space kept for it) goes. */
 	:global(html:has([data-holyarrs-player])) { overflow: hidden; scrollbar-gutter: auto; }
 	.player { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: grid; place-items: center; }
-	/* Out of the grid, so it can move to a corner by its box alone: no CSS transform on the video, which Windows
-	   Chrome and Edge draw wrong (black or frozen) for a picture decoded in hardware, such as remuxed HEVC. The box
-	   changes in one step, not animated: every in-between size makes the browser rebuild the decoder's surface, which
-	   froze the picture on Android. */
+	/* The video always fills the player: never moved, resized, transformed or filtered. A hardware-decoded picture
+	   (remuxed HEVC) can go black or freeze under a transform on Windows Chrome and Edge, and on Android leaving full
+	   size swaps the decoder's surface, which froze it. Anything shown at the end of an episode lies over it. */
 	.video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 	/* Design B: the title in a frosted chip top left; it and the dock fade together while playing untouched. */
 	.top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 20px); left: 20px; right: 20px; display: flex; align-items: center; gap: 12px; pointer-events: none; transition: opacity 0.25s; }
@@ -712,9 +711,8 @@
 	.idle { cursor: none; }
 	.idle .top, .idle .dock-wrap:not(.keep) { opacity: 0; pointer-events: none; }
 	.idle .title-chip { pointer-events: none; }
-	/* The end of an episode: the end screen covers the player, the video shrinks into its window. */
+	/* The end of an episode: the end screen lies over the video, which keeps its size and place. */
 	.ending .top, .ending .dock-wrap { display: none; }
-	.video.shrunk { z-index: 2; left: 48px; top: 48px; width: calc(100% * var(--s)); height: calc(100% * var(--s)); cursor: pointer; }
 	/* Waiting for the stream: a ring in the middle. */
 	.spin { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 25%); border-top-color: #fff; animation: spin 0.9s linear infinite; pointer-events: none; }
 	@keyframes spin { to { transform: rotate(360deg); } }
