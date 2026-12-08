@@ -2509,5 +2509,6 @@
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albüm seçimi henüz burada değil, bu yüzden atlandı: {names}. Göründüklerinde sanatçı sayfasından ayarla",
 	"server.subtitles.put-back-the-timing-of-from": "{rel} zamanlaması senkron düzeltmeden önceki haline döndürüldü",
 	"server.shows.keep-up-to-date-only-episodes": "{name}: Yalnızca sahip olduğun bölümleri güncel tut",
-	"server.library.deleted-for-good": "{path} kalıcı olarak silindi"
+	"server.library.deleted-for-good": "{path} kalıcı olarak silindi",
+	"server.library.send-kind-movie-show-or-music": "?kind=movie, show veya music gönderin"
 }

@@ -2509,5 +2509,6 @@
 	"server.migrate.album-choices-are-not-here-yet": "{d}؛ {n} من اختيارات الألبومات غير موجودة هنا بعد، لذا تم تخطيها: {names}. عندما تظهر، اضبطها من صفحة الفنان",
 	"server.subtitles.put-back-the-timing-of-from": "أُعيد توقيت {rel} إلى ما كان عليه قبل إصلاح التزامن",
 	"server.shows.keep-up-to-date-only-episodes": "{name}: مواكبة الجديد للحلقات الموجودة لديك فقط",
-	"server.library.deleted-for-good": "حُذف {path} نهائيًا"
+	"server.library.deleted-for-good": "حُذف {path} نهائيًا",
+	"server.library.send-kind-movie-show-or-music": "أرسل ?kind=movie أو show أو music"
 }

@@ -2509,5 +2509,6 @@
 	"server.migrate.album-choices-are-not-here-yet": "{d}；有 {n} 个专辑选择暂时不在这里，已跳过：{names}。出现后，请在艺术家页面设置",
 	"server.subtitles.put-back-the-timing-of-from": "已将 {rel} 的时间轴恢复为同步修正之前",
 	"server.shows.keep-up-to-date-only-episodes": "{name}：仅持续追踪你已有的集",
-	"server.library.deleted-for-good": "已永久删除 {path}"
+	"server.library.deleted-for-good": "已永久删除 {path}",
+	"server.library.send-kind-movie-show-or-music": "请发送 ?kind=movie、show 或 music"
 }

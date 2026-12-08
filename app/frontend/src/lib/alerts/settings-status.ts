@@ -11,6 +11,9 @@ export interface ServerStatus {
 	no_hardlink?: Record<string, number>;
 }
 
+/** A warning or an error: something to fix. An info note only explains, so it lights no dot and no bell (#1192, #1536). */
+export const isProblem = (i: { severity: Severity }) => i.severity !== 'info';
+
 export interface Attention {
 	text: string;
 	href: string;

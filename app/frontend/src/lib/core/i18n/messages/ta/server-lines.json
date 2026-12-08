@@ -2509,5 +2509,6 @@
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} ஆல்பம் தேர்வுகள் இன்னும் இங்கே இல்லை, எனவே தவிர்க்கப்பட்டன: {names}. அவை தோன்றியதும், கலைஞர் பக்கத்தில் அமைக்கவும்",
 	"server.subtitles.put-back-the-timing-of-from": "ஒத்திசைவுத் திருத்தத்திற்கு முந்தைய நேரத்திற்கு {rel} ஐத் திருப்பியது",
 	"server.shows.keep-up-to-date-only-episodes": "{name}: உங்களிடம் உள்ள எபிசோட்களை மட்டும் புதுப்பித்தபடி வை",
-	"server.library.deleted-for-good": "{path} நிரந்தரமாக நீக்கப்பட்டது"
+	"server.library.deleted-for-good": "{path} நிரந்தரமாக நீக்கப்பட்டது",
+	"server.library.send-kind-movie-show-or-music": "?kind=movie, show அல்லது music அனுப்புங்கள்"
 }

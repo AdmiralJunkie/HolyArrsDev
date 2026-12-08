@@ -2509,5 +2509,6 @@
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} escolhas de álbum ainda não estão aqui, então foram ignoradas: {names}. Quando aparecerem, defina-as na página do artista",
 	"server.subtitles.put-back-the-timing-of-from": "Tempo de {rel} restaurado como antes da correção de sincronia",
 	"server.shows.keep-up-to-date-only-episodes": "{name}: Manter em dia só os episódios que você tem",
-	"server.library.deleted-for-good": "{path} excluído de vez"
+	"server.library.deleted-for-good": "{path} excluído de vez",
+	"server.library.send-kind-movie-show-or-music": "envie ?kind=movie, show ou music"
 }
