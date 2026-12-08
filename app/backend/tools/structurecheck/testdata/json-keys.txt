@@ -102,6 +102,7 @@ User
 UserData
 Value
 Version
+VideoRangeType
 _embedded
 _held
 _new_proof
@@ -332,6 +333,7 @@ birthday
 birthplace
 bit_depth
 bitrate
+bits
 bittorrent
 block
 block_checked_at
@@ -1785,6 +1787,7 @@ remove_failed
 remove_search_again
 remove_turn_down
 removed
+remux
 rename_on_import
 replace
 replace_under_min

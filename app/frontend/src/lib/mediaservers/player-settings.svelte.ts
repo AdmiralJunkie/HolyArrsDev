@@ -32,6 +32,10 @@ export class PlayerSettings {
 	mbps = $state<number | null>(null);
 	/** What is switching while the play starts again (S5); '' otherwise. */
 	switching = $state('');
+	/** This play told the server the browser plays HEVC, AV1 or VP9 (player-caps.ts); plain: a play like that failed
+	 *  here, so until the player closes it plays as before (H.264). */
+	wide = false;
+	plain = false;
 	// The tracks asked for while this film or episode plays, and the tracks the next episode should be like.
 	private pick: { audio?: number; subtitle?: number } = {};
 	private like: Like | undefined;
@@ -47,6 +51,7 @@ export class PlayerSettings {
 		this.open = null;
 		this.quality = 'auto';
 		this.speed = 1;
+		this.plain = false;
 		this.stopped();
 		this.pick = {};
 		this.like = this.carried = undefined;
@@ -90,7 +95,6 @@ export class PlayerSettings {
 		const o = startTracks(this.quality, this.mbps, can, this.pick, this.like);
 		this.like = undefined;
 		if (transcode) {
-			delete o.can;
 			delete o.original;
 			o.transcode = true;
 		}
@@ -123,6 +127,14 @@ export class PlayerSettings {
 		} catch {
 			// No subtitles drawn; the track stays picked.
 		}
+	}
+
+	/** A play that took more than H.264 failed: play this one again as before, and the rest until the player closes.
+	 *  False when there's nothing plainer to fall back to. */
+	fallBack(): boolean {
+		if (!this.wide || this.plain) return false;
+		this.plain = true;
+		return true;
 	}
 
 	/** Subtitles: a text track (or none) switches at once; picture ones, or leaving them, start the play again. */

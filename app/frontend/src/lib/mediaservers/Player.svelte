@@ -44,6 +44,7 @@
 	import PlayerSettings from './PlayerSettings.svelte';
 	import PlayerSubtitles from './PlayerSubtitles.svelte';
 	import { PlayerSettings as SettingsState } from './player-settings.svelte.ts';
+	import { beyondH264, browserCaps } from './player-caps.ts';
 	import type { SettingsTab } from './player-tracks.ts';
 	import { loadAfter, type MovieAfter } from './player-after.ts';
 	import { goto } from '$app/navigation';
@@ -151,6 +152,8 @@
 			try {
 				// The connection, timed while the rest starts (Quality: Auto, and the options too fast for it).
 				const measuring = settings.measure();
+				// What the browser plays in hardware beyond H.264 (asked once a page; not after such a play failed here).
+				const caps = settings.plain ? Promise.resolve(browserCan()) : browserCaps();
 				// Where I stopped last; a failed look just starts from the beginning.
 				const p = await canPlay(open.titleId, open.episode).catch(() => null);
 				if (gone) return;
@@ -178,8 +181,10 @@
 				}
 				const server = open.server ?? on?.id;
 				await measuring;
+				const can = await caps;
 				if (gone) return;
-				const s = await startPlay(open.titleId, from, { ...settings.startOptions(browserCan(), again?.transcode), server, episode });
+				settings.wide = beyondH264(can);
+				const s = await startPlay(open.titleId, from, { ...settings.startOptions(can, again?.transcode), server, episode });
 				if (gone) {
 					void stopPlay(s.play, s.start_ticks);
 					return;
@@ -269,6 +274,7 @@
 			const failed = () => {
 				if (gone()) return;
 				const ticks = (v.currentTime > 0 ? v.currentTime : startAt) * TICKS;
+				settings.fallBack();
 				again(ticks, true);
 			};
 			if (startAt > 0) v.addEventListener('loadedmetadata', () => (v.currentTime = startAt), { once: true });
@@ -299,6 +305,11 @@
 				if (!retried && d.type === Hls.ErrorTypes.MEDIA_ERROR) {
 					retried = true;
 					hls.recoverMediaError();
+					return;
+				}
+				// A remuxed HEVC or AV1 picture the browser couldn't show after all: again, as the H.264 stream.
+				if (d.type === Hls.ErrorTypes.MEDIA_ERROR && settings.fallBack()) {
+					again((v.currentTime > 0 ? v.currentTime : startAt) * TICKS, false);
 					return;
 				}
 				phase = 'failed';
@@ -337,6 +348,8 @@
 		watchdog = setTimeout(() => {
 			if (gone() || started || (v.paused && v.readyState >= 3)) return;
 			stalled = true;
+			// Starting again (the button) plays it as the H.264 stream when this one took more.
+			settings.fallBack();
 			phase = 'failed';
 			error = t('mediaservers.player.whyStalled');
 		}, 20_000);

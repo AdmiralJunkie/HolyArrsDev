@@ -63,7 +63,7 @@ describe('starting with the choices', () => {
 	it('Auto plays the file when it fits the connection; a rate transcodes; Original plays it whatever', () => {
 		expect(startTracks('auto', null, can, {})).toEqual({ can });
 		expect(startTracks('auto', 50, can, { audio: 2 })).toEqual({ can, audio: 2, maxBitrate: 40e6 });
-		expect(startTracks(4, 50, can, { subtitle: -1 })).toEqual({ subtitle: -1, transcode: true, maxBitrate: 4e6 });
+		expect(startTracks(4, 50, can, { subtitle: -1 })).toEqual({ subtitle: -1, can, transcode: true, maxBitrate: 4e6 });
 		expect(startTracks('original', 5, can, {})).toEqual({ can, original: true });
 	});
 
@@ -105,7 +105,7 @@ describe('the player wiring', () => {
 	it('opens the Settings panel from the dock’s two buttons, and starts with the choices', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/onsubtitles=\{\(\) => openPanel\('subs'\)\} onsettings=\{\(\) => openPanel\('quality'\)\} panel=\{panelOf\(settings\.open\)\}/);
-		expect(p).toMatch(/startPlay\(open\.titleId, from, \{ \.\.\.settings\.startOptions\(browserCan\(\), again\?\.transcode\), server, episode \}\)/);
+		expect(p).toMatch(/startPlay\(open\.titleId, from, \{ \.\.\.settings\.startOptions\(can, again\?\.transcode\), server, episode \}\)/);
 		// A show's next episode carries the tracks playing; a restart keeps the ones asked for.
 		expect(p).toMatch(/settings\.carry\(\);\s*player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode:/);
 		expect(p).toMatch(/if \(!again\) settings\.newItem\(\);/);

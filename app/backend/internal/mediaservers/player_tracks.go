@@ -96,6 +96,7 @@ type mediaStream struct {
 	Title                string `json:"Title"`
 	Channels             int    `json:"Channels"`
 	Height               int    `json:"Height"`
+	VideoRangeType       string `json:"VideoRangeType"`
 	IsDefault            bool   `json:"IsDefault"`
 	IsForced             bool   `json:"IsForced"`
 	IsHearingImpaired    bool   `json:"IsHearingImpaired"`
@@ -139,7 +140,8 @@ type playTracks struct {
 	AudioIndex    int         `json:"audio_index"`    // -1: none
 	SubtitleIndex int         `json:"subtitle_index"` // -1: off
 	Burned        bool        `json:"burned"`         // the subtitles are in the picture (a transcode)
-	Video         string      `json:"video"`          // the file's picture: "1080p · HEVC"
+	Video         string      `json:"video"`          // the file's picture: "2160p · HEVC · HDR10"
+	Remux         bool        `json:"remux"`          // a transcode that copies the picture as it is (player_profiles.go)
 	SourceBitrate int64       `json:"source_bitrate"` // the file's bit rate
 	MaxBitrate    int64       `json:"max_bitrate"`    // a transcode's limit; 0 when played as it is
 }
@@ -197,6 +199,9 @@ func videoWords(s mediaStream) string {
 	}
 	if s.Codec != "" {
 		parts = append(parts, codecName(strings.ToLower(s.Codec)))
+	}
+	if r := rangeWords(s.VideoRangeType); r != "" {
+		parts = append(parts, r)
 	}
 	return strings.Join(parts, " · ")
 }

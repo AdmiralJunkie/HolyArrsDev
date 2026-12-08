@@ -114,8 +114,8 @@ describe('direct play', () => {
 	});
 	it('the player offers direct play, and plays a file it fails on again as a transcode from where it got to', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/startPlay\(open\.titleId, from, \{ \.\.\.settings\.startOptions\(browserCan\(\), again\?\.transcode\), server, episode \}\)/);
-		expect(p).toMatch(/const ticks = \(v\.currentTime > 0 \? v\.currentTime : startAt\) \* TICKS;\s*again\(ticks, true\);/);
+		expect(p).toMatch(/startPlay\(open\.titleId, from, \{ \.\.\.settings\.startOptions\(can, again\?\.transcode\), server, episode \}\)/);
+		expect(p).toMatch(/const ticks = \(v\.currentTime > 0 \? v\.currentTime : startAt\) \* TICKS;\s*settings\.fallBack\(\);\s*again\(ticks, true\);/);
 		expect(p).toMatch(/v\.removeEventListener\('error', failed\);/);
 	});
 });

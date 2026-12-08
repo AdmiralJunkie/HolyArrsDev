@@ -93,10 +93,11 @@ export function tooFast(q: Quality, mbps: number | null): boolean {
 }
 
 /** How to start with these choices: Auto plays the file as it is when it fits the connection (else a transcode at
- *  up to 80% of it), Original as it is whatever its rate, a rate always transcodes at it. */
+ *  up to 80% of it), Original as it is whatever its rate, a rate always streams at it (the picture still copied as
+ *  it is when the browser plays it and it fits: a remux). */
 export function startTracks(q: Quality, mbps: number | null, can: BrowserCan, pick: { audio?: number; subtitle?: number }, like?: Like): StartTracks & { can?: BrowserCan; transcode?: boolean } {
 	const base = { ...pick, ...(like ? { like } : {}) };
-	if (typeof q === 'number') return { ...base, transcode: true, maxBitrate: q * 1e6 };
+	if (typeof q === 'number') return { ...base, can, transcode: true, maxBitrate: q * 1e6 };
 	if (q === 'original') return { ...base, can, original: true };
 	return { ...base, can, ...(mbps ? { maxBitrate: mbps * 0.8 * 1e6 } : {}) };
 }

@@ -57,7 +57,9 @@
 			: tab === 'quality'
 				? s.method === 'direct'
 					? [t('mediaservers.player.directPlay'), tr?.video].filter(Boolean).join(' · ')
-					: [t('mediaservers.player.transcoding', { n: Math.round((tr?.max_bitrate ?? 0) / 1e5) / 10 }), tr?.video].filter(Boolean).join(' · ')
+					: tr?.remux
+						? [t('mediaservers.player.remuxing'), tr?.video].filter(Boolean).join(' · ')
+						: [t('mediaservers.player.transcoding', { n: Math.round((tr?.max_bitrate ?? 0) / 1e5) / 10 }), tr?.video].filter(Boolean).join(' · ')
 				: t('mediaservers.player.profileFoot')
 	);
 	let head = $state<HTMLElement>();

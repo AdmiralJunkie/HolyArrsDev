@@ -14,7 +14,7 @@ export type Started = { play: string; url: string; method: 'direct' | 'transcode
 /** HolyArrsDev: an audio or subtitle track of a play (index: the server's stream index; text: subtitles the player draws). */
 export type Track = { index: number; language?: string; title: string; codec?: string; channels?: number; default?: boolean; forced?: boolean; hearing_impaired?: boolean; text?: boolean; external?: boolean };
 /** A play's tracks and the ones playing (-1: none); burned: the subtitles are in the picture; max_bitrate 0: played as it is. */
-export type Tracks = { audio: Track[]; subtitles: Track[]; audio_index: number; subtitle_index: number; burned: boolean; video: string; source_bitrate: number; max_bitrate: number };
+export type Tracks = { audio: Track[]; subtitles: Track[]; audio_index: number; subtitle_index: number; burned: boolean; video: string; source_bitrate: number; max_bitrate: number; remux?: boolean };
 /** A track the episode before played, for the next one's (rel: its place among its kind). */
 export type LikeTrack = { codec: string; title: string; language: string; rel: number };
 export type Like = { audio?: LikeTrack; subtitle?: LikeTrack; subtitle_off?: boolean };
@@ -25,7 +25,7 @@ export type SkipPart = { start_ticks: number; end_ticks: number };
 /** Where a play's intro, recap and end credits are (null: not known), and who said so ('': nobody). */
 export type SkipTimes = { source: '' | 'jellyfin' | 'theintrodb'; intro: SkipPart | null; recap: SkipPart | null; credits: SkipPart | null };
 /** What this browser plays as it is, for Jellyfin to decide on direct play. */
-export type BrowserCan = { video: string[]; audio: string[] };
+export type BrowserCan = { video: string[]; audio: string[]; limits?: Record<string, { height: number; bits: number; hdr: boolean }> };
 /** resume_ticks: where I stopped this movie last, by Jellyfin (0 when not started or watched). 10,000,000 ticks are a second. */
 export type Playable = { playable: boolean; reason?: string; resume_ticks?: number; runtime_ticks?: number; servers?: PlayServer[]; server?: number; episode?: Episode; episodes?: Episode[] };
 /** A server I can play a title from: connected, keeping my sign-in, and having it; with my resume point there (a show's: in the episode Play plays there). */

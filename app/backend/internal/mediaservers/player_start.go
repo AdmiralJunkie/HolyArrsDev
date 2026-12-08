@@ -95,30 +95,28 @@ func playbackRequest(userID string, want playWant) []byte {
 		"DeviceProfile": map[string]any{
 			"MaxStreamingBitrate": capped,
 			"DirectPlayProfiles":  []any{},
-			"TranscodingProfiles": []any{map[string]any{
-				"Container": "ts", "Type": "Video", "VideoCodec": "h264", "AudioCodec": "aac", "Context": "Streaming",
-				"Protocol": "hls", "MaxAudioChannels": "2", "MinSegments": "1", "BreakOnNonKeyFrames": true,
-			}},
-			"ContainerProfiles": []any{},
-			"CodecProfiles":     []any{},
-			"SubtitleProfiles":  []any{map[string]any{"Format": "vtt", "Method": "External"}},
+			"TranscodingProfiles": transcodingProfiles(want.can),
+			"ContainerProfiles":   []any{},
+			"CodecProfiles":       codecProfiles(want.can),
+			"SubtitleProfiles":    []any{map[string]any{"Format": "vtt", "Method": "External"}},
 		},
 	}, want))
 	return b
 }
 
 // browserCan is what the browser says it plays as it is (step 4): only
-// codecs on these lists are passed on, in MP4 files (the one container every
-// browser plays with seeking). H.264 at 8 bits only: browsers don't play
-// 10-bit H.264.
+// codecs on these lists are passed on. H.264 at 8 bits only: browsers don't
+// play 10-bit H.264. HEVC, AV1 and VP9 only with Limits: how far the browser
+// plays them smoothly and in hardware (player_profiles.go).
 type browserCan struct {
-	Video []string `json:"video"`
-	Audio []string `json:"audio"`
+	Video  []string              `json:"video"`
+	Audio  []string              `json:"audio"`
+	Limits map[string]codecLimit `json:"limits"`
 }
 
 var (
-	directVideo = map[string]bool{"h264": true}
-	directAudio = map[string]bool{"aac": true, "mp3": true, "opus": true, "flac": true, "ac3": true, "eac3": true}
+	directVideo = map[string]bool{"h264": true, "hevc": true, "av1": true, "vp9": true}
+	directAudio = map[string]bool{"aac": true, "mp3": true, "opus": true, "flac": true, "ac3": true, "eac3": true, "vorbis": true}
 )
 
 // codecList keeps the known codecs of a browser's list, in order, once each.
@@ -141,8 +139,8 @@ func codecList(in []string, known map[string]bool) string {
 // file's first audio track only, so any other one needs a transcode
 // (IsSecondaryAudio, as Jellyfin's web app asks), and picture subtitles too.
 func directRequest(userID string, want playWant) []byte {
-	video, audio := codecList(want.can.Video, directVideo), codecList(want.can.Audio, directAudio)
-	if video == "" || audio == "" {
+	direct := directPlayProfiles(want.can)
+	if len(direct) == 0 {
 		return nil
 	}
 	b, _ := json.Marshal(withTracks(map[string]any{
@@ -154,22 +152,11 @@ func directRequest(userID string, want playWant) []byte {
 		"AutoOpenLiveStream":  true,
 		"DeviceProfile": map[string]any{
 			"MaxStreamingBitrate": want.directCap(),
-			"DirectPlayProfiles": []any{map[string]any{
-				"Container": "mp4,m4v", "Type": "Video", "VideoCodec": video, "AudioCodec": audio,
-			}},
+			"DirectPlayProfiles":  direct,
 			"TranscodingProfiles": []any{},
 			"ContainerProfiles":   []any{},
-			"CodecProfiles": []any{map[string]any{
-				"Type": "Video", "Codec": "h264",
-				"Conditions": []any{
-					map[string]any{"Condition": "LessThanEqual", "Property": "VideoBitDepth", "Value": "8", "IsRequired": false},
-					map[string]any{"Condition": "EqualsAny", "Property": "VideoRangeType", "Value": "SDR", "IsRequired": false},
-				},
-			}, map[string]any{
-				"Type":       "VideoAudio",
-				"Conditions": []any{map[string]any{"Condition": "Equals", "Property": "IsSecondaryAudio", "Value": "false", "IsRequired": false}},
-			}},
-			"SubtitleProfiles": []any{map[string]any{"Format": "vtt", "Method": "External"}},
+			"CodecProfiles":       codecProfiles(want.can),
+			"SubtitleProfiles":    []any{map[string]any{"Format": "vtt", "Method": "External"}},
 		},
 	}, want))
 	return b
@@ -515,6 +502,7 @@ func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget,
 		}
 		ps.source, ps.runtime, ps.session, ps.master = src.ID, src.RunTimeTicks, pi.PlaySessionID, withoutStartTime(master)
 		ps.tracks, answered = tracksOf(src, want.transcodeCap()), src
+		ps.tracks.Remux = pictureCopied(src.TranscodingURL)
 	}
 	ps.audio, ps.subtitle = ps.tracks.AudioIndex, ps.tracks.SubtitleIndex
 	return answered, true
