@@ -42,7 +42,7 @@
 	import { inbox } from '#lib/core/inbox.svelte.ts';
 	import type { DownloadRow } from '#lib/core/types.ts';
 	import type { Ask, LibraryFolder } from '#lib/core/types.ts';
-	import type { Counts } from '#lib/requests/ask-pages.ts';
+	import type { Counts } from '#lib/requests/index.ts';
 
 	// Home is "my stuff": the server sends the row order per person (GET /home); every row hides when it has nothing.
 	let loaded = $state(false);

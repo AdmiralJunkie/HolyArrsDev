@@ -1,6 +1,6 @@
 // What Home's parts read from the page: its answers, flags and a few results the parts hand to each other.
 import type { Ask, DownloadRow, LibraryFolder } from '#lib/core/types.ts';
-import type { Counts } from '#lib/requests/ask-pages.ts';
+import type { Counts } from '#lib/requests/index.ts';
 import type { Health, HealthChecks } from '#lib/health/index.ts';
 import type { Attention, HomeAnswer, HomeRow, LibraryCardView } from './home.ts';
 
