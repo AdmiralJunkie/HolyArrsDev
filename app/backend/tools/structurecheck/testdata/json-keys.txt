@@ -171,6 +171,7 @@ airsTime
 airstamp
 airtime
 album
+albumId
 album_artist
 album_choice
 album_extra_files
@@ -252,6 +253,8 @@ articles_success
 articles_tried
 artist
 artist-credit
+artistId
+artistName
 artist_folder_pattern
 artist_id
 artist_image
@@ -263,6 +266,8 @@ artists
 arts
 artwork
 artwork_cache_gb
+artwork_gb
+artwork_gb_choices
 as_of
 ask
 ask_4k
@@ -438,6 +443,7 @@ clear_finished
 clear_key
 clear_secret
 clear_waiting
+clearable
 client
 clientIdentifier
 clientInfo
@@ -517,6 +523,7 @@ created_unix
 credits
 crew
 current
+current_name
 cursor
 customFormatScore
 customFormats
@@ -538,6 +545,7 @@ dates
 day
 day_down
 days
+days_kept
 dead_metadata_minutes
 death_place
 deathday
@@ -552,7 +560,9 @@ default_pick_rules_id
 default_url
 defaults
 delay_profiles
+deleted
 deleteFiles
+delete_at_once
 delete_files
 deleted_at
 delivery
@@ -588,7 +598,9 @@ disc_folder_pattern
 disc_folders
 discord
 discord_id
+discreet_signin
 discs
+disk_free
 diskspace1
 diskspace2
 dismissed
@@ -745,6 +757,7 @@ fail_dangerous
 fail_message
 failed
 failed_downloads
+failed_nothing_passes
 failure_count
 failures
 failures_24h
@@ -814,6 +827,8 @@ following
 for_work
 force
 forced
+foreignAlbumId
+foreignArtistId
 foreign_parts_only
 forgotten
 format
@@ -847,6 +862,7 @@ g
 gain
 gap
 gap_ms
+gate
 gate_closed_slots
 gate_delay_days
 gate_driver
@@ -880,6 +896,7 @@ group_by_genre
 group_by_letter
 group_count
 group_roles
+grouped
 groups
 groups_claim
 guess
@@ -1087,6 +1104,7 @@ last_job_note
 last_job_s
 last_ok_at
 last_pass
+last_picked
 last_release
 last_result
 last_run
@@ -1124,7 +1142,9 @@ level
 lib
 libraries
 library
+library_folder
 library_folder_id
+library_folder_ids
 library_folders
 library_id
 licence
@@ -1172,6 +1192,9 @@ logo_path
 logos
 logos_read
 long_description
+look_again
+look_again_deleted_episodes
+look_again_deleted_movies
 look_only
 looked
 loose
@@ -1237,6 +1260,8 @@ message
 messages
 metacritic
 metadata
+metadata_mb
+metadata_mb_choices
 metadata_off
 metadata_percent_complete
 metadata_profiles
@@ -1252,6 +1277,7 @@ minUpgradeFormatScore
 min_app_version
 min_blocklist_counter
 min_free_mb
+min_free_space
 min_from
 min_password_length
 min_points
@@ -1399,6 +1425,7 @@ no_downloader
 no_file_lock
 no_file_lock_asked
 no_formats
+no_hardlink
 no_language_languages
 no_limit
 no_net_lock
@@ -1611,6 +1638,8 @@ plugin
 plugin_file
 plugins
 points
+policy_badge
+policy_provider
 pop
 popularity
 port
@@ -1723,6 +1752,7 @@ reasons
 recap
 recent
 recheck_progress
+reclaimable
 recommendations
 recording
 recording_id
@@ -1769,6 +1799,7 @@ release_groups_complete
 release_id
 release_name
 release_names
+release_policy
 release_profiles
 release_statuses
 release_tests
@@ -2001,6 +2032,8 @@ sites_asked
 size
 sizeOnDisk
 size_bytes
+size_done
+size_left
 size_limits
 sizeleft
 skip
@@ -2010,6 +2043,7 @@ skip_login_local_network
 skip_on_services
 skip_wait_at_good_enough
 skipped
+slot
 slot_changes
 slot_count
 slot_id
@@ -2032,6 +2066,7 @@ song
 songs
 songs_done
 sort-name
+sortName
 sortTitle
 sort_name
 source
@@ -2090,8 +2125,10 @@ still
 still_path
 stopped
 storage
+storage_group
 store_albums
 storyboards
+strategy
 streaming
 streamingData
 streaming_region
@@ -2330,6 +2367,7 @@ updated_at
 upgradeAllowed
 upgrade_allowed
 upgrade_min_points
+upgrades
 uploadLength
 uploadSpeed
 upload_payload_rate
