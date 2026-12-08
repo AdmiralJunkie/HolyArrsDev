@@ -19,7 +19,14 @@ func TestNyaaText(t *testing.T) {
 		want string
 	}{
 		// Anime episodes are named "Show - 05", so the number goes without S01E.
-		{Query{Title: "Copper Valley", TV: true, Season: 1, Episode: "5"}, "Copper Valley 05"},
+		// 1 to 9 are written "05" or "5": both in one call.
+		{Query{Title: "Copper Valley", TV: true, Season: 1, Episode: "5"}, "Copper Valley (05|5)"},
+		{Query{Title: "Copper Valley", TV: true, Season: 1, Episode: "12"}, "Copper Valley 12"},
+		{Query{Title: "Copper Valley 05", TV: true, running: 5}, "Copper Valley (05|5)"},
+		{Query{Title: "Copper Valley 112", TV: true, running: 112}, "Copper Valley 112"},
+		// A title that only ends in a number is searched as it is.
+		{Query{Title: "Area 01", TV: true}, "Area 01"},
+		{Query{Title: "Copper Valley", TV: true, Season: 1, Episode: "0"}, "Copper Valley"},
 		{Query{Title: "Copper Valley", TV: true, Season: 2, Episode: "112"}, "Copper Valley 112"},
 		// A season, a movie (no year) and the absolute search, whose title has the number already.
 		{Query{Title: "Copper Valley", TV: true, Season: 2}, "Copper Valley"},
@@ -77,7 +84,7 @@ func TestNyaaSearchAndFeed(t *testing.T) {
 		t.Fatalf("calls %v", seen)
 	}
 	s, f := seen[0], seen[1]
-	if s.Get("page") != "rss" || s.Get("c") != nyaaAnime || s.Get("f") != "0" || s.Get("q") != "Copper Valley 05" || s.Get("s") != "seeders" || s.Get("o") != "desc" {
+	if s.Get("page") != "rss" || s.Get("c") != nyaaAnime || s.Get("f") != "0" || s.Get("q") != "Copper Valley (05|5)" || s.Get("s") != "seeders" || s.Get("o") != "desc" {
 		t.Fatalf("search %v", s)
 	}
 	// The newest list asks for no words and keeps Nyaa's newest-first order.
@@ -98,7 +105,7 @@ func TestNyaaSameSearchOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	first[0].Title = "changed by the caller"
-	again, err := c.Search(ctx, Query{Title: "Copper Valley 05", TV: true})
+	again, err := c.Search(ctx, Query{Title: "Copper Valley 05", TV: true, running: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,12 +121,15 @@ func TestNyaaSameSearchOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(seen) != 4 || seen[1] != "Copper Valley 06" {
+	if len(seen) != 4 || seen[1] != "Copper Valley (06|6)" {
 		t.Fatalf("calls %q", seen)
 	}
 	// Past nyaaRepeat the same words are asked again.
 	c.mu.Lock()
-	c.nyaaLast.at = time.Now().Add(-nyaaRepeat)
+	for k, a := range c.nyaaRecent {
+		a.at = time.Now().Add(-nyaaRepeat)
+		c.nyaaRecent[k] = a
+	}
 	c.mu.Unlock()
 	if _, err := c.Search(ctx, Query{Title: "Copper Valley", TV: true, Season: 1, Episode: "6"}); err != nil {
 		t.Fatal(err)
@@ -160,5 +170,38 @@ func TestNyaaSourceAdd(t *testing.T) {
 	}
 	if s, ok := SiteByID("nyaa"); !ok || s.Name != "Nyaa" || s.Private || !strings.HasPrefix(s.URL, "https://") {
 		t.Fatalf("site %+v", s)
+	}
+}
+
+// A repeated search is answered before the gap and the hourly count, even
+// with a search under another name in between.
+func TestNyaaRepeatSpendsNothing(t *testing.T) {
+	t.Parallel()
+	var seen []string
+	srv := siteServer(t, "nyaa.rss", func(r *http.Request, _ string) { seen = append(seen, r.URL.Query().Get("q")) })
+	c := New(Config{URL: srv.URL, Format: "site", Site: "nyaa", Protocol: "torrent", AllowLocal: true, PerWindow: 2, Window: time.Hour, GapMS: 60000})
+	ctx := context.Background()
+	start := time.Now()
+	for _, q := range []Query{
+		{Title: "Copper Valley", TV: true, Season: 1, Episode: "5"},
+		{Title: "Copper Valley 05", TV: true, running: 5},
+		{Title: "Copper Valley", TV: true, Season: 1, Episode: "5"},
+	} {
+		if _, err := c.Search(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(seen) != 1 || len(c.hits) != 1 || time.Since(start) > 30*time.Second {
+		t.Fatalf("calls %q, counted %d, took %v", seen, len(c.hits), time.Since(start))
+	}
+	c.cfg.GapMS = 0
+	if _, err := c.Search(ctx, Query{Title: "Dou no Tani", TV: true, Season: 1, Episode: "5"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Search(ctx, Query{Title: "Copper Valley", TV: true, Season: 1, Episode: "5"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 2 {
+		t.Fatalf("calls %q", seen)
 	}
 }

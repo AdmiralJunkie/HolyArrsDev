@@ -128,10 +128,16 @@ func (c *Client) siteSearch(ctx context.Context, q Query, observer func(string, 
 	if q.feed {
 		op = "feed"
 	}
+	base := strings.TrimRight(c.cfg.URL, "/")
+	// A repeated Nyaa search is answered before it waits or counts.
+	if c.cfg.Site == "nyaa" && !q.feed && !q.Music {
+		if items, ok := c.nyaaAgain(nyaaAddress(base, q)); ok {
+			return items, nil
+		}
+	}
 	if err := c.wait(ctx); err != nil {
 		return nil, err
 	}
-	base := strings.TrimRight(c.cfg.URL, "/")
 	text := siteText(q)
 	start := time.Now()
 	items, err := c.siteCall(ctx, base, text, q)
