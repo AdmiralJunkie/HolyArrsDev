@@ -21,12 +21,17 @@ HolyArrsDev only. A remote-friendly HolyArrs for LG TVs, in two parts:
   episodes.
 - The player: plays the file as it is when the TV can (H.264, and HEVC, AV1 or
   VP9 when the TV says it decodes them in hardware), else Jellyfin's converted
-  stream; falls back to the plain stream if the file fails. Skip intro and
-  recap, Next episode with a countdown, resume points kept in Jellyfin.
+  stream; falls back to the plain stream if the file fails. It has the web
+  app's player design (the Floating dock) at TV size: the title chip, the dock,
+  Skip intro and recap, the Next card, and the same end screens (Up next with a
+  countdown, the end of a show, what comes after a movie). Resume points are
+  kept in Jellyfin.
 
-Remote: arrows move, OK selects, Back goes back. In the player OK pauses,
-Left and Right go back or on 10 seconds (presses add up), Rewind and Fast
-forward 30 seconds, Back stops.
+Remote: arrows move, OK selects, Back goes back. In the player, with the
+controls hidden, OK pauses and Left and Right go back or on 10 seconds (presses
+add up); any other arrow shows the controls, with focus on the progress bar.
+Down reaches the dock's buttons, Up the Next card. Rewind and Fast forward move
+30 seconds. Back hides the controls, then stops.
 
 Not yet: subtitles and audio choice, quality choice, Continue watching, Explore,
 search and requests.

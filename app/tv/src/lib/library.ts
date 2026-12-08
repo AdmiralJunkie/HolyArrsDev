@@ -16,6 +16,8 @@ export type Title = {
 	runtime?: number;
 	rating?: string;
 	addedAt: string;
+	/** The title's outside ids (tmdb, imdb, tvdb...): the player looks up episode stills and what comes after a movie. */
+	ids: Record<string, string>;
 };
 
 export type Row = { id: string; name: string; titles: Title[] };
@@ -33,6 +35,7 @@ type GridTitle = {
 	runtime_minutes?: number;
 	rating?: string;
 	added_at?: string;
+	ids?: Record<string, string> | null;
 };
 
 /** A poster at the small size the server keeps (250 px wide), sharp at TV poster size. */
@@ -56,7 +59,8 @@ function titleOf(t: GridTitle): Title {
 		genres: t.genres || [],
 		runtime: t.runtime_minutes,
 		rating: t.rating,
-		addedAt: t.added_at || ''
+		addedAt: t.added_at || '',
+		ids: t.ids || {}
 	};
 }
 

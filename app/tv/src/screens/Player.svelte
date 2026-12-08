@@ -1,38 +1,45 @@
 <script lang="ts">
-	// The TV player. It starts a play through HolyArrs (the file as it is when
-	// the TV can play it, else Jellyfin's converted stream), shows a simple
-	// bar over the picture, and takes the remote:
-	//   OK: pause or play (or Skip intro, Play next when those show)
-	//   Left, Right: back or on 10 seconds (presses add up)
-	//   Rewind, Fast forward: 30 seconds; Play, Pause, Stop keys work too
-	//   Up, Down: show the bar; Back: stop and go back
-	// It reports where I am to Jellyfin every 10 seconds and when I stop, so
-	// Resume works here and in Jellyfin's own apps.
+	// The TV player, in the web app's player design (B, the Floating dock) at TV size, so both look alike:
+	// the title in a frosted chip top left, the dock along the bottom, the Next card during a show's episode, and
+	// the same end screens (G2b at the end of an episode, G4 after a show's last, N1 and N3 to N6 after a movie).
+	//
+	// It starts a play through HolyArrs (the file as it is when the TV can play it, else Jellyfin's converted
+	// stream) and falls back to the plain stream, then the converted one, when a file fails. It reports where I am
+	// to Jellyfin every 10 seconds and when I stop, so Resume works here and in Jellyfin's own apps.
+	//
+	// The remote, while the controls are hidden: OK pauses or plays, Left and Right go back or on 10 seconds
+	// (presses add up), Up and Down show the controls; during an intro or recap the dock is just Skip, and OK
+	// skips. With the controls showing, focus starts on the progress bar (Left, Right seek; OK pauses); Down goes
+	// to the dock's buttons, Up to the Next card. Back hides the controls, then stops. Rewind and Fast forward
+	// move 30 seconds; Play, Pause and Stop work as named.
 	import { onDestroy, onMount } from 'svelte';
-	import { clock, epCode, TICKS } from '../lib/format.ts';
-	import {
-		plainCan,
-		reportProgress,
-		skipTimes,
-		startPlay,
-		stopPlay,
-		tvCan,
-		type EpisodePick,
-		type SkipPart,
-		type SkipTimes,
-		type Started
-	} from '../lib/playback.ts';
+	import { epCode, TICKS } from '../lib/format.ts';
+	import { loadTitle } from '../lib/library.ts';
+	import { plainCan, reportProgress, skipTimes, startPlay, stopPlay, tvCan, type Episode, type EpisodePick, type SkipTimes, type Started } from '../lib/playback.ts';
 	import { focus, KEY } from '../lib/remote.ts';
 	import { back, keys, swap } from '../lib/screens.svelte.ts';
+	import { episodeArt, movieAfter, sized, tmdbOf, type EpisodeArt, type MovieAfter } from '../player/art.ts';
+	import Dock from '../player/Dock.svelte';
+	import EndScreen from '../player/EndScreen.svelte';
+	import Icon from '../player/Icon.svelte';
+	import NextCard from '../player/NextCard.svelte';
+	import { creditsFrom, parts, skippable } from '../player/parts.ts';
+	import ShowEnd from '../player/ShowEnd.svelte';
 
 	let { id, title, startSeconds, server, episode }: { id: number; title: string; startSeconds: number; server?: number; episode?: EpisodePick } = $props();
 
 	type Mode = 'best' | 'plain' | 'transcode';
-	type HlsLike = { destroy(): void; loadSource(u: string): void; attachMedia(v: HTMLVideoElement): void; on(ev: string, f: (e: string, d: { fatal?: boolean; type?: string }) => void): void };
+	type HlsLike = { destroy(): void; loadSource(u: string): void; attachMedia(v: HTMLVideoElement): void; on(ev: string, f: (e: string, d: { fatal?: boolean }) => void): void };
+
+	const SEEK = 10;
+	const UP_NEXT = 10;
+	const W = 1920;
+	const H = 1080;
 
 	let videoEl: HTMLVideoElement;
 	// The video element, kept after the screen closes (bind:this clears its own reference first).
 	let video: HTMLVideoElement;
+	let root: HTMLElement;
 	let hls: HlsLike | null = null;
 	let started = $state<Started | null>(null);
 	let mode: Mode = 'best';
@@ -42,49 +49,59 @@
 	let time = $state(0);
 	let duration = $state(0);
 	let buffered = $state(0);
-	let paused = $state(false);
+	let playing = $state(false);
 	let waiting = $state(false);
-	let barShown = $state(true);
+	let awake = $state(true);
 	let pending = $state<number | null>(null);
 	let skip = $state<SkipTimes | null>(null);
-	let upNext = $state(false);
-	let countdown = $state(10);
-	let upNextDone = false;
+	let ending = $state<null | 'next' | 'last' | 'movie'>(null);
+	let early = $state(false);
+	let watchingCredits = false;
+	let countdown = $state(UP_NEXT);
 	let stopped = false;
-	let barTimer: ReturnType<typeof setTimeout> | undefined;
+	let backdrop = $state<string | null>(null);
+	let tmdb = '';
+	let nextArt = $state<EpisodeArt>({});
+	let after = $state<MovieAfter | null>(null);
+	let sleepTimer: ReturnType<typeof setTimeout> | undefined;
 	let seekTimer: ReturnType<typeof setTimeout> | undefined;
 	let reportTimer: ReturnType<typeof setInterval> | undefined;
 	let countTimer: ReturnType<typeof setInterval> | undefined;
+	let watchdog: ReturnType<typeof setInterval> | undefined;
 	let lastMove = 0;
 	let lastTime = -1;
-	let watchdog: ReturnType<typeof setInterval> | undefined;
-	let skipButton = $state<HTMLElement | null>(null);
-	let nextButton = $state<HTMLElement | null>(null);
 
 	const total = $derived(duration > 0 ? duration : started ? started.runtime_ticks / TICKS : 0);
-	const shownTime = $derived(pending !== null ? pending : time);
-	const epLine = $derived(started && started.episode ? epCode(started.episode) + (started.episode.name ? ' · ' + started.episode.name : '') : '');
-	const next = $derived(started ? started.next : null);
+	const shown = $derived(pending !== null ? pending : time);
+	const nowEp = $derived(started && started.episode ? started.episode : null);
+	const upNext = $derived<Episode | null>(started && started.next ? started.next : null);
+	const marks = $derived(parts(skip, total));
+	const part = $derived(skippable(marks, time));
+	const creditsAt = $derived(creditsFrom(marks));
+	// The finished video's window on the end screens: about a third of the screen, top left.
+	const shrink = $derived(ending === 'next' || ending === 'movie' ? Math.min(717, W * 0.36) / W : 0);
 
-	/** The intro or recap playing now, with more than a second of it left. */
-	const part = $derived.by(() => {
-		if (!skip) return null;
-		const end = (p: SkipPart) => (p.end_ticks > 0 ? p.end_ticks / TICKS : total);
-		for (const [what, p] of [
-			['intro', skip.intro],
-			['recap', skip.recap]
-		] as [string, SkipPart | null][]) {
-			if (p && time >= p.start_ticks / TICKS && time < end(p) - 1) return { what, to: end(p) };
-		}
-		return null;
-	});
+	/** Shows the controls, and hides them again after 4 seconds of playing untouched. */
+	function wake(focusBar = false) {
+		if (stopped || !root) return;
+		awake = true;
+		clearTimeout(sleepTimer);
+		sleepTimer = setTimeout(sleep, 4000);
+		if (focusBar || !inDock()) requestAnimationFrame(() => root && focus(root.querySelector<HTMLElement>('[data-dock="scrub"]')));
+	}
 
-	function showBar() {
-		barShown = true;
-		clearTimeout(barTimer);
-		barTimer = setTimeout(() => {
-			if (!paused) barShown = false;
-		}, 4000);
+	function sleep() {
+		clearTimeout(sleepTimer);
+		if (!root || !playing || ending || phase !== 'playing') return;
+		awake = false;
+		const a = document.activeElement as HTMLElement | null;
+		if (a && root.contains(a)) a.blur();
+		if (part) requestAnimationFrame(() => root && focus(root.querySelector<HTMLElement>('[data-dock="skip"]')));
+	}
+
+	function inDock(): boolean {
+		const a = document.activeElement;
+		return !!a && !!root && root.contains(a) && a.hasAttribute('data-dock');
 	}
 
 	function detach() {
@@ -104,7 +121,7 @@
 		try {
 			const can = how === 'best' ? await tvCan() : plainCan();
 			usedBeyond = !!can.limits;
-			const s = await startPlay(id, from * TICKS, { can: how === 'transcode' ? plainCan() : can, transcode: how === 'transcode', server, episode });
+			const s = await startPlay(id, from * TICKS, { can, transcode: how === 'transcode', server, episode });
 			if (stopped) {
 				void stopPlay(s.play, from);
 				return;
@@ -115,6 +132,7 @@
 				(t) => (skip = t),
 				() => {}
 			);
+			if (s.next && tmdb) episodeArt(tmdb, s.next.season, s.next.episode).then((a) => (nextArt = a));
 		} catch (e) {
 			fail(e instanceof Error && e.message ? e.message : "This didn't start.");
 		}
@@ -143,7 +161,7 @@
 		}
 		video.play().catch(() => {});
 		phase = 'playing';
-		showBar();
+		wake(true);
 	}
 
 	/** The play broke: try the plain stream, then a converted one, then say so. */
@@ -162,14 +180,13 @@
 	function fail(why: string) {
 		phase = 'failed';
 		problem = why;
-		requestAnimationFrame(() => focus(document.querySelector<HTMLElement>('.failed [data-nav]')));
+		requestAnimationFrame(() => focus(root.querySelector<HTMLElement>('.failed [data-nav]')));
 	}
 
 	function seekBy(delta: number) {
 		if (!started) return;
 		const from = pending !== null ? pending : video.currentTime;
 		pending = Math.max(0, Math.min(Math.max(0, total - 2), from + delta));
-		showBar();
 		clearTimeout(seekTimer);
 		seekTimer = setTimeout(() => {
 			if (pending !== null) video.currentTime = pending;
@@ -181,55 +198,108 @@
 		if (!started) return;
 		if (video.paused) video.play().catch(() => {});
 		else video.pause();
-		showBar();
+	}
+
+	function skipPart() {
+		if (part) video.currentTime = part.to;
+		wake(true);
 	}
 
 	async function leave() {
 		if (stopped) return;
 		stopped = true;
+		stopCountdown();
 		const s = started;
 		const at = video ? video.currentTime : 0;
 		if (s) await stopPlay(s.play, at);
 		back();
 	}
 
-	function playNext() {
-		if (!started || !next) return;
-		const s = started;
+	/** Goes on to another screen in the player's place (the next episode or movie, a movie's page). */
+	function replace(next: Parameters<typeof swap>[0]) {
+		if (stopped) return;
 		stopped = true;
-		void stopPlay(s.play, video.currentTime);
-		swap({ name: 'player', id, title, startSeconds: 0, server: s.server, episode: { season: next.season, episode: next.episode } });
+		stopCountdown();
+		if (started) void stopPlay(started.play, video.currentTime);
+		swap(next);
 	}
 
-	function showUpNext() {
-		if (upNextDone || !next) return;
-		upNextDone = true;
-		upNext = true;
-		countdown = 10;
+	function playNext() {
+		if (!started || !upNext) return;
+		replace({ name: 'player', id, title, startSeconds: 0, server: started.server, episode: { season: upNext.season, episode: upNext.episode } });
+	}
+
+	/** The end screen (early: at the credits) and its countdown: the next episode, closing, or a movie's offer. */
+	function beginEnd(atCredits: boolean) {
+		ending = !nowEp ? 'movie' : upNext ? 'next' : 'last';
+		early = atCredits;
+		countdown = UP_NEXT;
+		clearInterval(countTimer);
 		countTimer = setInterval(() => {
 			countdown -= 1;
-			if (countdown <= 0) {
-				clearInterval(countTimer);
-				playNext();
-			}
+			if (countdown <= 0) (ending === 'next' ? playNext : ending === 'movie' ? movieDone : leave)();
 		}, 1000);
-		requestAnimationFrame(() => focus(nextButton));
 	}
 
-	function cancelUpNext() {
+	function stopCountdown() {
 		clearInterval(countTimer);
-		upNext = false;
-		void leave();
+		countTimer = undefined;
+		ending = null;
 	}
 
-	function skipPart() {
-		if (part) video.currentTime = part.to;
+	/** Watch the credits: the end screen goes and the video comes back; it ends again when the video does. */
+	function watchCredits() {
+		stopCountdown();
+		early = false;
+		watchingCredits = true;
+		wake(true);
+	}
+
+	function ended() {
+		if (!started || ending === 'last') return void leave();
+		if (ending === 'next') return playNext();
+		if (ending === 'movie') return movieDone();
+		beginEnd(false);
+	}
+
+	/** A movie's countdown ran out: play what's offered when it plays here, else back to the movie's page. */
+	function movieDone() {
+		if (after && after.item && after.item.playable) playAfter();
+		else void leave();
+	}
+
+	function playAfter() {
+		const it = after && after.item;
+		if (it && it.titleId) replace({ name: 'player', id: it.titleId, title: it.name, startSeconds: 0 });
+	}
+
+	function goToAfter() {
+		const it = after && after.item;
+		if (it && it.titleId) replace({ name: 'title', id: it.titleId });
+	}
+
+	function playAgain() {
+		stopCountdown();
+		early = false;
+		watchingCredits = false;
+		video.currentTime = 0;
+		video.play().catch(() => {});
+		wake(true);
+	}
+
+	/** Left or Right among the dock's buttons (the progress bar is reached with Up). */
+	function along(dir: 1 | -1) {
+		const list = Array.prototype.slice.call(root.querySelectorAll('[data-dock="button"]')) as HTMLElement[];
+		const at = list.indexOf(document.activeElement as HTMLElement);
+		const to = list[Math.max(0, Math.min(list.length - 1, at + dir))];
+		if (to) focus(to);
 	}
 
 	function key(e: KeyboardEvent): boolean {
 		const code = e.keyCode;
 		if (code === KEY.back || code === KEY.escape || code === KEY.backspace) {
-			if (upNext) cancelUpNext();
+			if (ending === 'next' || ending === 'last' || ending === 'movie') void leave();
+			else if (awake && phase === 'playing' && playing) sleep();
 			else void leave();
 			return true;
 		}
@@ -237,45 +307,60 @@
 			void leave();
 			return true;
 		}
-		if (phase === 'failed' || upNext) return false; // the buttons there take OK and the arrows
-		const onButton = document.activeElement instanceof HTMLButtonElement && document.activeElement.isConnected;
+		if (phase === 'failed' || ending) return false; // their buttons take OK and the arrows
+		if (phase !== 'playing') return true;
 		switch (code) {
-			case KEY.ok:
-				if (onButton) return false;
-				toggle();
-				return true;
 			case KEY.play:
 				video.play().catch(() => {});
-				showBar();
+				wake();
 				return true;
 			case KEY.pause:
 				video.pause();
-				showBar();
+				wake();
 				return true;
 			case KEY.playPause:
 				toggle();
-				return true;
-			case KEY.left:
-				if (onButton) (document.activeElement as HTMLElement).blur();
-				seekBy(-10);
-				return true;
-			case KEY.right:
-				if (onButton) (document.activeElement as HTMLElement).blur();
-				seekBy(10);
+				wake();
 				return true;
 			case KEY.rewind:
+				wake();
 				seekBy(-30);
 				return true;
 			case KEY.forward:
+				wake();
 				seekBy(30);
 				return true;
-			case KEY.up:
-			case KEY.down:
-				showBar();
-				if (part && skipButton) focus(skipButton);
-				return true;
 		}
-		return false;
+		const where = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-dock') : null;
+		if (!awake) {
+			if (code === KEY.ok && where === 'skip') return false; // the stub's Skip button
+			if (code === KEY.ok) toggle();
+			if (code === KEY.left) seekBy(-SEEK);
+			if (code === KEY.right) seekBy(SEEK);
+			wake(true);
+			return true;
+		}
+		wake();
+		if (where === 'scrub' || !where) {
+			if (code === KEY.left) seekBy(-SEEK);
+			else if (code === KEY.right) seekBy(SEEK);
+			else if (code === KEY.ok) toggle();
+			else if (code === KEY.down) focus(root.querySelector<HTMLElement>('[data-dock="button"]'));
+			else if (code === KEY.up) {
+				const n = root.querySelector<HTMLElement>('[data-dock="next"]');
+				if (n) focus(n);
+			}
+			return true;
+		}
+		if (where === 'next') {
+			if (code === KEY.down) focus(root.querySelector<HTMLElement>('[data-dock="scrub"]'));
+			return code !== KEY.ok;
+		}
+		// The dock's buttons.
+		if (code === KEY.left) along(-1);
+		else if (code === KEY.right) along(1);
+		else if (code === KEY.up) focus(root.querySelector<HTMLElement>('[data-dock="scrub"]'));
+		return code !== KEY.ok;
 	}
 
 	onMount(() => {
@@ -284,29 +369,25 @@
 		video.addEventListener('timeupdate', () => {
 			time = video.currentTime;
 			if (video.buffered.length) buffered = video.buffered.end(video.buffered.length - 1);
-			if (skip && skip.credits && next && time >= skip.credits.start_ticks / TICKS && time > 60) showUpNext();
+			if (creditsAt > 0 && !ending && !watchingCredits && time >= creditsAt && time < total - 1) beginEnd(true);
 		});
 		video.addEventListener('durationchange', () => {
 			if (isFinite(video.duration)) duration = video.duration;
 		});
 		video.addEventListener('pause', () => {
-			paused = true;
-			barShown = true;
+			playing = false;
+			wake();
 			if (started) reportProgress(started.play, video.currentTime, true, 'pause');
 		});
 		video.addEventListener('play', () => {
-			paused = false;
-			showBar();
+			playing = true;
+			wake();
 			if (started) reportProgress(started.play, video.currentTime, false, 'unpause');
 		});
 		video.addEventListener('waiting', () => (waiting = true));
 		video.addEventListener('playing', () => (waiting = false));
 		video.addEventListener('error', () => void broken());
-		video.addEventListener('ended', () => {
-			if (next) {
-				if (!upNext) showUpNext();
-			} else void leave();
-		});
+		video.addEventListener('ended', ended);
 		reportTimer = setInterval(() => {
 			if (started && !video.paused) reportProgress(started.play, video.currentTime, false, 'timeupdate');
 		}, 10000);
@@ -324,12 +405,22 @@
 				void broken();
 			}
 		}, 2000);
+		// The title's art and ids first (quick), so the Next card and end screens have their pictures.
+		loadTitle(id).then(
+			(t) => {
+				backdrop = t.backdrop;
+				tmdb = tmdbOf(t.ids);
+				if (started && started.next) episodeArt(tmdb, started.next.season, started.next.episode).then((a) => (nextArt = a));
+				if (t.kind === 'movie') movieAfter(tmdb).then((a) => (after = a));
+			},
+			() => {}
+		);
 		void begin(startSeconds, 'best');
 	});
 
 	onDestroy(() => {
 		keys.handler = null;
-		clearTimeout(barTimer);
+		clearTimeout(sleepTimer);
 		clearTimeout(seekTimer);
 		clearInterval(reportTimer);
 		clearInterval(countTimer);
@@ -338,59 +429,121 @@
 		if (hls) hls.destroy();
 	});
 
-	// An intro or recap starting: put focus on its Skip button, so OK skips it.
-	$effect(() => {
-		if (part && skipButton && !upNext) focus(skipButton);
-	});
+	// The movie's offer, worded as the web app's end screen.
+	const movieItem = $derived(after && after.mode !== 'none' && after.item ? after.item : null);
+	const movieHeading = $derived(!movieItem ? 'Finished' : after && after.mode === 'next' && after.collection ? `Next in ${after.collection}` : 'You might also like…');
+	const movieMeta = $derived(movieItem ? [movieItem.year ? String(movieItem.year) : '', movieItem.overview || ''].filter(Boolean).join(' · ') : 'When the countdown ends, the player closes and takes you back to the movie.');
+	const movieChip = $derived(movieItem && !movieItem.inLibrary ? 'Not in your library · request it in HolyArrs' : movieItem && movieItem.playable && after && after.mode === 'similar' ? 'In your library' : '');
+	const nextMeta = $derived([nextArt.runtime ? `${nextArt.runtime}m` : '', nextArt.overview || ''].filter(Boolean).join(' · '));
 </script>
 
-<div class="player" class:bare={!barShown && phase === 'playing'}>
-	<video bind:this={videoEl} playsinline></video>
+<div class="player" class:idle={!awake && phase === 'playing'} class:ending={!!ending} bind:this={root}>
+	<!-- svelte-ignore a11y_media_has_caption -->
+	<video bind:this={videoEl} class="video" class:shrunk={shrink > 0} style={shrink > 0 ? `transform: translate(77px, 77px) scale(${shrink})` : ''} playsinline></video>
 
-	{#if phase === 'starting' || waiting}
-		<div class="spinner" aria-label="Loading"></div>
+	{#if phase === 'starting'}
+		<p class="note"><span class="spin still"></span>Starting…</p>
+	{:else if waiting && !ending && phase === 'playing'}
+		<span class="spin"></span>
 	{/if}
 
 	<div class="top">
-		<div class="name">{title}</div>
-		{#if epLine}<div class="ep muted">{epLine}</div>{/if}
+		<span class="title-chip">
+			<span class="close" aria-hidden="true"><Icon name="back" size={35} /></span>
+			<span class="titles">
+				<span class="name">{title}</span>
+				{#if nowEp}<span class="ep">{epCode(nowEp)}{nowEp.name ? ' · ' + nowEp.name : ''}</span>{/if}
+			</span>
+		</span>
 	</div>
 
-	{#if phase === 'playing' && !upNext}
-		<div class="bottom">
-			<div class="times">
-				<span>{clock(shownTime)}</span>
-				<span class="muted">{total > 0 ? '-' + clock(total - shownTime) : ''}</span>
-			</div>
-			<div class="track">
-				<div class="buf" style="width: {total > 0 ? Math.min(100, (buffered / total) * 100) : 0}%"></div>
-				<div class="done" style="width: {total > 0 ? Math.min(100, (shownTime / total) * 100) : 0}%"></div>
-				<div class="knob" style="left: {total > 0 ? Math.min(100, (shownTime / total) * 100) : 0}%"></div>
-			</div>
-			<div class="hint muted">{paused ? 'Paused · ' : ''}OK {paused ? 'play' : 'pause'} · ◀ ▶ 10 seconds · Back to stop</div>
+	{#if phase === 'playing' && !ending}
+		<div class="dock-wrap" class:keep={!awake && !!part}>
+			<Dock
+				{playing}
+				{time}
+				{shown}
+				length={total}
+				{buffered}
+				{marks}
+				skip={part}
+				stub={!awake && !!part}
+				ontoggle={toggle}
+				onback={() => seekBy(-SEEK)}
+				onforward={() => seekBy(SEEK)}
+				onskip={skipPart}
+			/>
 		</div>
+		{#if upNext}
+			<NextCard ep={upNext} art={nextArt} fallback={backdrop} faded={!awake} onplay={playNext} />
+		{/if}
 	{/if}
 
-	{#if part && !upNext}
-		<button class="btn skip" data-nav bind:this={skipButton} onclick={skipPart}>Skip {part.what}</button>
+	{#if ending === 'next' && upNext}
+		<EndScreen
+			was={title + (nowEp ? ' · ' + epCode(nowEp) + (nowEp.name ? ' · ' + nowEp.name : '') : '')}
+			heading="Up next"
+			pic={sized(nextArt.still || backdrop, 1280)}
+			name={epCode(upNext) + (upNext.name ? ' · ' + upNext.name : '')}
+			meta={nextMeta}
+			count={countdown}
+			total={UP_NEXT}
+			{early}
+			windowW={W * shrink}
+			windowH={H * shrink}
+			oncredits={watchCredits}
+		>
+			{#snippet buttons()}
+				<button type="button" class="play" data-nav onclick={playNext}><Icon name="play" size={32} />Play now</button>
+				<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the show" onclick={leave}><Icon name="back" size={29} />Cancel</button>
+			{/snippet}
+		</EndScreen>
 	{/if}
 
-	{#if upNext && next}
-		<div class="next" data-nav-modal>
-			<div class="label muted">Next · {epCode(next)}</div>
-			<div class="nname">{next.name || epCode(next)}</div>
-			<div class="acts">
-				<button class="btn" data-nav bind:this={nextButton} onclick={playNext}>▶ Play now ({countdown})</button>
-				<button class="btn" data-nav onclick={cancelUpNext}>Cancel</button>
-			</div>
-		</div>
+	{#if ending === 'movie'}
+		<EndScreen
+			was={title + (after && after.year ? ' · ' + after.year : '')}
+			heading={movieHeading}
+			pic={sized(movieItem ? movieItem.backdrop || null : backdrop, 1280)}
+			name={movieItem ? movieItem.name : `You’ve finished ${title}`}
+			meta={movieMeta}
+			chip={movieChip}
+			count={countdown}
+			total={UP_NEXT}
+			ringWords={movieItem && movieItem.playable ? 'sec' : 'closing'}
+			{early}
+			windowW={W * shrink}
+			windowH={H * shrink}
+			oncredits={watchCredits}
+		>
+			{#snippet buttons()}
+				{#if !movieItem}
+					<button type="button" class="play text" data-nav onclick={leave}>Back to the movie</button>
+					<button type="button" class="ghost big plain" data-nav onclick={playAgain}>Play again</button>
+				{:else if movieItem.playable}
+					<button type="button" class="play" data-nav onclick={playAfter}><Icon name="play" size={32} />Play now</button>
+					<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the movie" onclick={leave}><Icon name="back" size={29} />Cancel</button>
+				{:else if movieItem.titleId}
+					<button type="button" class="play go" data-nav onclick={goToAfter}>Go to movie<Icon name="chevronRight" size={29} /></button>
+					<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the movie" onclick={leave}><Icon name="back" size={29} />Cancel</button>
+				{:else}
+					<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the movie" onclick={leave}><Icon name="back" size={29} />Cancel</button>
+				{/if}
+			{/snippet}
+		</EndScreen>
+	{/if}
+
+	{#if ending === 'last'}
+		<ShowEnd show={title} count={countdown} {early} onback={leave} oncredits={watchCredits} />
 	{/if}
 
 	{#if phase === 'failed'}
 		<div class="failed" data-nav-modal>
 			<p>{problem}</p>
-			<button class="btn" data-nav onclick={() => begin(time, 'transcode')}>Try again</button>
-			<button class="btn" data-nav onclick={leave}>Back</button>
+			<div class="choices">
+				<button type="button" class="primary" data-nav onclick={() => begin(time, 'transcode')}>Try again</button>
+				<button type="button" class="secondary" data-nav onclick={leave}>Back</button>
+			</div>
 		</div>
 	{/if}
 </div>
@@ -403,154 +556,168 @@
 		width: 100%;
 		height: 100%;
 		background: #000000;
+		color: #ffffff;
 		z-index: 10;
+		overflow: hidden;
 	}
-	video {
+	.video {
 		position: absolute;
 		top: 0;
 		left: 0;
 		width: 100%;
 		height: 100%;
+		object-fit: contain;
 		background: #000000;
+		transform-origin: 0 0;
+		transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
-	.top,
-	.bottom {
+	.video.shrunk {
+		z-index: 2;
+		border-radius: 8px;
+	}
+	/* The title in a frosted chip top left (design B); it and the dock fade together while playing untouched. */
+	.top {
+		position: absolute;
+		top: 32px;
+		left: 32px;
+		right: 32px;
+		display: flex;
+		align-items: center;
+		transition: opacity 0.25s;
+	}
+	.title-chip {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+		max-width: 1152px;
+		padding: 10px 29px 10px 10px;
+		border-radius: 45px;
+		background: rgb(18 18 26 / 58%);
+		-webkit-backdrop-filter: blur(29px);
+		backdrop-filter: blur(29px);
+		border: 2px solid rgb(255 255 255 / 12%);
+	}
+	.close {
+		flex: none;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 70px;
+		height: 70px;
+		margin-right: 19px;
+		border-radius: 50%;
+	}
+	.titles {
+		display: flex;
+		align-items: baseline;
+		min-width: 0;
+	}
+	.name {
+		flex: none;
+		max-width: 640px;
+		margin-right: 19px;
+		font-size: 24px;
+		font-weight: 600;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.ep {
+		min-width: 0;
+		font-size: 22px;
+		opacity: 0.75;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.dock-wrap {
 		position: absolute;
 		left: 0;
 		right: 0;
-		padding: 0 96px;
-		transition: opacity 0.3s ease;
-	}
-	.top {
-		top: 0;
-		padding-top: 56px;
-		padding-bottom: 80px;
-		background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
-	}
-	.bottom {
 		bottom: 0;
-		padding-top: 120px;
-		padding-bottom: 56px;
-		background: linear-gradient(0deg, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0));
+		height: 0;
+		transition: opacity 0.25s;
 	}
-	.bare .top,
-	.bare .bottom {
+	.idle .top,
+	.idle .dock-wrap {
 		opacity: 0;
 	}
-	.name {
-		font-size: 44px;
-		font-weight: 700;
+	.idle .dock-wrap.keep {
+		opacity: 1;
 	}
-	.ep {
-		font-size: 30px;
-		margin-top: 6px;
+	.ending .top {
+		display: none;
 	}
-	.times {
-		display: flex;
-		justify-content: space-between;
-		font-size: 30px;
-		margin-bottom: 16px;
-	}
-	.track {
-		position: relative;
-		height: 10px;
-		border-radius: 5px;
-		background: rgba(255, 255, 255, 0.2);
-	}
-	.buf,
-	.done {
+	.note {
 		position: absolute;
-		top: 0;
+		top: 50%;
 		left: 0;
-		bottom: 0;
-		border-radius: 5px;
-	}
-	.buf {
-		background: rgba(255, 255, 255, 0.38);
-	}
-	.done {
-		background: #e5484d;
-	}
-	.knob {
-		position: absolute;
-		top: -9px;
-		width: 28px;
-		height: 28px;
-		margin-left: -14px;
-		border-radius: 14px;
-		background: #ffffff;
-	}
-	.hint {
-		margin-top: 22px;
-		font-size: 24px;
-	}
-	.skip {
-		position: absolute;
-		right: 96px;
-		bottom: 230px;
-		margin-right: 0;
-		background: rgba(0, 0, 0, 0.55);
-		border: 2px solid rgba(255, 255, 255, 0.85);
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-	}
-	.skip:focus {
-		background: #ffffff;
-		color: #0b0b10;
-	}
-	.next {
-		position: absolute;
-		right: 96px;
-		bottom: 96px;
-		width: 640px;
-		padding: 36px;
-		border-radius: 24px;
-		background: rgba(14, 14, 20, 0.88);
-		border: 1px solid rgba(255, 255, 255, 0.14);
-	}
-	.next .label {
+		right: 0;
+		margin: -60px 0 0;
+		text-align: center;
 		font-size: 26px;
 	}
-	.nname {
-		font-size: 36px;
-		font-weight: 600;
-		margin: 6px 0 28px;
-	}
-	.failed {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		background: rgba(0, 0, 0, 0.8);
-		text-align: center;
-	}
-	.failed p {
-		max-width: 1100px;
-		margin: 0 0 40px;
-	}
-	.failed .btn {
-		margin: 0 0 20px;
-	}
-	.spinner {
+	.spin {
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		width: 96px;
-		height: 96px;
-		margin: -48px 0 0 -48px;
+		width: 77px;
+		height: 77px;
+		margin: -38px 0 0 -38px;
+		box-sizing: border-box;
 		border-radius: 50%;
-		border: 8px solid rgba(255, 255, 255, 0.2);
+		border: 5px solid rgb(255 255 255 / 25%);
 		border-top-color: #ffffff;
 		animation: spin 0.9s linear infinite;
+	}
+	.spin.still {
+		position: static;
+		display: block;
+		margin: 0 auto 22px;
 	}
 	@keyframes spin {
 		to {
 			transform: rotate(360deg);
 		}
+	}
+	.failed {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 768px;
+		transform: translate(-50%, -50%);
+		padding: 38px;
+		box-sizing: border-box;
+		border-radius: 26px;
+		background: rgb(0 0 0 / 70%);
+		text-align: center;
+	}
+	.failed p {
+		margin: 0 0 26px;
+		font-size: 26px;
+	}
+	.choices button {
+		height: 70px;
+		margin: 0 10px;
+		padding: 0 32px;
+		border-radius: 35px;
+		font-size: 24px;
+		font-weight: 600;
+		transition: transform 0.15s ease;
+	}
+	.primary {
+		background: #ffffff;
+		color: #111111;
+	}
+	.secondary {
+		border: 2px solid rgb(255 255 255 / 22%);
+		background: rgb(255 255 255 / 10%);
+		color: #ffffff;
+	}
+	.choices button:focus {
+		box-shadow:
+			0 0 0 4px #000000,
+			0 0 0 8px #ffffff;
+		transform: scale(1.06);
 	}
 </style>

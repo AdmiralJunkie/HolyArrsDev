@@ -9,7 +9,8 @@ const t = (id: number, kind: 'movie' | 'show', name: string, addedAt = ''): Titl
 	backdrop: null,
 	logo: null,
 	genres: [],
-	addedAt
+	addedAt,
+	ids: {}
 });
 
 describe('library rows', () => {
