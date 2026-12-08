@@ -24,9 +24,8 @@ const (
 	KindUndo = "migrate_undo"
 )
 
-// Results a report line can have. The dry run says what would happen
-// (create, adopt, change); the move says what did (created, adopted,
-// changed).
+// Results a report line can have. The dry run says what would happen (create,
+// adopt, change); the move says what did (created, adopted, changed).
 const (
 	ResCreate   = "create"
 	ResCreated  = "created"

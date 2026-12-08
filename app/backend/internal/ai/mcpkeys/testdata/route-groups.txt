@@ -49,10 +49,12 @@ DELETE /blocklist/bulk delete
 DELETE /blocklist/{id} delete
 DELETE /customformat/{id} delete
 DELETE /delayprofile/{id} delete
+DELETE /episodefile/{id} delete
 DELETE /indexer/{id} delete
 DELETE /lidarr/ delete
 DELETE /movie/editor delete
 DELETE /movie/{id} delete
+DELETE /moviefile/{id} delete
 DELETE /notification/{id} delete
 DELETE /qualityprofile/{id} delete
 DELETE /queue/bulk delete
@@ -355,6 +357,7 @@ GET /diskspace see
 GET /episode see
 GET /episode/{id} see
 GET /episodefile see
+GET /episodefile/{id} see
 GET /exclusions/paged see
 GET /health admin
 GET /healthz see
@@ -633,9 +636,9 @@ POST /api/v1/sources/{id}/try settings
 POST /api/v1/stages/{name}/pause admin
 POST /api/v1/stages/{name}/restart admin
 POST /api/v1/stages/{name}/resume admin
+POST /api/v1/storage-groups settings
 POST /api/v1/storage/clear admin
 POST /api/v1/storage/compact admin
-POST /api/v1/storage-groups settings
 POST /api/v1/subtitle-sites settings
 POST /api/v1/subtitle-sites/{id}/test settings
 POST /api/v1/subtitles/clean delete
@@ -764,9 +767,9 @@ PUT /api/v1/settings/ui settings
 PUT /api/v1/settings/url-base admin
 PUT /api/v1/settings/watch-history settings
 PUT /api/v1/sources/{id} settings
-PUT /api/v1/storage/limits admin
 PUT /api/v1/storage-groups settings
 PUT /api/v1/storage-groups/{id} settings
+PUT /api/v1/storage/limits admin
 PUT /api/v1/subtitle-sites/{id} settings
 PUT /api/v1/titles/{id} add
 PUT /api/v1/titles/{id}/artist add

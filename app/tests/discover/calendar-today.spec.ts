@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { owner, signIn } from '../helpers/helpers.ts';
 
-// #929: with nothing on or after today, the Calendar opens at the end of the list,
+// With nothing on or after today, the Calendar opens at the end of the list,
 // says so there, and Today scrolls back to it.
 
 /** pastOnly answers the Calendar with one episode every ten days, all before today. */
