@@ -48,6 +48,7 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/appearance', 'language', 'Language', 'language translation locale english words'),
 	e('/settings/appearance', 'autoplay-trailers', 'Play trailers by themselves', 'autoplay trailers video explore muted'),
 	e('/settings/appearance', 'signin-art', 'Show Library art on the sign-in page', 'sign-in login page background posters art'),
+	e('/settings/appearance', 'discreet-signin', 'Discreet sign-in', 'plain login hide posters artwork logo remembered accounts privacy'),
 	e('/settings/appearance', 'row-titles-card', 'Explore row titles', 'explore rows titles names layers taste'),
 	e('/settings/appearance', 'ratings', 'Ratings', 'ratings scores imdb rotten tomatoes critics audience metacritic letterboxd trakt tmdb'),
 	e('/settings/storage', 'storage-chart', 'Storage', 'disk space data folder database artwork metadata cache chart limit clear wipe clean up shrink size'),

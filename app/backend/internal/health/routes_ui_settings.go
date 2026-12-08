@@ -27,6 +27,7 @@ const (
 	settingCountryCount = SettingCountryCount
 	// SettingSigninLibraryArt is "Show Library art on the sign-in page".
 	SettingSigninLibraryArt = "signin_library_art"
+	settingDiscreetSignin   = "discreet_signin"
 )
 
 // UIHandlers serves GET and PUT /settings/ui. SetArtworkCap (may be nil)
@@ -53,6 +54,7 @@ type UISettings struct {
 	// SigninLibraryArt: "Show Library art on the sign-in page" (Library
 	// titles first). Off shows trending titles only. Default off.
 	SigninLibraryArt bool `json:"signin_library_art"`
+	DiscreetSignin   bool `json:"discreet_signin"`
 	// ArtworkCacheGB is the picture cache's size: 1, 2, 5, 10 or 20 GB.
 	// Default 5 (decision 0002).
 	ArtworkCacheGB int `json:"artwork_cache_gb"`
@@ -102,7 +104,7 @@ func UISettingsOf(ctx context.Context, st *database.Store) UISettings {
 	k := database.ReadHistoryKeep(ctx, st.Read())
 	ll, _ := database.Setting(ctx, st.Read(), "this_app", settingLogLevel)
 	lvl, _ := logs.ParseLevel(ll)
-	return UISettings{LogLevel: lvl, AutoplayTrailers: v != "off", SigninLibraryArt: l == "on", ArtworkCacheGB: gb,
+	return UISettings{LogLevel: lvl, AutoplayTrailers: v != "off", SigninLibraryArt: l == "on", DiscreetSignin: DiscreetSigninOn(ctx, st), ArtworkCacheGB: gb,
 		HistoryRoutineDays: k.RoutineDays, HistoryOtherDays: k.OtherDays, CountInstall: CountInstall(ctx, st.Read())}
 }
 
@@ -125,6 +127,7 @@ func (h *UIHandlers) put(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		AutoplayTrailers *bool   `json:"autoplay_trailers"`
 		SigninLibraryArt *bool   `json:"signin_library_art"`
+		DiscreetSignin   *bool   `json:"discreet_signin"`
 		ArtworkCacheGB   *int    `json:"artwork_cache_gb"`
 		RoutineDays      *int    `json:"history_routine_days"`
 		OtherDays        *int    `json:"history_other_days"`
@@ -189,7 +192,12 @@ func (h *UIHandlers) put(w http.ResponseWriter, r *http.Request) {
 		}
 		h.ApplyArtworkCap(r.Context())
 	}
-	for key, on := range map[string]*bool{settingAutoplay: in.AutoplayTrailers, SettingSigninLibraryArt: in.SigninLibraryArt, settingCountryCount: in.CountInstall} {
+	for key, on := range map[string]*bool{
+		settingAutoplay:         in.AutoplayTrailers,
+		SettingSigninLibraryArt: in.SigninLibraryArt,
+		settingDiscreetSignin:   in.DiscreetSignin,
+		settingCountryCount:     in.CountInstall,
+	} {
 		if on == nil {
 			continue
 		}
@@ -220,3 +228,8 @@ func SigninLibraryArtOn(ctx context.Context, st *database.Store) bool {
 
 // ValidArtworkGB says gb is one of the picture cache sizes Settings offers.
 func ValidArtworkGB(gb int) bool { return artworkCacheSizes[gb] }
+
+// DiscreetSigninOn reports whether the sign-in page uses its plain layout.
+func DiscreetSigninOn(ctx context.Context, st *database.Store) bool {
+	return database.SettingOr(ctx, st.Read(), "this_app", settingDiscreetSignin, "") == "on"
+}
