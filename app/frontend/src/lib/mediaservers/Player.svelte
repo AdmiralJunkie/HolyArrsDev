@@ -45,6 +45,7 @@
 	import PlayerSubtitles from './PlayerSubtitles.svelte';
 	import { PlayerSettings as SettingsState } from './player-settings.svelte.ts';
 	import { beyondH264, browserCaps } from './player-caps.ts';
+	import { FreezeWatch, decodedFrames, pictureRuns } from './player-freeze.ts';
 	import type { SettingsTab } from './player-tracks.ts';
 	import { loadAfter, type MovieAfter } from './player-after.ts';
 	import { goto } from '$app/navigation';
@@ -68,6 +69,10 @@
 	// a file played as it is failed.
 	let next: { from: number; transcode: boolean } | null = null;
 	let watchdog: ReturnType<typeof setTimeout> | undefined;
+	// A picture that stopped while the sound plays on: rebuild the decoder, then play the H.264 stream (player-freeze.ts).
+	const freeze = new FreezeWatch();
+	let freezeTimer: ReturnType<typeof setInterval> | undefined;
+	let unfreeze: ((ticks: number) => void) | null = null;
 	let started = false;
 	let startedFrom = 0;
 	let error = $state('');
@@ -279,6 +284,7 @@
 			};
 			if (startAt > 0) v.addEventListener('loadedmetadata', () => (v.currentTime = startAt), { once: true });
 			v.addEventListener('error', failed, { once: true });
+			unfreeze = failed;
 			v.src = url;
 			detach = () => {
 				v.removeEventListener('error', failed);
@@ -293,7 +299,15 @@
 		if (Hls?.isSupported()) {
 			// A movie buffers further ahead than a trailer; it never needs the whole file.
 			// The playlist covers the whole movie, so the video's time is the movie's time; a resume starts in it.
-			const hls = new Hls({ maxBufferLength: 60, maxMaxBufferLength: 120, backBufferLength: 30, enableWorker: true, startPosition: startAt > 0 ? startAt : -1 });
+			// A remux runs at the file's own bitrate: keep less behind, so the browser's video buffer can't fill up.
+			const hls = new Hls({ maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 60e6, backBufferLength: settings.tracks?.remux ? 10 : 30, enableWorker: true, startPosition: startAt > 0 ? startAt : -1 });
+			let rebuilt = 0;
+			unfreeze = (ticks) => {
+				// First freeze: rebuild the decoder where it is. Again: the H.264 stream, if this one was HEVC, AV1 or VP9.
+				rebuilt++;
+				if (rebuilt > 1 && settings.fallBack()) again(ticks, false);
+				else if (rebuilt <= 2) hls.recoverMediaError();
+			};
 			let retried = false;
 			hls.on(Hls.Events.ERROR, (_e, d) => {
 				if (!d.fatal) return;
@@ -325,6 +339,9 @@
 		} else if (v.canPlayType('application/vnd.apple.mpegurl')) {
 			if (startAt > 0) v.addEventListener('loadedmetadata', () => (v.currentTime = startAt), { once: true });
 			v.src = url;
+			unfreeze = (ticks) => {
+				if (settings.fallBack()) again(ticks, false);
+			};
 			detach = () => {
 				v.removeAttribute('src');
 				v.load();
@@ -353,6 +370,13 @@
 			phase = 'failed';
 			error = t('mediaservers.player.whyStalled');
 		}, 20_000);
+		freeze.reset();
+		clearInterval(freezeTimer);
+		freezeTimer = setInterval(() => {
+			const running = pictureRuns(v, document.hidden);
+			if (gone() || !freeze.check({ now: Date.now(), time: v.currentTime, frames: decodedFrames(v), running })) return;
+			unfreeze?.(v.currentTime * TICKS);
+		}, 1000);
 	}
 
 	function pick(ticks: number) {
@@ -526,6 +550,8 @@
 
 	function finish() {
 		clearTimeout(watchdog);
+		clearInterval(freezeTimer);
+		unfreeze = null;
 		stopCountdown();
 		// The title page's episode cards ask again: resume points and watched marks have moved on.
 		playerClosed();
