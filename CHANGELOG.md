@@ -4,6 +4,25 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.3.31] - 2026-12-08
+### Added
+- Nyaa is a built-in site, for search and the newest list. ([#1183](https://github.com/HolyArrs/HolyArrs/issues/1183)) [@Sekaiji]
+- A failed download can keep waiting when nothing else passes. ([#1179](https://github.com/HolyArrs/HolyArrs/issues/1179)) [@Sekaiji]
+- Files can be deleted at once, skipping the holding folder. ([#1578](https://github.com/HolyArrs/HolyArrs/issues/1578)) [@andrewdunndev]
+- Pick rules can keep a trait the current file has. ([#1577](https://github.com/HolyArrs/HolyArrs/issues/1577)) [@andrewdunndev]
+- The hardlink warning offers "Copying is expected". ([#1579](https://github.com/HolyArrs/HolyArrs/issues/1579)) [@andrewdunndev]
+- Asks API shows download progress on approved asks. ([#1593](https://github.com/HolyArrs/HolyArrs/issues/1593)) [@NotCavnfox]
+- Telegram alerts send the poster as a photo. ([#1559](https://github.com/HolyArrs/HolyArrs/issues/1559)) [@JefCurtis]
+- Fake-IP proxies can reach the built-in picture and detail hosts, opt-in. ([#1508](https://github.com/HolyArrs/HolyArrs/issues/1508)) [@hateitwtf]
+### Fixed
+- A single-episode release goes to the episode its name names. ([#1599](https://github.com/HolyArrs/HolyArrs/issues/1599)) [@wlatic, @Jaylouisw]
+### Changed
+- Downloading is blue; Done and seeding stay green. ([#1528](https://github.com/HolyArrs/HolyArrs/issues/1528)) [@JulianAtkins]
+### Thanks
+Thanks to [@Sekaiji](https://github.com/Sekaiji), [@andrewdunndev](https://github.com/andrewdunndev), [@wlatic](https://github.com/wlatic), [@Jaylouisw](https://github.com/Jaylouisw), [@NotCavnfox](https://github.com/NotCavnfox), [@JefCurtis](https://github.com/JefCurtis), [@JulianAtkins](https://github.com/JulianAtkins) and [@hateitwtf](https://github.com/hateitwtf) for the fixes and reports.
+
+New and updated community plugins since 1.3.30: the sources.import-check scope by [@futureaeons](https://github.com/futureaeons).
+
 ## [1.3.30] - 2026-12-08
 ### Added
 - A show's settings let you change where its details come from. ([#1617](https://github.com/HolyArrs/HolyArrs/issues/1617)) [@tarasifua]
