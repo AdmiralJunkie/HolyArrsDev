@@ -1,0 +1,121 @@
+/*
+ * The TV app's look. Written for Chromium 79 (webOS 6): no flex gap, :is(),
+ * :where(), :has(), color-mix(), container queries, aspect-ratio or inset;
+ * spacing comes from margins. scripts/check-old-browser.mjs checks the built
+ * styles for these.
+ *
+ * The page is laid out for 1920 by 1080, the size webOS gives web apps on
+ * both HD and 4K TVs.
+ */
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: #0b0b10;
+	color: #f4f4f6;
+	font-family: 'Geist Variable', 'LG Smart UI', 'Helvetica Neue', Arial, sans-serif;
+	font-size: 28px;
+	line-height: 1.35;
+	-webkit-font-smoothing: antialiased;
+}
+
+#app {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 1920px;
+	height: 1080px;
+	overflow: hidden;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+	border: 0;
+	background: none;
+	padding: 0;
+	cursor: pointer;
+}
+
+/* Focus shows as a white ring, big enough to see from the sofa. */
+:focus {
+	outline: none;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 72px;
+	padding: 0 40px;
+	margin-right: 24px;
+	border-radius: 36px;
+	background: rgba(255, 255, 255, 0.14);
+	border: 2px solid rgba(255, 255, 255, 0.18);
+	font-size: 30px;
+	font-weight: 600;
+	white-space: nowrap;
+	transition:
+		transform 0.15s ease,
+		background-color 0.15s ease;
+}
+
+.btn:focus {
+	background: #ffffff;
+	color: #0b0b10;
+	border-color: #ffffff;
+	transform: scale(1.06);
+}
+
+.btn .glyph {
+	margin-right: 14px;
+	font-size: 26px;
+}
+
+.muted {
+	color: rgba(244, 244, 246, 0.66);
+}
+
+.field {
+	display: block;
+	width: 720px;
+	height: 76px;
+	margin: 0 0 24px;
+	padding: 0 28px;
+	box-sizing: border-box;
+	border-radius: 16px;
+	border: 2px solid rgba(255, 255, 255, 0.22);
+	background: rgba(255, 255, 255, 0.08);
+	color: inherit;
+	font: inherit;
+}
+
+.field:focus {
+	border-color: #ffffff;
+	background: rgba(255, 255, 255, 0.16);
+}
+
+.error {
+	color: #ff8a8f;
+}
+
+.bar {
+	position: relative;
+	height: 8px;
+	border-radius: 4px;
+	background: rgba(255, 255, 255, 0.22);
+	overflow: hidden;
+}
+
+.bar > span {
+	position: absolute;
+	top: 0;
+	left: 0;
+	bottom: 0;
+	background: #e5484d;
+	border-radius: 0 4px 4px 0;
+}

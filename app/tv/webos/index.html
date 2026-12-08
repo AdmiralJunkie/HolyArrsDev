@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>HolyArrs</title>
+		<link rel="stylesheet" href="launcher.css" />
+	</head>
+	<body>
+		<main id="opening" hidden>
+			<img class="mark" src="largeIcon.png" alt="" />
+			<h1>Opening HolyArrs</h1>
+			<p id="opening-at" class="muted"></p>
+			<button id="change" class="btn">Change server</button>
+		</main>
+		<main id="form" hidden>
+			<img class="mark" src="largeIcon.png" alt="" />
+			<h1>Where is your HolyArrs?</h1>
+			<p class="muted">Its address, as you open it in a browser. For example https://holyarrs.example.com or http://192.168.1.10:6262</p>
+			<input id="address" class="field" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" />
+			<p id="problem" class="error" hidden></p>
+			<button id="connect" class="btn">Connect</button>
+		</main>
+		<script src="launcher.js"></script>
+	</body>
+</html>

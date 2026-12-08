@@ -1,0 +1,82 @@
+# HolyArrs on the TV (LG webOS)
+
+HolyArrsDev only. A remote-friendly HolyArrs for LG TVs, in two parts:
+
+- **The TV app** (`src/`): a small Svelte app built for Chromium 79, the web
+  engine of webOS 6 (2021 LG TVs), which LG never updates. HolyArrs serves it
+  from `/_app/tv/index.html`, so it signs in and plays exactly like the web app,
+  through the same player routes.
+- **The webOS wrapper** (`webos/`): the app you install on the TV. It asks once
+  for your HolyArrs address, checks that HolyArrs answers, and opens the TV app
+  there. Each start shows "Opening HolyArrs" for a moment with a Change server
+  button.
+
+## What it does (first stage: watch)
+
+- Sign in with a HolyArrs name and password (and a two-factor code).
+- Home: Recently added, Movies and Shows, only titles that play here (a
+  connected Jellyfin server has them and your Jellyfin sign-in for playing is
+  kept: My account, Linked sign-ins, "Keep me signed in to play here").
+- A title's page: Play, or Resume and From the beginning; a show's seasons and
+  episodes.
+- The player: plays the file as it is when the TV can (H.264, and HEVC, AV1 or
+  VP9 when the TV says it decodes them in hardware), else Jellyfin's converted
+  stream; falls back to the plain stream if the file fails. Skip intro and
+  recap, Next episode with a countdown, resume points kept in Jellyfin.
+
+Remote: arrows move, OK selects, Back goes back. In the player OK pauses,
+Left and Right go back or on 10 seconds (presses add up), Rewind and Fast
+forward 30 seconds, Back stops.
+
+Not yet: subtitles and audio choice, quality choice, Continue watching, Explore,
+search and requests.
+
+## Why it is its own app
+
+The web app uses CSS and script features Chromium 79 lacks (flex gap,
+`color-mix()`, `:has()`, container queries, `?.` and more), and upstream adds
+more with each release. The TV app is written for the old engine instead:
+
+- the build lowers scripts to Chromium 79 (`build.target`);
+- Svelte's `:where()` scoping is rewritten to plain classes (`vite.config.ts`);
+- `src/polyfills.ts` adds the few newer functions Svelte's runtime calls;
+- `scripts/check-old-browser.mjs` fails the build on anything newer that slips
+  through (syntax, known newer functions, newer CSS).
+
+Styles avoid `gap`, `:is()`, `:where()`, `:has()`, `color-mix()`,
+`aspect-ratio`, `inset` and container queries; spacing comes from margins.
+
+## Building
+
+```sh
+npm ci
+npm run dev      # at http://localhost:5173, with HOLYARRS_DEV_BACKEND=http://<holyarrs> for the API
+npm run check
+npm test
+npm run build    # dist/, then the Chromium 79 check
+npx --package=@webos-tools/cli ares-package webos --outdir ipk
+```
+
+The image build (`deploy/Dockerfile`, stage `tv`) builds the app and puts it at
+`app/frontend/dist/_app/tv`, which the server embeds. The fork's checks
+(`.github/workflows/dev-checks.yml`, job "TV app (webOS)") build it and keep the
+`.ipk` as the run's artifact.
+
+## Installing on the TV
+
+1. On a computer, make a free LG developer account at webostv.developer.lge.com.
+2. On the TV, install **Developer Mode** from the LG Content Store, sign in with
+   that account, turn Dev Mode Status on (the TV restarts), then turn Key Server on.
+3. On the computer, install webOS Dev Manager (github.com/webosbrew/dev-manager-desktop)
+   or the CLI (`npm install -g @webos-tools/cli`).
+4. Add the TV: in Dev Manager, its IP address and the passphrase the Developer
+   Mode app shows; with the CLI, `ares-setup-device` then
+   `ares-novacom --device tv --getkey`.
+5. Install the `.ipk`: Dev Manager's Install button, or
+   `ares-install --device tv com.admiraljunkie.holyarrsdev_0.1.0_all.ipk`.
+6. Open HolyArrs from the TV's app list and type your HolyArrs address.
+
+Developer Mode sessions run out (the app shows the time left; renew it there or
+in Dev Manager). When it runs out, sideloaded apps stop opening until renewed.
+
+To see the TV app's console: `ares-inspect --device tv com.admiraljunkie.holyarrsdev --open`.

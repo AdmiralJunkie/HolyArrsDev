@@ -1,0 +1,16 @@
+{
+	"id": "com.admiraljunkie.holyarrsdev",
+	"version": "0.1.0",
+	"vendor": "HolyArrsDev",
+	"type": "web",
+	"main": "index.html",
+	"title": "HolyArrs",
+	"icon": "icon.png",
+	"largeIcon": "largeIcon.png",
+	"splashBackground": "splash.png",
+	"bgColor": "#0b0b10",
+	"iconColor": "#0b0b10",
+	"resolution": "1920x1080",
+	"disableBackHistoryAPI": true,
+	"requiredACG": []
+}

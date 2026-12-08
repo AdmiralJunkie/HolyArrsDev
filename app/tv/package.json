@@ -1,0 +1,27 @@
+{
+	"name": "holyarrsdev-tv",
+	"private": true,
+	"type": "module",
+	"description": "HolyArrsDev on the TV: the remote-friendly web app the LG webOS wrapper opens. Built for Chromium 79 (webOS 6).",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build && node scripts/check-old-browser.mjs dist",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@fontsource-variable/geist": "^5.3.0",
+		"hls.js": "1.7.3"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/node": "^26.6.11",
+		"acorn": "^8.15.0",
+		"acorn-walk": "^8.3.4",
+		"svelte": "^5.57.2",
+		"svelte-check": "^4.7.6",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.4",
+		"vitest": "^5.0.4"
+	}
+}
