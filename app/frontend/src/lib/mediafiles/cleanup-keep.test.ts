@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// HolyArrsDev: the clean-up Keep moved from a tick box under the hero to a broom button in it.
+// HolyArrsDev: the clean-up Keep moved from a tick box under the hero to a shield button in it.
 const get = vi.fn(async (..._a: unknown[]) => ({ keep: false, leaves_at: '2026-12-20T00:00:00Z' }));
 const put = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('#lib/core/api.ts', () => ({ api: { get: (...a: unknown[]) => get(...a), put: (...a: unknown[]) => put(...a) }, message: (e: unknown) => String(e) }));
@@ -27,13 +27,14 @@ describe('clean-up Keep', () => {
 		expect(put.mock.calls).toEqual([['/titles/41/keep', { keep: true }]]);
 		expect(cleanupKeep.info).toEqual({ keep: true, leaves_at: null });
 	});
-	it('is a round hero button before Following: green outlined shield with a tick when kept, soft white filled broom with sparkles when not', () => {
+	it('is a round hero button before Following: a filled green shield with the tick cut out when kept, an empty white shield with a clock when not', () => {
 		const b = read('./CleanupKeepButton.svelte');
 		expect(b).toMatch(/onclick=\{\(\) => setCleanupKeep\(titleId, !kept\)\}/);
-		expect(b).toMatch(/\.broom \{ display: grid; place-items: center; color: rgb\(255 255 255 \/ 78%\); \}/);
-		expect(b).toMatch(/\.broom\.kept \{ color: #5fd38d; \}/);
-		// Kept: a green outlined shield with a tick; not kept: a filled broom with two sparkles.
-		expect(b).toMatch(/\{#if kept\}\s*<path d="M12 2\.6 L19\.2 5\.3 V11\.3[^"]*" fill="none"[^>]*\/>\s*<path d="M8\.7 12\.1 l2\.2 2\.2 4\.4-4\.6"[\s\S]*?\{:else\}[\s\S]*?fill="currentColor" fill-rule="evenodd"[\s\S]*?<path d="M4\.6 2\.6 [^"]*" fill="currentColor" \/>[\s\S]*?\{\/if\}/);
+		expect(b).toMatch(/\.shield \{ display: grid; place-items: center; color: rgb\(255 255 255 \/ 78%\); \}/);
+		expect(b).toMatch(/\.shield\.kept \{ color: #5fd38d; \}/);
+		// The shield's outline always; kept fills it with the tick as a hole (evenodd, never a mask); not kept adds a clock.
+		expect(b).toMatch(/<path d="M12 2\.6 L19\.2 5\.3 V11\.3[^"]*Z" fill="none" stroke="currentColor"[^>]*\/>\s*\{#if kept\}\s*<path d="M12 2\.6 [^"]*Z M10\.19 [^"]*Z" fill="currentColor" fill-rule="evenodd" \/>\s*\{:else\}\s*<circle cx="12" cy="11\.7" r="3\.7"[^>]*\/>\s*<path d="M12 9\.6 V11\.7 L13\.5 12\.7"[^>]*\/>\s*\{\/if\}/);
+		expect(b).not.toMatch(/<mask/);
 		const page = read('../discover/TitlePage.svelte');
 		expect(page).toMatch(/\{#if owned && \(d\.kind === 'show' \|\| d\.kind === 'movie'\)\}<CleanupKeepButton titleId=\{owned\.id\} \/>\{\/if\}\n\t*\{#if d\.kind === 'show' \|\| d\.kind === 'movie'\}<FollowButton/);
 	});
