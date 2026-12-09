@@ -155,9 +155,7 @@
 		flex-direction: column;
 		padding-bottom: 22px;
 		border-radius: 29px;
-		background: rgb(14 14 20 / 80%);
-		-webkit-backdrop-filter: blur(38px);
-		backdrop-filter: blur(38px);
+		background: rgb(14 14 20 / 88%);
 		border: 2px solid rgb(255 255 255 / 12%);
 		color: #ffffff;
 		animation: in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;

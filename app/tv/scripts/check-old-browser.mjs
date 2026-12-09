@@ -60,7 +60,10 @@ const CSS = [
 	[/&[\s.:#[>+~]/, 'style nesting (112)'],
 	[/\boklch\(|\boklab\(|\blch\(|\blab\(/, 'new colour functions (111)'],
 	[/text-wrap\s*:/, 'text-wrap (114)'],
-	[/accent-color\s*:/, 'accent-color (93)']
+	[/accent-color\s*:/, 'accent-color (93)'],
+	// Not newer, but wrong on webOS: the video sits on its own layer behind the page, so a blur over it finds only the
+	// page's transparent hole and draws a black box that ignores rounded corners.
+	[/backdrop-filter\s*:/, 'backdrop-filter (blurs to a black box over webOS video)']
 ];
 
 const files = [];

@@ -34,9 +34,7 @@
 		flex-direction: column;
 		padding: 26px;
 		border-radius: 29px;
-		background: rgb(18 18 26 / 58%);
-		-webkit-backdrop-filter: blur(29px);
-		backdrop-filter: blur(29px);
+		background: rgb(18 18 26 / 74%);
 		border: 2px solid rgb(255 255 255 / 12%);
 		color: #ffffff;
 	}
