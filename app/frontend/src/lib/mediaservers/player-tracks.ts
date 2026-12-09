@@ -5,9 +5,28 @@ import { t, appLanguage } from '#lib/core/i18n/i18n.svelte.ts';
 import { to } from '#lib/core/paths.ts';
 import type { BrowserCan, Like, StartTracks, Track, Tracks } from './player-api.ts';
 
-/** Quality: Auto (the file as it is when it fits the connection), Original (as it is, whatever its rate) or Mbps. */
-export type Quality = 'auto' | 'original' | number;
-export const QUALITIES: Quality[] = ['auto', 'original', 40, 20, 10, 4, 1.5];
+/** Quality: Auto (the file as it is when it fits the connection), Original (as it is, whatever its rate), Original
+ *  as H.264 (an HEVC, AV1 or VP9 file converted at about its own quality) or Mbps (an H.264 transcode at most that). */
+export type Quality = 'auto' | 'original' | 'h264' | number;
+export const RATES = [40, 20, 10, 4, 1.5];
+/** The file playing: its bit rate and its picture's words ("2160p · HEVC · HDR10"), kept through its restarts. */
+export type FileInfo = { bitrate: number; video: string };
+/** H.264 needs about this much more than HEVC, AV1 or VP9 for the same picture. */
+export const H264_FACTOR = 1.5;
+// The codec names in the picture's words are the server's, never translated (player_tracks.go codecName).
+const BEYOND_H264 = /\b(HEVC|AV1|VP9)\b/;
+
+/** The Quality options for this file: a rate only below the file's own (a transcode above it can't look better, and
+ *  Jellyfin sends the file as it is instead); Original as H.264 for a file beyond H.264. All rates while it's unknown. */
+export function qualities(file: FileInfo | null): Quality[] {
+	const rates = file?.bitrate ? RATES.filter((r) => r * 1e6 < file.bitrate) : RATES;
+	return ['auto', 'original', ...(file?.bitrate && BEYOND_H264.test(file.video) ? ['h264' as const] : []), ...rates];
+}
+
+/** Original as H.264's rate, in whole Mbps: about the file's own quality. */
+export function h264Mbps(file: FileInfo): number {
+	return Math.min(120, Math.max(1, Math.round((file.bitrate * H264_FACTOR) / 1e6)));
+}
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 export type SettingsTab = 'subs' | 'audio' | 'quality' | 'speed';
 
@@ -84,7 +103,10 @@ export function subtitleLine(tr: Track): string {
 
 /** A quality's name: Auto, Original, 20 Mbps. */
 export function qualityName(q: Quality): string {
-	return q === 'auto' ? t('mediaservers.player.qualityAuto') : q === 'original' ? t('mediaservers.player.qualityOriginal') : t('mediaservers.player.mbps', { n: q });
+	if (q === 'auto') return t('mediaservers.player.qualityAuto');
+	if (q === 'original') return t('mediaservers.player.qualityOriginal');
+	if (q === 'h264') return t('mediaservers.player.qualityH264');
+	return t('mediaservers.player.mbps', { n: q });
 }
 
 /** Whether a quality asks more than the measured connection gives (shown greyed, still allowed). */
@@ -92,13 +114,17 @@ export function tooFast(q: Quality, mbps: number | null): boolean {
 	return typeof q === 'number' && mbps !== null && q > mbps;
 }
 
+/** What the browser plays, H.264 only: Jellyfin then converts the picture rather than copying an HEVC, AV1 or VP9 one. */
+export const h264Only = (can: BrowserCan): BrowserCan => ({ video: ['h264'], audio: can.audio });
+
 /** How to start with these choices: Auto plays the file as it is when it fits the connection (else a transcode at
- *  up to 80% of it), Original as it is whatever its rate, a rate always streams at it (the picture still copied as
- *  it is when the browser plays it and it fits: a remux). */
-export function startTracks(q: Quality, mbps: number | null, can: BrowserCan, pick: { audio?: number; subtitle?: number }, like?: Like): StartTracks & { can?: BrowserCan; transcode?: boolean } {
+ *  up to 80% of it), Original as it is whatever its rate, Original as H.264 converts it at about its own quality, and
+ *  a rate is an H.264 transcode at most that (never the picture copied: the rate is the point). */
+export function startTracks(q: Quality, mbps: number | null, can: BrowserCan, pick: { audio?: number; subtitle?: number }, like?: Like, file?: FileInfo | null): StartTracks & { can?: BrowserCan; transcode?: boolean } {
 	const base = { ...pick, ...(like ? { like } : {}) };
-	if (typeof q === 'number') return { ...base, can, transcode: true, maxBitrate: q * 1e6 };
-	if (q === 'original') return { ...base, can, original: true };
+	if (typeof q === 'number') return { ...base, can: h264Only(can), transcode: true, maxBitrate: q * 1e6 };
+	if (q === 'h264' && file?.bitrate) return { ...base, can: h264Only(can), transcode: true, maxBitrate: h264Mbps(file) * 1e6 };
+	if (q === 'original' || q === 'h264') return { ...base, can, original: true };
 	return { ...base, can, ...(mbps ? { maxBitrate: mbps * 0.8 * 1e6 } : {}) };
 }
 

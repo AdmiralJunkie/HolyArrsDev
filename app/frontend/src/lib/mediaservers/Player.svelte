@@ -45,7 +45,7 @@
 	import PlayerSettings from './PlayerSettings.svelte';
 	import PlayerSubtitles from './PlayerSubtitles.svelte';
 	import { PlayerSettings as SettingsState } from './player-settings.svelte.ts';
-	import { beyondH264, browserCaps } from './player-caps.ts';
+	import { browserCaps } from './player-caps.ts';
 	import { FreezeWatch, decodedFrames, pictureRuns } from './player-freeze.ts';
 	import type { SettingsTab } from './player-tracks.ts';
 	import { loadAfter, type MovieAfter } from './player-after.ts';
@@ -189,7 +189,6 @@
 				await measuring;
 				const can = await caps;
 				if (gone) return;
-				settings.wide = beyondH264(can);
 				const s = await startPlay(open.titleId, from, { ...settings.startOptions(can, again?.transcode), server, episode });
 				if (gone) {
 					void stopPlay(s.play, s.start_ticks);

@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { audioLine, cueAt, forgetSpeed, likeOf, measureMbps, parseVtt, startTracks, subtitleLine, subtitleUrl, tooFast, trackName } from './player-tracks.ts';
+import { audioLine, cueAt, forgetSpeed, h264Mbps, likeOf, measureMbps, parseVtt, qualities, qualityName, startTracks, subtitleLine, subtitleUrl, tooFast, trackName } from './player-tracks.ts';
 import type { Tracks } from './player-api.ts';
 
 const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -65,6 +65,34 @@ describe('starting with the choices', () => {
 		expect(startTracks('auto', 50, can, { audio: 2 })).toEqual({ can, audio: 2, maxBitrate: 40e6 });
 		expect(startTracks(4, 50, can, { subtitle: -1 })).toEqual({ subtitle: -1, can, transcode: true, maxBitrate: 4e6 });
 		expect(startTracks('original', 5, can, {})).toEqual({ can, original: true });
+	});
+
+	it('a rate and Original as H.264 ask for H.264 only, so the picture is converted rather than copied', () => {
+		const wide = { video: ['h264', 'hevc'], audio: ['aac', 'eac3'], limits: { hevc: { height: 2160, bits: 10, hdr: true } } };
+		const plain = { video: ['h264'], audio: ['aac', 'eac3'] };
+		expect(startTracks(10, 50, wide, {})).toEqual({ can: plain, transcode: true, maxBitrate: 10e6 });
+		const file = { bitrate: 16_300_000, video: '2160p · HEVC · HDR10' };
+		expect(startTracks('h264', 50, wide, {}, undefined, file)).toEqual({ can: plain, transcode: true, maxBitrate: 24e6 });
+		// The file not known yet: as Original.
+		expect(startTracks('h264', 50, wide, {})).toEqual({ can: wide, original: true });
+		expect(startTracks('auto', 50, wide, {})).toEqual({ can: wide, maxBitrate: 40e6 });
+	});
+});
+
+describe('the Quality options for a file', () => {
+	it('offers rates only below the file’s own, and Original as H.264 for HEVC, AV1 or VP9', () => {
+		expect(qualities({ bitrate: 16_300_000, video: '2160p · HEVC · HDR10' })).toEqual(['auto', 'original', 'h264', 10, 4, 1.5]);
+		expect(qualities({ bitrate: 30_000_000, video: '1080p · AV1' })).toEqual(['auto', 'original', 'h264', 20, 10, 4, 1.5]);
+		expect(qualities({ bitrate: 8_000_000, video: '1080p · H.264' })).toEqual(['auto', 'original', 4, 1.5]);
+		expect(qualities({ bitrate: 1_000_000, video: '480p · H.264' })).toEqual(['auto', 'original']);
+		expect(qualities(null)).toEqual(['auto', 'original', 40, 20, 10, 4, 1.5]);
+	});
+
+	it('names Original as H.264 and its rate: about the file’s quality, whole Mbps, at most 120', () => {
+		expect(qualityName('h264')).toBe('Original quality as H.264');
+		expect(h264Mbps({ bitrate: 16_300_000, video: '' })).toBe(24);
+		expect(h264Mbps({ bitrate: 100_000_000, video: '' })).toBe(120);
+		expect(h264Mbps({ bitrate: 200_000, video: '' })).toBe(1);
 	});
 
 	it('describes the tracks playing for the next episode', () => {

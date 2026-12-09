@@ -124,6 +124,8 @@
 	"mediaservers.player.qualityAutoLine": "Plays the file as it is when your connection takes it, else the best it does",
 	"mediaservers.player.qualityOriginal": "Original",
 	"mediaservers.player.qualityTranscoded": "Transcoded",
+	"mediaservers.player.qualityH264": "Original quality as H.264",
+	"mediaservers.player.qualityH264Line": "Converted at about {n} Mbps, for devices that stall on the original",
 	"mediaservers.player.qualitySlow": "Faster than your connection",
 	"mediaservers.player.mbps": "{n} Mbps",
 	"mediaservers.player.measured": "Your connection measured about {n} Mbps.",
