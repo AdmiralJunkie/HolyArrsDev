@@ -84,6 +84,9 @@ jobs:
           - name: parts
             ref: ''
             run: go test -timeout 40m ./app/backend/internal/core/parts/...
+          - name: webserver
+            ref: ''
+            run: go test -timeout 40m ./app/backend/internal/core/webserver/...
           - name: shows
             ref: ''
             run: go test -timeout 40m ./app/backend/internal/shows/... ./app/backend/internal/mediafiles/...
