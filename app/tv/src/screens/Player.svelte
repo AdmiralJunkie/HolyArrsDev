@@ -25,9 +25,11 @@
 	import { focus, KEY } from '../lib/remote.ts';
 	import { back, keys, swap } from '../lib/screens.svelte.ts';
 	import { episodeArt, movieAfter, sized, tmdbOf, type EpisodeArt, type MovieAfter } from '../player/art.ts';
+	import Busy from '../player/Busy.svelte';
 	import Dock from '../player/Dock.svelte';
 	import EndScreen from '../player/EndScreen.svelte';
 	import EpisodesPanel from '../player/EpisodesPanel.svelte';
+	import Failed from '../player/Failed.svelte';
 	import Icon from '../player/Icon.svelte';
 	import NextCard from '../player/NextCard.svelte';
 	import { creditsFrom, parts, skippable } from '../player/parts.ts';
@@ -553,9 +555,9 @@
 	{/if}
 
 	{#if phase === 'starting'}
-		<p class="note"><span class="spin still"></span>{settings.switching || 'Starting…'}</p>
+		<Busy note={settings.switching || 'Starting…'} />
 	{:else if waiting && !ending && phase === 'playing'}
-		<span class="spin"></span>
+		<Busy />
 	{/if}
 
 	<div class="top">
@@ -662,13 +664,7 @@
 	{/if}
 
 	{#if phase === 'failed'}
-		<div class="failed" data-nav-modal>
-			<p>{problem}</p>
-			<div class="choices">
-				<button type="button" class="primary" data-nav onclick={() => begin(time, 'transcode')}>Try again</button>
-				<button type="button" class="secondary" data-nav onclick={leave}>Back</button>
-			</div>
-		</div>
+		<Failed {problem} onretry={() => begin(time, 'transcode')} onback={leave} />
 	{/if}
 </div>
 
@@ -771,77 +767,5 @@
 	}
 	.ending .top {
 		display: none;
-	}
-	.note {
-		position: absolute;
-		top: 50%;
-		left: 0;
-		right: 0;
-		margin: -60px 0 0;
-		text-align: center;
-		font-size: 26px;
-	}
-	.spin {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		width: 77px;
-		height: 77px;
-		margin: -38px 0 0 -38px;
-		box-sizing: border-box;
-		border-radius: 50%;
-		border: 5px solid rgb(255 255 255 / 25%);
-		border-top-color: #ffffff;
-		animation: spin 0.9s linear infinite;
-	}
-	.spin.still {
-		position: static;
-		display: block;
-		margin: 0 auto 22px;
-	}
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
-	}
-	.failed {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		width: 768px;
-		transform: translate(-50%, -50%);
-		padding: 38px;
-		box-sizing: border-box;
-		border-radius: 26px;
-		background: rgb(0 0 0 / 70%);
-		text-align: center;
-	}
-	.failed p {
-		margin: 0 0 26px;
-		font-size: 26px;
-	}
-	.choices button {
-		height: 70px;
-		margin: 0 10px;
-		padding: 0 32px;
-		border-radius: 35px;
-		font-size: 24px;
-		font-weight: 600;
-		transition: transform 0.15s ease;
-	}
-	.primary {
-		background: #ffffff;
-		color: #111111;
-	}
-	.secondary {
-		border: 2px solid rgb(255 255 255 / 22%);
-		background: rgb(255 255 255 / 10%);
-		color: #ffffff;
-	}
-	.choices button:focus {
-		box-shadow:
-			0 0 0 4px #000000,
-			0 0 0 8px #ffffff;
-		transform: scale(1.06);
 	}
 </style>
