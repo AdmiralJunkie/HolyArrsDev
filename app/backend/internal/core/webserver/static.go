@@ -148,9 +148,10 @@ func WithBase(b []byte, base string) []byte {
 // load before signing in: scripts, styles, fonts and the logo. Silo's icon
 // is one too: the sign-in page shows it on the Silo button, and Silo's
 // rules allow only its own file, unchanged, so it cannot be drawn inline
-// like the other servers' marks.
+// like the other servers' marks. So is the installed app's service worker,
+// which must sit at the root to answer the app's page loads.
 func IsAsset(p string) bool {
-	return strings.HasPrefix(p, "/_app/") || strings.HasPrefix(p, "/brand/") || p == "/favicon.ico" || p == "/apps/silo.svg"
+	return strings.HasPrefix(p, "/_app/") || strings.HasPrefix(p, "/brand/") || p == "/favicon.ico" || p == "/apps/silo.svg" || p == "/sw.js"
 }
 
 // SetLoginSeed sets what fills LoginSeedMark on /login: JSON that is already

@@ -139,3 +139,16 @@ func TestServeBrotli(t *testing.T) {
 		t.Fatal("served brotli where it should not")
 	}
 }
+
+func TestIsAssetLetsTheAppInstall(t *testing.T) {
+	for _, p := range []string{"/sw.js", "/brand/manifest.json", "/brand/icon-512.png"} {
+		if !IsAsset(p) {
+			t.Errorf("%s: not an asset, so signed-out browsers could not install the app", p)
+		}
+	}
+	for _, p := range []string{"/library", "/api/v1/me", "/other/sw.js", "/sw.json"} {
+		if IsAsset(p) {
+			t.Errorf("%s: an asset, want a page or data", p)
+		}
+	}
+}
