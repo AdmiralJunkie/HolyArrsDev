@@ -1,5 +1,5 @@
 <!-- On a title page: when a clean-up rule picked the title, the day it leaves. HolyArrsDev: the Keep switch (which no rule
-ever passes) moved from a tick box here to the hero's broom button (CleanupKeepButton); both read cleanup-keep.svelte.ts. -->
+ever passes) moved from a tick box here to the hero's shield button (CleanupKeepButton); both read cleanup-keep.svelte.ts. -->
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { date } from '#lib/core/format.ts';
