@@ -23,7 +23,7 @@
 	import { loadTitle } from '../lib/library.ts';
 	import { offerResume, plainCan, reportProgress, skipTimes, startPlay, stopPlay, tvCan, type Episode, type EpisodePick, type SkipTimes, type Started } from '../lib/playback.ts';
 	import { focus, KEY } from '../lib/remote.ts';
-	import { back, keys, swap } from '../lib/screens.svelte.ts';
+	import { back, keys, screens, swap } from '../lib/screens.svelte.ts';
 	import { episodeArt, movieAfter, sized, tmdbOf, type EpisodeArt, type MovieAfter } from '../player/art.ts';
 	import Busy from '../player/Busy.svelte';
 	import Dock from '../player/Dock.svelte';
@@ -33,6 +33,7 @@
 	import Icon from '../player/Icon.svelte';
 	import NextCard from '../player/NextCard.svelte';
 	import { creditsFrom, parts, skippable } from '../player/parts.ts';
+	import { missingNext, type Missing } from '../player/missing.ts';
 	import { endSession, PlayerSettings } from '../player/settings.svelte.ts';
 	import SettingsPanel from '../player/SettingsPanel.svelte';
 	import ShowEnd from '../player/ShowEnd.svelte';
@@ -46,8 +47,6 @@
 
 	const SEEK = 10;
 	const UP_NEXT = 10;
-	const W = 1920;
-	const H = 1080;
 
 	let videoEl: HTMLVideoElement;
 	// The video element, kept after the screen closes (bind:this clears its own reference first).
@@ -77,6 +76,8 @@
 	let backdrop = $state<string | null>(null);
 	let tmdb = $state('');
 	let nextArt = $state<EpisodeArt>({});
+	// The next episode HolyArrs knows has aired but the server lacks (missing.ts): offered to go to, not to play.
+	let missing = $state<Missing | null>(null);
 	let after = $state<MovieAfter | null>(null);
 	let sleepTimer: ReturnType<typeof setTimeout> | undefined;
 	let seekTimer: ReturnType<typeof setTimeout> | undefined;
@@ -109,8 +110,6 @@
 	const marks = $derived(parts(skip, total));
 	const part = $derived(skippable(marks, time));
 	const creditsAt = $derived(creditsFrom(marks));
-	// The finished video's window on the end screens: about a third of the screen, top left.
-	const shrink = $derived(ending === 'next' || ending === 'movie' ? Math.min(717, W * 0.36) / W : 0);
 
 	/** Shows the controls, and hides them again after 4 seconds of playing untouched. */
 	function wake(focusBar = false) {
@@ -169,7 +168,13 @@
 				(t) => (skip = t),
 				() => {}
 			);
-			if (s.next && tmdb) episodeArt(tmdb, s.next.season, s.next.episode).then((a) => (nextArt = a));
+			loadNextArt();
+			if (s.episode && !missing)
+				void missingNext(id, s.episode, s.next || null).then((m) => {
+					if (stopped || !m) return;
+					missing = m;
+					loadNextArt();
+				});
 		} catch (e) {
 			fail(e instanceof Error && e.message ? e.message : "This didn't start.");
 		}
@@ -318,16 +323,30 @@
 		});
 	}
 
-	/** The end screen (early: at the credits) and its countdown: the next episode, closing, or a movie's offer. */
+	/** The picture and words for what the end screen offers: the episode the server lacks, else its next one. */
+	function loadNextArt() {
+		const e = missing || (started && started.next);
+		if (e && tmdb) episodeArt(tmdb, e.season, e.episode).then((a) => (nextArt = a));
+	}
+
+	/** The end screen (early: at the credits) and its countdown: the next episode (or the one to go to), closing, or a
+	 *  movie's offer. */
 	function beginEnd(atCredits: boolean) {
-		ending = !nowEp ? 'movie' : upNext ? 'next' : 'last';
+		ending = !nowEp ? 'movie' : upNext || missing ? 'next' : 'last';
 		early = atCredits;
 		countdown = UP_NEXT;
 		clearInterval(countTimer);
 		countTimer = setInterval(() => {
 			countdown -= 1;
-			if (countdown <= 0) (ending === 'next' ? playNext : ending === 'movie' ? movieDone : leave)();
+			if (countdown <= 0) (ending === 'next' ? (missing ? goToEpisode : playNext) : ending === 'movie' ? movieDone : leave)();
 		}, 1000);
+	}
+
+	/** Go to episode: the next one isn't on the server, so the player closes onto the show's page. */
+	function goToEpisode() {
+		const before = screens.stack[screens.stack.length - 2];
+		if (before && before.name === 'title' && before.id === id) void leave();
+		else replace({ name: 'title', id });
 	}
 
 	function stopCountdown() {
@@ -346,7 +365,7 @@
 
 	function ended() {
 		if (!started || ending === 'last') return void leave();
-		if (ending === 'next') return playNext();
+		if (ending === 'next') return missing ? goToEpisode() : playNext();
 		if (ending === 'movie') return movieDone();
 		beginEnd(false);
 	}
@@ -516,7 +535,7 @@
 			(t) => {
 				backdrop = t.backdrop;
 				tmdb = tmdbOf(t.ids);
-				if (started && started.next) episodeArt(tmdb, started.next.season, started.next.episode).then((a) => (nextArt = a));
+				loadNextArt();
 				if (t.kind === 'movie') movieAfter(tmdb).then((a) => (after = a));
 			},
 			() => {}
@@ -542,13 +561,17 @@
 	const movieItem = $derived(after && after.mode !== 'none' && after.item ? after.item : null);
 	const movieHeading = $derived(!movieItem ? 'Finished' : after && after.mode === 'next' && after.collection ? `Next in ${after.collection}` : 'You might also like…');
 	const movieMeta = $derived(movieItem ? [movieItem.year ? String(movieItem.year) : '', movieItem.overview || ''].filter(Boolean).join(' · ') : 'When the countdown ends, the player closes and takes you back to the movie.');
-	const movieChip = $derived(movieItem && !movieItem.inLibrary ? 'Not in your library · request it in HolyArrs' : movieItem && movieItem.playable && after && after.mode === 'similar' ? 'In your library' : '');
+	// In my Library whenever it is (the web app's O3), else where to ask for it.
+	const movieTag = $derived(!movieItem ? null : movieItem.inLibrary ? { text: 'In your library', inLibrary: true } : { text: 'Not in your library · request it in HolyArrs', inLibrary: false });
+	// What the episode end screen offers: the episode the server lacks, else its next one.
+	const nextEp = $derived<{ season: number; episode: number; last?: number; name?: string } | null>(missing || upNext);
 	const nextMeta = $derived([nextArt.runtime ? `${nextArt.runtime}m` : '', nextArt.overview || ''].filter(Boolean).join(' · '));
 </script>
 
 <div class="player" class:idle={!awake && phase === 'playing'} class:ending={!!ending} bind:this={root}>
 	<!-- svelte-ignore a11y_media_has_caption -->
-	<video bind:this={videoEl} class="video" class:shrunk={shrink > 0} style={shrink > 0 ? `transform: translate(77px, 77px) scale(${shrink})` : ''} playsinline></video>
+	<!-- Never moved, resized, transformed or filtered: webOS draws the video on its own layer, which the page can't move. -->
+	<video bind:this={videoEl} class="video" playsinline></video>
 
 	{#if phase === 'playing' && !ending}
 		<Subtitles cues={settings.cues} {time} lifted={awake} side={!!panel} />
@@ -592,29 +615,30 @@
 				onsettings={() => openPanel('quality')}
 			/>
 		</div>
-		{#if upNext && !panel}
+		{#if upNext && !missing && !panel}
 			<NextCard ep={upNext} art={nextArt} fallback={backdrop} faded={!awake} onplay={playNext} />
 		{/if}
 	{/if}
 
-	{#if ending === 'next' && upNext}
+	{#if ending === 'next' && nextEp}
 		<EndScreen
 			was={title + (nowEp ? ' · ' + epCode(nowEp) + (nowEp.name ? ' · ' + nowEp.name : '') : '')}
-			heading="Up next"
+			heading={missing ? 'Next episode' : 'Up next'}
 			pic={sized(nextArt.still || backdrop, 1280)}
-			name={epCode(upNext) + (upNext.name ? ' · ' + upNext.name : '')}
+			name={epCode(nextEp) + (nextEp.name ? ' · ' + nextEp.name : '')}
 			meta={nextMeta}
+			tag={missing ? { text: 'Not in your library', inLibrary: false } : { text: 'In your library', inLibrary: true }}
 			count={countdown}
 			total={UP_NEXT}
+			ringWords={missing ? 'closing' : 'sec'}
 			{early}
-			windowW={W * shrink}
-			windowH={H * shrink}
 			oncredits={watchCredits}
 		>
 			{#snippet buttons()}
-				<button type="button" class="play" data-nav onclick={playNext}><Icon name="play" size={32} />Play now</button>
+				{#if !missing}<button type="button" class="play" data-nav onclick={playNext}><Icon name="play" size={32} />Play now</button>{/if}
 				<button type="button" class="ghost big round" data-nav data-panel="episodes" aria-label="Episodes" onclick={openEpisodes}><Icon name="episodes" size={35} /></button>
 				<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the show" onclick={leave}><Icon name="back" size={29} />Cancel</button>
+				{#if missing}<button type="button" class="play go" data-nav data-nav-first onclick={goToEpisode}>Go to episode<Icon name="chevronRight" size={29} /></button>{/if}
 			{/snippet}
 		</EndScreen>
 	{/if}
@@ -626,13 +650,11 @@
 			pic={sized(movieItem ? movieItem.backdrop || null : backdrop, 1280)}
 			name={movieItem ? movieItem.name : `You’ve finished ${title}`}
 			meta={movieMeta}
-			chip={movieChip}
+			tag={movieTag}
 			count={countdown}
 			total={UP_NEXT}
 			ringWords={movieItem && movieItem.playable ? 'sec' : 'closing'}
 			{early}
-			windowW={W * shrink}
-			windowH={H * shrink}
 			oncredits={watchCredits}
 		>
 			{#snippet buttons()}
@@ -688,12 +710,6 @@
 		height: 100%;
 		object-fit: contain;
 		background: #000000;
-		transform-origin: 0 0;
-		transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-	}
-	.video.shrunk {
-		z-index: 2;
-		border-radius: 8px;
 	}
 	/* The title in a frosted chip top left (design B); it and the dock fade together while playing untouched. */
 	.top {
