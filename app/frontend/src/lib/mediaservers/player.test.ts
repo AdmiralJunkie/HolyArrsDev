@@ -225,20 +225,24 @@ describe('episode cards', () => {
 });
 
 describe('a picture that freezes while the sound plays on', () => {
-	it('is watched every second while playing, and stops being watched when the play ends', () => {
+	it('is watched twice a second while playing, and stops being watched when the play ends', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/freezeTimer = setInterval\(\(\) => \{[\s\S]*?freeze\.check\(\{ now: Date\.now\(\), time: v\.currentTime, frames: decodedFrames\(v\), running \}\)[\s\S]*?unfreeze\?\.\(v\.currentTime \* TICKS\);[\s\S]*?\}, 1000\);/);
+		expect(p).toMatch(/freezeTimer = setInterval\(\(\) => \{[\s\S]*?freeze\.check\(\{ now, time: v\.currentTime, frames: decodedFrames\(v\), running \}\)[\s\S]*?\}, FREEZE_LOOK_MS\);/);
 		expect(p).toMatch(/function finish\(\) \{\s*clearTimeout\(watchdog\);\s*clearInterval\(freezeTimer\);\s*unfreeze = null;/);
 	});
 
-	it('first rebuilds the decoder, then plays the H.264 stream; a file plays again as a transcode', () => {
+	it('nudges, rebuilds the decoder, then plays the H.264 stream; a file plays again as a transcode', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/if \(rebuilt > 1 && settings\.fallBack\(\)\) again\(ticks, false\);\s*else if \(rebuilt <= 2\) hls\.recoverMediaError\(\);/);
-		expect(p).toMatch(/v\.addEventListener\('error', failed, \{ once: true \}\);\s*unfreeze = failed;/);
+		expect(p).toMatch(/const step = ladder\.next\(now, !!ending, !!unfreeze\.reset\);/);
+		expect(p).toMatch(/if \(step === 'nudge'\) v\.currentTime = Math\.min\(v\.currentTime \+ NUDGE_S, v\.duration \|\| Infinity\);/);
+		expect(p).toMatch(/else if \(step === 'reset'\) unfreeze\.reset\?\.\(\);\s*else if \(step === 'fallBack'\) unfreeze\.fallBack\(v\.currentTime \* TICKS\);/);
+		expect(p).toMatch(/reset: \(\) => hls\.recoverMediaError\(\),/);
+		expect(p).toMatch(/fallBack: \(ticks\) => \(settings\.fallBack\(\) \? again\(ticks, false\) : hls\.recoverMediaError\(\)\),/);
+		expect(p).toMatch(/v\.addEventListener\('error', failed, \{ once: true \}\);\s*unfreeze = \{ fallBack: failed \};/);
 	});
 
-	it('rests while the end screen shows (a restart would lose it)', () => {
-		expect(read('./Player.svelte')).toMatch(/if \(ending\) return freeze\.reset\(\);/);
+	it('keeps watching while the end screen shows, where the ladder stops before a restart', () => {
+		expect(read('./Player.svelte')).not.toMatch(/if \(ending\) return freeze\.reset\(\);/);
 	});
 
 	it('keeps less played video behind on a remux, and caps the buffer by size', () => {

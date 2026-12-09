@@ -46,7 +46,7 @@
 	import PlayerSubtitles from './PlayerSubtitles.svelte';
 	import { PlayerSettings as SettingsState } from './player-settings.svelte.ts';
 	import { browserCaps } from './player-caps.ts';
-	import { FreezeWatch, decodedFrames, pictureRuns } from './player-freeze.ts';
+	import { FREEZE_LOOK_MS, FreezeLadder, FreezeWatch, NUDGE_S, decodedFrames, pictureRuns } from './player-freeze.ts';
 	import type { SettingsTab } from './player-tracks.ts';
 	import { loadAfter, type MovieAfter } from './player-after.ts';
 	import { missingNext, type Missing } from './player-missing.ts';
@@ -71,10 +71,12 @@
 	// a file played as it is failed.
 	let next: { from: number; transcode: boolean } | null = null;
 	let watchdog: ReturnType<typeof setTimeout> | undefined;
-	// A picture that stopped while the sound plays on: rebuild the decoder, then play the H.264 stream (player-freeze.ts).
+	// A picture that stopped while the sound plays on: nudge, rebuild the decoder, then play the H.264 stream; during
+	// the end screen only the first two (player-freeze.ts).
 	const freeze = new FreezeWatch();
 	let freezeTimer: ReturnType<typeof setInterval> | undefined;
-	let unfreeze: ((ticks: number) => void) | null = null;
+	// What this stream can do about a freeze: rebuild its decoder (hls.js only), and play from elsewhere.
+	let unfreeze: { reset?: () => void; fallBack: (ticks: number) => void } | null = null;
 	let started = false;
 	let startedFrom = 0;
 	let error = $state('');
@@ -285,7 +287,7 @@
 			};
 			if (startAt > 0) v.addEventListener('loadedmetadata', () => (v.currentTime = startAt), { once: true });
 			v.addEventListener('error', failed, { once: true });
-			unfreeze = failed;
+			unfreeze = { fallBack: failed };
 			v.src = url;
 			detach = () => {
 				v.removeEventListener('error', failed);
@@ -302,12 +304,10 @@
 			// The playlist covers the whole movie, so the video's time is the movie's time; a resume starts in it.
 			// A remux runs at the file's own bitrate: keep less behind, so the browser's video buffer can't fill up.
 			const hls = new Hls({ maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 60e6, backBufferLength: settings.tracks?.remux ? 10 : 30, enableWorker: true, startPosition: startAt > 0 ? startAt : -1 });
-			let rebuilt = 0;
-			unfreeze = (ticks) => {
-				// First freeze: rebuild the decoder where it is. Again: the H.264 stream, if this one was HEVC, AV1 or VP9.
-				rebuilt++;
-				if (rebuilt > 1 && settings.fallBack()) again(ticks, false);
-				else if (rebuilt <= 2) hls.recoverMediaError();
+			unfreeze = {
+				reset: () => hls.recoverMediaError(),
+				// The H.264 stream, if this one was HEVC, AV1 or VP9; else one more rebuild.
+				fallBack: (ticks) => (settings.fallBack() ? again(ticks, false) : hls.recoverMediaError()),
 			};
 			let retried = false;
 			hls.on(Hls.Events.ERROR, (_e, d) => {
@@ -340,8 +340,10 @@
 		} else if (v.canPlayType('application/vnd.apple.mpegurl')) {
 			if (startAt > 0) v.addEventListener('loadedmetadata', () => (v.currentTime = startAt), { once: true });
 			v.src = url;
-			unfreeze = (ticks) => {
-				if (settings.fallBack()) again(ticks, false);
+			unfreeze = {
+				fallBack: (ticks) => {
+					if (settings.fallBack()) again(ticks, false);
+				},
 			};
 			detach = () => {
 				v.removeAttribute('src');
@@ -372,14 +374,18 @@
 			error = t('mediaservers.player.whyStalled');
 		}, 20_000);
 		freeze.reset();
+		const ladder = new FreezeLadder();
 		clearInterval(freezeTimer);
 		freezeTimer = setInterval(() => {
-			// While the end screen shows, a restart would lose it: leave the picture be.
-			if (ending) return freeze.reset();
+			const now = Date.now();
 			const running = pictureRuns(v, document.hidden);
-			if (gone() || !freeze.check({ now: Date.now(), time: v.currentTime, frames: decodedFrames(v), running })) return;
-			unfreeze?.(v.currentTime * TICKS);
-		}, 1000);
+			if (gone() || !unfreeze || !freeze.check({ now, time: v.currentTime, frames: decodedFrames(v), running })) return;
+			// The end screen keeps watching too, but never restarts the stream: that would jump into the credits.
+			const step = ladder.next(now, !!ending, !!unfreeze.reset);
+			if (step === 'nudge') v.currentTime = Math.min(v.currentTime + NUDGE_S, v.duration || Infinity);
+			else if (step === 'reset') unfreeze.reset?.();
+			else if (step === 'fallBack') unfreeze.fallBack(v.currentTime * TICKS);
+		}, FREEZE_LOOK_MS);
 	}
 
 	function pick(ticks: number) {
