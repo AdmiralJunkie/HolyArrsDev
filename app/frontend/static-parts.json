@@ -4,7 +4,8 @@
     "brand/",
     "plugins/",
     "why/",
-    "favicon.ico"
+    "favicon.ico",
+    "sw.js"
   ],
   "covered_by": [
     {
