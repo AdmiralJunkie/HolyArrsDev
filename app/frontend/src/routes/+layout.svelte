@@ -26,7 +26,7 @@
 	import { decisionPins, feedPins, startBellFeeds } from './(frame)/bell-feeds.svelte.ts';
 	import { inbox, refreshInbox } from '#lib/core/inbox.svelte.ts';
 	import { partsNow, refreshParts, offPartName } from '#lib/mediafiles/index.ts';
-	import { settingsNow, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge } from '#lib/alerts/index.ts';
+	import { settingsNow, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge, bellUrgent } from '#lib/alerts/index.ts';
 	import { navigateWithTransition } from '#lib/core/motion.ts';
 	import { installPersonPrefetch, installHeroAhead, checkHero, installScrollBar, showBar, arrived, leaving } from '#lib/discover/index.ts';
 	import { forgetMusicPrefetch, installMusicPrefetch, prefetchMusicOnScreen, installArtistVideoPrefetch } from '#lib/music/index.ts';
@@ -337,7 +337,7 @@
 		};
 	});
 	const unseenAlerts = $derived(bellBadge(openFixes, toasts.unseen()));
-	const hasFailAlert = $derived(openFixes.length > 0 || toasts.past.some((p) => p.fresh && p.tone === 'fail'));
+	const hasFailAlert = $derived(bellUrgent(openFixes, toasts.past.some((p) => p.fresh && p.tone === 'fail')));
 	const accountItems = $derived<MenuItem[]>([
 		// HolyArrsDev: a red dot while my Jellyfin player sign-in is gone with a removed server.
 		{ label: t('frame.layout.account'), icon: 'user', href: to('/account'), dot: playerStatus.lost, dotLabel: playerStatus.lost ? t('frame.feeds.playerLost') : undefined },

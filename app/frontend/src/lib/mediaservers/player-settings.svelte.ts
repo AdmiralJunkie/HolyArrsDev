@@ -5,7 +5,8 @@
 // remembers selections, as Jellyfin's own app does).
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import type { BrowserCan, Like, Started, Tracks } from './player-api.ts';
-import { likeOf, measureMbps, parseVtt, startTracks, subtitleUrl, trackName, type Cue, type Quality, type SettingsTab } from './player-tracks.ts';
+import { beyondH264 } from './player-caps.ts';
+import { likeOf, measureMbps, parseVtt, startTracks, subtitleUrl, trackName, type Cue, type FileInfo, type Quality, type SettingsTab } from './player-tracks.ts';
 
 export type SettingsHooks = {
 	/** Starts the play again where it is (its tracks or quality changed), saying what is switching. */
@@ -30,6 +31,9 @@ export class PlayerSettings {
 	speed = $state(1);
 	/** The measured connection, in Mbps (null: not measured, or it couldn't be). */
 	mbps = $state<number | null>(null);
+	/** The file playing (its rate and picture, for the Quality options), kept while it starts again; a next episode
+	 *  starts with the one before's, its likely match, for Original as H.264's rate. */
+	file = $state.raw<FileInfo | null>(null);
 	/** What is switching while the play starts again (S5); '' otherwise. */
 	switching = $state('');
 	/** This play told the server the browser plays HEVC, AV1 or VP9 (player-caps.ts); plain: a play like that failed
@@ -52,6 +56,7 @@ export class PlayerSettings {
 		this.quality = 'auto';
 		this.speed = 1;
 		this.plain = false;
+		this.file = null;
 		this.stopped();
 		this.pick = {};
 		this.like = this.carried = undefined;
@@ -92,18 +97,21 @@ export class PlayerSettings {
 
 	/** How to start this play: the quality's rules and the tracks asked for (a transcode after the file failed). */
 	startOptions(can: BrowserCan, transcode = false) {
-		const o = startTracks(this.quality, this.mbps, can, this.pick, this.like);
+		const o = startTracks(this.quality, this.mbps, can, this.pick, this.like, this.file);
 		this.like = undefined;
 		if (transcode) {
 			delete o.original;
 			o.transcode = true;
 		}
+		// Whether this play asks for more than H.264 (a rate or Original as H.264 never does).
+		this.wide = !!o.can && beyondH264(o.can);
 		return o;
 	}
 
 	/** The play started: its tracks, and the subtitles to draw. */
 	started(s: Started) {
 		this.tracks = s.tracks ?? null;
+		if (s.tracks?.source_bitrate) this.file = { bitrate: s.tracks.source_bitrate, video: s.tracks.video };
 		this.method = s.method;
 		this.audio = s.tracks?.audio_index ?? -1;
 		this.shown = s.tracks?.subtitle_index ?? -1;

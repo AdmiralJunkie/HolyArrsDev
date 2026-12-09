@@ -171,13 +171,13 @@ describe('shows', () => {
 	it('the player names the episode, offers the Next card, and counts down at the end of an episode', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/\{#if nowEp\}<span class="ep" dir="auto" data-testid="player-episode">\{epLine\(nowEp\)\}<\/span>\{\/if\}/);
-		expect(p).toMatch(/\{#if upNext && phase === 'playing' && !ending && !episodesOpen && !settings\.open\}\s*<PlayerNextCard ep=\{upNext\}[^\n]*onplay=\{playNext\} \/>/);
+		expect(p).toMatch(/\{#if upNext && !missing && phase === 'playing' && !ending && !episodesOpen && !settings\.open\}\s*<PlayerNextCard ep=\{upNext\}[^\n]*onplay=\{playNext\} \/>/);
 		expect(p).toMatch(/const UP_NEXT_SECONDS = 10;/);
-		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) \(ending === 'next' \? playNext : ending === 'movie' \? movieDone : closePlayer\)\(\);/);
+		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) \(ending === 'next' \? \(missing \? goToEpisode : playNext\) : ending === 'movie' \? movieDone : closePlayer\)\(\);/);
 		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode: \{ season: e\.season, episode: e\.episode \} \};/);
 		// Cancel goes back to the show's page; Watch the credits stays on them; closing ends the countdown.
-		expect(p).toMatch(/<PlayerEndScreen [^\n]*onplay=\{playNext\} oncancel=\{closePlayer\} oncredits=\{watchCredits\} onepisodes=\{openEpisodes\} \/>/);
-		expect(p).toMatch(/function finish\(\) \{\s*clearTimeout\(watchdog\);\s*stopCountdown\(\);/);
+		expect(p).toMatch(/<PlayerEndScreen [^\n]*onplay=\{playNext\} ongo=\{goToEpisode\} oncancel=\{closePlayer\} oncredits=\{watchCredits\} onepisodes=\{openEpisodes\} \/>/);
+		expect(p).toMatch(/function finish\(\) \{\s*clearTimeout\(watchdog\);\s*clearInterval\(freezeTimer\);\s*unfreeze = null;\s*stopCountdown\(\);/);
 	});
 	it('Play on a show names its episode, Resume when I stopped part way, and asks again when the player closes', () => {
 		const menu = read('./PlayMenu.svelte');
@@ -221,5 +221,31 @@ describe('episode cards', () => {
 		expect(f).toMatch(/\{@render still\?\.\(shown, c\.key, c\.title\)\}/);
 		const page = read('../discover/TitlePage.svelte');
 		expect(page).toMatch(/\{#snippet epPlay\(season: number, episode: number, name: string\)\}\{#if owned\}<EpisodeCardPlay titleId=\{owned\.id\} title=\{owned\.name\} \{season\} \{episode\} \{name\} \/>\{\/if\}\{\/snippet\}/);
+	});
+});
+
+describe('a picture that freezes while the sound plays on', () => {
+	it('is watched twice a second while playing, and stops being watched when the play ends', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/freezeTimer = setInterval\(\(\) => \{[\s\S]*?freeze\.check\(\{ now, time: v\.currentTime, frames: decodedFrames\(v\), running \}\)[\s\S]*?\}, FREEZE_LOOK_MS\);/);
+		expect(p).toMatch(/function finish\(\) \{\s*clearTimeout\(watchdog\);\s*clearInterval\(freezeTimer\);\s*unfreeze = null;/);
+	});
+
+	it('nudges, rebuilds the decoder, then plays the H.264 stream; a file plays again as a transcode', () => {
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/const step = ladder\.next\(now, !!ending, !!unfreeze\.reset\);/);
+		expect(p).toMatch(/if \(step === 'nudge'\) v\.currentTime = Math\.min\(v\.currentTime \+ NUDGE_S, v\.duration \|\| Infinity\);/);
+		expect(p).toMatch(/else if \(step === 'reset'\) unfreeze\.reset\?\.\(\);\s*else if \(step === 'fallBack'\) unfreeze\.fallBack\(v\.currentTime \* TICKS\);/);
+		expect(p).toMatch(/reset: \(\) => hls\.recoverMediaError\(\),/);
+		expect(p).toMatch(/fallBack: \(ticks\) => \(settings\.fallBack\(\) \? again\(ticks, false\) : hls\.recoverMediaError\(\)\),/);
+		expect(p).toMatch(/v\.addEventListener\('error', failed, \{ once: true \}\);\s*unfreeze = \{ fallBack: failed \};/);
+	});
+
+	it('keeps watching while the end screen shows, where the ladder stops before a restart', () => {
+		expect(read('./Player.svelte')).not.toMatch(/if \(ending\) return freeze\.reset\(\);/);
+	});
+
+	it('keeps less played video behind on a remux, and caps the buffer by size', () => {
+		expect(read('./Player.svelte')).toMatch(/maxBufferSize: 60e6, backBufferLength: settings\.tracks\?\.remux \? 10 : 30/);
 	});
 });

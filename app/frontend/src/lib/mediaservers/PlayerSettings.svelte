@@ -8,7 +8,7 @@
 	import PlayerIcon from './PlayerIcon.svelte';
 	import { fmt } from './player-controls.ts';
 	import type { PlayerSettings } from './player-settings.svelte.ts';
-	import { audioLine, QUALITIES, qualityName, SPEEDS, subtitleLine, tooFast, trackName, type SettingsTab } from './player-tracks.ts';
+	import { audioLine, h264Mbps, qualities, qualityName, SPEEDS, subtitleLine, tooFast, trackName, type Quality, type SettingsTab } from './player-tracks.ts';
 
 	let { s, time, onclose }: { s: PlayerSettings; time: number; onclose: () => void } = $props();
 
@@ -21,6 +21,15 @@
 		['speed', 'mediaservers.player.tabSpeed']
 	];
 	const tr = $derived(s.tracks);
+	// A quality's rate, Original as H.264's too (for greying the ones faster than the connection).
+	const rate = (q: Quality): Quality => (q === 'h264' && s.file ? h264Mbps(s.file) : q);
+	function qualityLine(q: Quality): string {
+		if (tooFast(rate(q), s.mbps)) return t('mediaservers.player.qualitySlow');
+		if (q === 'auto') return t('mediaservers.player.qualityAutoLine');
+		if (q === 'original') return [s.file?.video, s.file?.bitrate ? t('mediaservers.player.mbps', { n: Math.round(s.file.bitrate / 1e5) / 10 }) : ''].filter(Boolean).join(' · ');
+		if (q === 'h264') return s.file ? t('mediaservers.player.qualityH264Line', { n: h264Mbps(s.file) }) : '';
+		return t('mediaservers.player.qualityTranscoded');
+	}
 	const rows = $derived.by<Row[]>(() => {
 		switch (tab) {
 			case 'subs':
@@ -31,12 +40,12 @@
 			case 'audio':
 				return (tr?.audio ?? []).map((x) => ({ key: String(x.index), name: trackName(x), line: audioLine(x), on: s.audio === x.index, pick: () => s.pickAudio(x.index) }));
 			case 'quality':
-				return QUALITIES.map((q) => ({
+				return qualities(s.file).map((q) => ({
 					key: String(q),
 					name: qualityName(q),
-					line: tooFast(q, s.mbps) ? t('mediaservers.player.qualitySlow') : q === 'auto' ? t('mediaservers.player.qualityAutoLine') : q === 'original' ? [tr?.video, tr?.source_bitrate ? t('mediaservers.player.mbps', { n: Math.round(tr.source_bitrate / 1e5) / 10 }) : ''].filter(Boolean).join(' · ') : t('mediaservers.player.qualityTranscoded'),
+					line: qualityLine(q),
 					on: s.quality === q,
-					slow: tooFast(q, s.mbps),
+					slow: tooFast(rate(q), s.mbps),
 					pick: () => s.pickQuality(q)
 				}));
 			default:
@@ -55,7 +64,9 @@
 		tab === 'speed'
 			? t('mediaservers.player.speedFoot')
 			: tab === 'quality'
-				? s.method === 'direct'
+				? !tr
+					? s.switching
+					: s.method === 'direct'
 					? [t('mediaservers.player.directPlay'), tr?.video].filter(Boolean).join(' · ')
 					: tr?.remux
 						? [t('mediaservers.player.remuxing'), tr?.video].filter(Boolean).join(' · ')
