@@ -79,6 +79,12 @@ func Handler() http.Handler {
 				_, _ = w.Write(WithBase(b, base))
 				return
 			}
+			// HolyArrsDev: http.FileServer answers any .../index.html with a redirect to
+			// its folder, which this handler does not serve; the TV app opens
+			// /_app/tv/index.html, so such a file is handed out as it is.
+			if path.Base(p) == "index.html" && serveIndexFile(w, r, name) {
+				return
+			}
 			if ServeBrotli(w, r, Files, name) {
 				return
 			}
