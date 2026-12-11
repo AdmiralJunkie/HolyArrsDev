@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { accountChoice, accountIssues, linkProblem, mediaServerLabel } from './media-link.ts';
+import { accountChoice, accountIssues, isPluginLink, isServerLink, linkProblem, linkWord, mediaServerLabel } from './media-link.ts';
 
 const mine = readFileSync(new URL('./MediaServerLink.svelte', import.meta.url), 'utf8');
 const t = (key: string, vars?: Record<string, string | number>) => key + (vars ? ` ${vars.name}` : '');
@@ -151,6 +151,25 @@ describe('Linked sign-ins wording and Broken (HolyArrsDev)', () => {
 describe('Media servers cards show the brand mark (HolyArrsDev)', () => {
 	const page = readFileSync(new URL('../../routes/settings/media-servers/+page.svelte', import.meta.url), 'utf8');
 	it('puts the logo before the name and keeps the chip only for kinds without one', () => {
-		expect(page).toMatch(/\{#if hasLinkLogo\(m\.kind\)\}<LinkLogo kind=\{m\.kind\} size=\{20\} label=\{kindWord\[m\.kind\]\} \/>\{\/if\}\s*<h2 class="h3">\{m\.name\}<\/h2>\s*\{#if !hasLinkLogo\(m\.kind\)\}<span class="chip">/);
+		expect(page).toMatch(/\{#if hasLinkLogo\(m\.kind\)\}<LinkLogo kind=\{m\.kind\} size=\{20\} label=\{kindName\(m\.kind\)\} \/>\{\/if\}\s*<h2 class="h3">\{m\.name\}<\/h2>\s*\{#if !hasLinkLogo\(m\.kind\)\}<span class="chip">/);
+	});
+});
+
+describe('server links', () => {
+	it('takes plugin links next to Jellyfin, Emby and Silo', () => {
+		expect(['jellyfin', 'emby', 'silo', 'plugin:tofa', 'plex', 'plugin:', 'google'].map(isServerLink)).toEqual([true, true, true, true, false, false, false]);
+		expect(isPluginLink('plugin:tofa')).toBe(true);
+	});
+	it('names a plugin link by the plugin', () => {
+		expect([linkWord('emby'), linkWord('silo'), linkWord('jellyfin'), linkWord('plugin:tofa')]).toEqual(['Emby', 'Silo', 'Jellyfin', 'tofa']);
+	});
+	it('never offers a password sign-in for a plugin server', () => {
+		// HolyArrsDev: My account's Linked sign-ins row loads the servers and hands them to MediaServerLink.
+		expect(security).toMatch(/kind !== 'plugin'/);
+	});
+	it('leaves a plugin link to the owner, never flagged (HolyArrsDev)', () => {
+		expect(mine).toMatch(/\{#if isPluginLink\(l\.provider\)\}[\s\S]*?\{:else if unlinking === l\.provider\}/);
+		expect(linkProblem({ provider: 'plugin:tofa', name: 'Mum' }, [], false)).toBe(null);
+		expect(linkWord('plugin:tofa')).toBe('tofa');
 	});
 });
