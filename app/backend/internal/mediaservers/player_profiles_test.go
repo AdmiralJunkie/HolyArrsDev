@@ -109,3 +109,35 @@ func TestPlayerRemuxRequest(t *testing.T) {
 		t.Fatalf("direct profile: %s", first)
 	}
 }
+
+func TestPlayerProfilesDolbyVision(t *testing.T) {
+	tv := func(dv string) string {
+		c := browserCan{
+			Video:  []string{"h264", "hevc", "av1"},
+			Audio:  []string{"aac"},
+			Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10, HDR: true}, "av1": {Height: 2160, Bits: 10, HDR: true}},
+			DV:     dv,
+		}
+		return profileJSON(t, codecProfiles(c))
+	}
+	full := tv("full")
+	if strings.Count(full, `SDR|HDR10|HDR10Plus|HLG|DOVI|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid`) != 2 {
+		t.Fatalf("a Dolby Vision TV takes every kind in HEVC and AV1: %s", full)
+	}
+	fb := tv("fallback")
+	if !strings.Contains(fb, `"Value":"SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid|DOVIWithHLG"`) || strings.Contains(fb, "|DOVI|") {
+		t.Fatalf("an HDR TV without it takes the HDR10 and HLG layers, not profile 5: %s", fb)
+	}
+	if strings.Contains(tv(""), "DOVI") {
+		t.Fatal("a browser takes no Dolby Vision")
+	}
+	// No HDR limit (an SDR screen): no Dolby Vision either, whatever it says.
+	sdr := browserCan{Video: []string{"h264", "hevc"}, Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10}}, DV: "full"}
+	if strings.Contains(profileJSON(t, codecProfiles(sdr)), "DOVI") {
+		t.Fatal("Dolby Vision needs an HDR limit")
+	}
+	var c browserCan
+	if err := json.Unmarshal([]byte(`{"video":["h264"],"dv":"full"}`), &c); err != nil || c.DV != "full" {
+		t.Fatalf("dv from the request: %+v %v", c, err)
+	}
+}

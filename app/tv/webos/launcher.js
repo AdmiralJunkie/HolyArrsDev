@@ -4,8 +4,9 @@
 //
 // On start with a saved address it shows "Opening HolyArrs" for a moment,
 // with a Change server button, checks that HolyArrs answers by loading a
-// tiny picture from it, then goes there. Without an address, or when
-// HolyArrs doesn't answer, it asks for the address.
+// tiny picture from it, then goes there, passing on what the TV's screen
+// shows of HDR and Dolby Vision. Without an address, or when HolyArrs
+// doesn't answer, it asks for the address.
 (function () {
 	'use strict';
 
@@ -72,8 +73,42 @@
 		img.src = a + '/_app/tv/ping.png?t=' + Date.now();
 	}
 
+	/** Asks the TV whether its screen shows HDR and Dolby Vision (as Jellyfin's own LG app does), then calls
+	 *  done with the answers as an address part (?hdr=1&dv=1), or '' when the TV doesn't answer within a second.
+	 *  The TV app can't always ask itself once it runs from HolyArrs, so the launcher passes them on. */
+	function askTv(done) {
+		var over = false;
+		var finish = function (q) {
+			if (over) return;
+			over = true;
+			clearTimeout(t);
+			done(q);
+		};
+		var t = setTimeout(function () {
+			finish('');
+		}, 1000);
+		try {
+			var bridge = new window.PalmServiceBridge();
+			bridge.onservicecallback = function (raw) {
+				var c = {};
+				try {
+					c = JSON.parse(raw).configs || {};
+				} catch (e) {
+					finish('');
+					return;
+				}
+				finish('?hdr=' + (c['tv.model.supportHDR'] === true ? 1 : 0) + '&dv=' + (c['tv.config.supportDolbyHDRContents'] === true ? 1 : 0));
+			};
+			bridge.call('luna://com.webos.service.config/getConfigs', JSON.stringify({ configNames: ['tv.model.supportHDR', 'tv.config.supportDolbyHDRContents'] }));
+		} catch (e) {
+			finish('');
+		}
+	}
+
 	function go(a) {
-		window.location.replace(a + '/_app/tv/index.html');
+		askTv(function (q) {
+			window.location.replace(a + '/_app/tv/index.html' + q);
+		});
 	}
 
 	function showForm(why) {

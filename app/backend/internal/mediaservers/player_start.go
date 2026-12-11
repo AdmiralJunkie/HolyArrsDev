@@ -112,6 +112,10 @@ type browserCan struct {
 	Video  []string              `json:"video"`
 	Audio  []string              `json:"audio"`
 	Limits map[string]codecLimit `json:"limits"`
+	// DV is what a TV shows of Dolby Vision (only the TV app says): "full"
+	// when it shows Dolby Vision itself, "fallback" when it shows the HDR10 or
+	// HLG layer under it; "" for a browser (player_profiles.go).
+	DV string `json:"dv,omitempty"`
 }
 
 var (

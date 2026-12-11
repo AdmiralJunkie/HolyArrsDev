@@ -21,7 +21,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { epCode, TICKS } from '../lib/format.ts';
 	import { loadTitle } from '../lib/library.ts';
-	import { offerResume, plainCan, reportProgress, skipTimes, startPlay, stopPlay, tvCan, type Episode, type EpisodePick, type SkipTimes, type Started } from '../lib/playback.ts';
+	import { nativeHls, offerResume, plainCan, reportProgress, skipTimes, startPlay, stopPlay, tvCan, type Episode, type EpisodePick, type SkipTimes, type Started } from '../lib/playback.ts';
 	import { focus, KEY } from '../lib/remote.ts';
 	import { back, keys, screens, swap } from '../lib/screens.svelte.ts';
 	import { episodeArt, movieAfter, sized, tmdbOf, type EpisodeArt, type MovieAfter } from '../player/art.ts';
@@ -55,6 +55,8 @@
 	let hls: HlsLike | null = null;
 	let started = $state<Started | null>(null);
 	let mode: Mode = 'best';
+	let nativeUsed = false;
+	let hlsJsAfterFail = false;
 	// The server this plays from, once it started (a restart stays on it).
 	let playingOn = $state(0);
 	let usedBeyond = false;
@@ -183,8 +185,8 @@
 	async function attach(s: Started, from: number) {
 		lastTime = -1;
 		lastMove = Date.now();
-		const nativeHls = video.canPlayType('application/vnd.apple.mpegurl') !== '';
-		if (s.method === 'direct' || nativeHls) {
+		nativeUsed = s.method !== 'direct' && nativeHls(video, hlsJsAfterFail);
+		if (s.method === 'direct' || nativeUsed) {
 			video.src = s.url;
 			if (from > 0) video.addEventListener('loadedmetadata', () => (video.currentTime = from), { once: true });
 		} else {
@@ -214,6 +216,8 @@
 		started = null;
 		detach();
 		void stopPlay(was.play, at);
+		// The TV's own HLS player failed: the same stream once more through hls.js.
+		if (nativeUsed && !hlsJsAfterFail) return ((hlsJsAfterFail = true), begin(at, mode));
 		if (mode === 'best' && (usedBeyond || was.method === 'direct')) return begin(at, usedBeyond ? 'plain' : 'transcode');
 		if (mode === 'plain' && was.method === 'direct') return begin(at, 'transcode');
 		fail("The film stopped and didn't recover.");

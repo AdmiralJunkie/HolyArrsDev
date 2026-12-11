@@ -1,6 +1,7 @@
 // Playing through HolyArrs's player routes, the same ones the web app's player
 // uses: HolyArrs asks the media server (Jellyfin) for the film with my own
 // sign-in, then relays the file or the HLS stream to the TV.
+import { tvCaps, type TvCaps } from './tvcaps.ts';
 import { get, post, request } from './api.ts';
 import { TICKS } from './format.ts';
 
@@ -40,7 +41,8 @@ export type Like = { audio?: LikeTrack; subtitle?: LikeTrack; subtitle_off?: boo
 export type StartTracks = { audio?: number; subtitle?: number; maxBitrate?: number; original?: boolean; like?: Like };
 export type SkipPart = { start_ticks: number; end_ticks: number };
 export type SkipTimes = { source: string; intro: SkipPart | null; recap: SkipPart | null; credits: SkipPart | null };
-export type Can = { video: string[]; audio: string[]; limits?: Record<string, { height: number; bits: number; hdr: boolean }> };
+/** What the TV plays; dv: what it shows of Dolby Vision (itself, or the HDR10 or HLG layer under it). */
+export type Can = { video: string[]; audio: string[]; limits?: Record<string, { height: number; bits: number; hdr: boolean }>; dv?: 'full' | 'fallback' };
 
 /** Whether I can play a title here, and where I stopped; for a show, its next episode or the one asked for. */
 export const canPlay = (titleId: number, ep?: EpisodePick) => get<Playable>(`/player/titles/${titleId}${ep ? `?season=${ep.season}&episode=${ep.episode}` : ''}`);
@@ -139,6 +141,19 @@ const HDR = { transferFunction: 'pq', colorGamut: 'rec2020', hdrMetadataType: 's
 /** Whether this is an LG TV (webOS). Its screen shows HDR whatever Chromium 79 can report. */
 export const onWebOS = typeof navigator !== 'undefined' && /Web0S|webOS/i.test(navigator.userAgent);
 
+/** What an LG TV taking HDR shows of Dolby Vision: itself when the TV says so, else the layer under it. */
+export function dvOf(hdrTaken: boolean, caps: TvCaps): Can['dv'] {
+	if (!hdrTaken) return undefined;
+	return caps.dv ? 'full' : 'fallback';
+}
+
+/** Whether a stream plays in the TV's own player rather than hls.js: always on webOS (as Jellyfin's LG app does,
+ *  and the way to its Dolby Vision), else where the browser plays HLS itself. */
+export function nativeHls(v: Pick<HTMLVideoElement, 'canPlayType'>, hlsJsAfterFail: boolean): boolean {
+	if (hlsJsAfterFail) return false;
+	return onWebOS || v.canPlayType('application/vnd.apple.mpegurl') !== '';
+}
+
 /**
  * What the TV plays beyond H.264 (HEVC, AV1, VP9), asked of mediaCapabilities:
  * a codec counts only when decoded smoothly and in hardware. HDR counts on
@@ -147,10 +162,11 @@ export const onWebOS = typeof navigator !== 'undefined' && /Web0S|webOS/i.test(n
  */
 export async function tvCan(): Promise<Can> {
 	const base = plainCan();
-	const caps = (navigator as Navigator & { mediaCapabilities?: MediaCapabilities }).mediaCapabilities;
-	if (!caps || !caps.decodingInfo) return base;
+	const probe = (navigator as Navigator & { mediaCapabilities?: MediaCapabilities }).mediaCapabilities;
+	if (!probe || !probe.decodingInfo) return base;
 	const mse = 'MediaSource' in window;
-	const hdrScreen = onWebOS || (window.matchMedia && window.matchMedia('(dynamic-range: high)').matches);
+	const caps = onWebOS ? await tvCaps() : { hdr: null, dv: null };
+	const hdrScreen = onWebOS ? caps.hdr !== false : !!(window.matchMedia && window.matchMedia('(dynamic-range: high)').matches);
 	const limits: Record<string, { height: number; bits: number; hdr: boolean }> = {};
 	for (const kind of ['hevc', 'av1', 'vp9'] as const) {
 		for (const p of PROBES[kind]) {
@@ -165,7 +181,7 @@ export async function tvCan(): Promise<Can> {
 					framerate: 24
 				};
 				if (p.hdr) Object.assign(video, HDR);
-				const r = await caps.decodingInfo({ type: mse ? 'media-source' : 'file', video } as unknown as MediaDecodingConfiguration);
+				const r = await probe.decodingInfo({ type: mse ? 'media-source' : 'file', video } as unknown as MediaDecodingConfiguration);
 				if (r.supported && r.smooth && r.powerEfficient) {
 					limits[kind] = { height: p.height, bits: p.bits, hdr: p.hdr };
 					break;
@@ -176,5 +192,7 @@ export async function tvCan(): Promise<Can> {
 		}
 	}
 	const extra = Object.keys(limits);
-	return extra.length ? { video: base.video.concat(extra), audio: base.audio, limits } : base;
+	if (!extra.length) return base;
+	const dv = onWebOS ? dvOf(!!(limits.hevc && limits.hevc.hdr), caps) : undefined;
+	return { video: base.video.concat(extra), audio: base.audio, limits, ...(dv ? { dv } : {}) };
 }

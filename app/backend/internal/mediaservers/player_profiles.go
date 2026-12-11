@@ -9,8 +9,10 @@ package mediaservers
 // the browser said how far it plays them smoothly and power-efficiently (in
 // hardware: navigator.mediaCapabilities), up to that height, bit depth and
 // HDR; anything beyond is transcoded as before, so a browser never ends up
-// decoding a heavy film in software. Dolby Vision stays a transcode, as in
-// Jellyfin's own web app (browsers show no Dolby Vision).
+// decoding a heavy film in software. In a browser Dolby Vision stays a
+// transcode, as in Jellyfin's own web app (browsers show no Dolby Vision).
+// The TV app says what its TV shows of it (browserCan.DV), and its HDR
+// codecs then take Dolby Vision as Jellyfin's own LG app does (dvRanges).
 //
 // A remux needs fMP4 segments (browsers play HEVC and AV1 in HLS only in
 // fMP4); when the browser takes neither, the stream stays the MPEG-TS
@@ -132,7 +134,7 @@ func codecProfiles(c browserCan) []any {
 		l := c.limitOf(v)
 		ranges := "SDR"
 		if l.HDR && v != "h264" {
-			ranges = "SDR|HDR10|HDR10Plus|HLG"
+			ranges = "SDR|HDR10|HDR10Plus|HLG" + dvRanges(c.DV, v)
 		}
 		conds := []any{cond("LessThanEqual", "VideoBitDepth", strconv.Itoa(l.Bits)), cond("EqualsAny", "VideoRangeType", ranges)}
 		if l.Height > 0 {
@@ -148,6 +150,31 @@ func codecProfiles(c browserCan) []any {
 		out = append(out, map[string]any{"Type": "Video", "Codec": v, "Conditions": conds})
 	}
 	return append(out, map[string]any{"Type": "VideoAudio", "Conditions": []any{cond("Equals", "IsSecondaryAudio", "false")}})
+}
+
+// dvRanges are the Dolby Vision kinds an HDR codec takes on a TV, as
+// Jellyfin's own web app lists them for LG TVs (browserDeviceProfile.js):
+//   - "full", a TV that shows Dolby Vision: every kind, in HEVC and AV1. Jellyfin
+//     then copies the picture with its Dolby Vision kept and labelled (dvh1, or
+//     hvc1 with the Dolby Vision codec added for profile 8), so the TV switches
+//     to Dolby Vision. LG TVs also play the HDR10 layer of profile 7 (with an
+//     enhancement layer) and of files whose Dolby Vision setup is odd.
+//   - "fallback", an HDR TV without it: the kinds with an HDR10 or HLG layer
+//     under the Dolby Vision, in HEVC (and AV1 with HDR10), so they play as
+//     HDR10 or HLG instead of being transcoded to SDR. Profile 5 (Dolby Vision
+//     alone) is still transcoded.
+//
+// Browsers send no DV and get none: they show the base layer at best.
+func dvRanges(dv, codec string) string {
+	switch {
+	case dv == "full" && (codec == "hevc" || codec == "av1"):
+		return "|DOVI|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid"
+	case dv == "fallback" && codec == "hevc":
+		return "|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid|DOVIWithHLG"
+	case dv == "fallback" && codec == "av1":
+		return "|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid"
+	}
+	return ""
 }
 
 // videoReasons are Jellyfin's transcode reasons that mean the picture itself

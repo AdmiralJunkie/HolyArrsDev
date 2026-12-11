@@ -31,6 +31,10 @@ HolyArrsDev only. A remote-friendly HolyArrs for LG TVs, in two parts:
   Playback settings (Quality and Speed). Text subtitles are drawn on the video;
   another audio track, picture subtitles or another quality restart the video
   where it is; the next episode starts with tracks like the ones playing.
+- HDR and Dolby Vision as Jellyfin's own LG app plays them: HDR10, HDR10+ and
+  HLG as they are; Dolby Vision as Dolby Vision when the TV says it shows it
+  (the launcher asks the TV and passes the answer on), else its HDR10 or HLG
+  layer. Streams play in the TV's own HLS player (hls.js only if that fails).
 
 Remote: arrows move, OK selects, Back goes back. In the player, with the
 controls hidden, OK pauses and Left and Right go back or on 10 seconds (presses
@@ -103,7 +107,7 @@ changes, raise `version` in `webos/appinfo.json`, package it, run
    Mode app shows; with the CLI, `ares-setup-device` then
    `ares-novacom --device tv --getkey`.
 5. Install the `.ipk`: Dev Manager's Install button, or
-   `ares-install --device tv com.admiraljunkie.holyarrsdev_0.1.0_all.ipk`.
+   `ares-install --device tv com.admiraljunkie.holyarrsdev_0.2.0_all.ipk`.
 6. Open HolyArrs from the TV's app list and type your HolyArrs address.
 
 Developer Mode sessions run out (the app shows the time left; renew it there or
