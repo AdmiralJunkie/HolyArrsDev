@@ -9,7 +9,7 @@
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { linkProblem, mediaKindWord as kindWord, type LinkProblem, type MediaLink, type MediaServer } from './media-link.ts';
+	import { isPluginLink, linkProblem, mediaKindWord as kindWord, type LinkProblem, type MediaLink, type MediaServer } from './media-link.ts';
 	import LinkLogo from './LinkLogo.svelte';
 	import { playerStatus } from './player-status.svelte.ts';
 
@@ -72,7 +72,7 @@
 	async function unlink(kind: string) {
 		busy = true;
 		try {
-			await api.del(`/auth/media-link/${kind}`);
+			await api.del(`/auth/media-link/${encodeURIComponent(kind)}`);
 			links = links.filter((l) => l.provider !== kind);
 			if (kind === 'jellyfin') playerStatus.lost = false;
 			unlinking = '';
@@ -99,7 +99,9 @@
 				{#if problem === 'reconnect' && unlinking !== l.provider}
 					<Button variant="secondary" type="button" onclick={() => reconnect(l)} data-testid="media-link-reconnect">{t('accounts.watch.reconnect')}</Button>
 				{/if}
-				{#if unlinking === l.provider}
+				{#if isPluginLink(l.provider)}
+					<!-- The owner set this link; only the owner removes it. -->
+				{:else if unlinking === l.provider}
 					<Confirm action="link" onCancel={() => (unlinking = '')}>
 						<div class="row acts">
 							<Button variant="destructive" type="button" onclick={() => unlink(l.provider)} busy={busy}>{t('accounts.security.unlink')}</Button>

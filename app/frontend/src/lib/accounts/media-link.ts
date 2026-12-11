@@ -6,10 +6,16 @@ export function accountChoice(a: ServerAccount, userId: number, t: (key: string,
 	return { label: `${a.name} · ${t('settings.users.accountLinked', { name: a.taken_name ?? '' })}`, taken: true };
 }
 
-// My account > Linked sign-ins: the owner's Jellyfin and Emby servers I may link, and my links to them.
-export type MediaServer = { id: number; name: string; kind: 'jellyfin' | 'emby' | 'silo'; offline?: boolean };
+// A person's link to a media server account: Jellyfin, Emby, Silo, or a plugin's server ("plugin:<id>"). Plugin links are set by the owner only, never by signing in.
+export const isServerLink = (provider: string): boolean => provider === 'jellyfin' || provider === 'emby' || provider === 'silo' || isPluginLink(provider);
+export const isPluginLink = (provider: string): boolean => provider.startsWith('plugin:') && provider.length > 7;
+/** The server's name as a person reads it: the plugin's id for a plugin server. */
+export const linkWord = (provider: string): string => (provider === 'emby' ? 'Emby' : provider === 'silo' ? 'Silo' : isPluginLink(provider) ? provider.slice(7) : 'Jellyfin');
+
+// My account > Linked sign-ins (HolyArrsDev): the owner's Jellyfin, Emby and Silo servers I may link, and my links to them.
+export type MediaServer = { id: number; name: string; kind: 'jellyfin' | 'emby' | 'silo' | 'plugin'; offline?: boolean };
 export type MediaLink = { provider: string; name: string; kept?: boolean };
-export const mediaKindWord = (k: string) => (k === 'emby' ? 'Emby' : k === 'silo' ? 'Silo' : 'Jellyfin');
+export const mediaKindWord = linkWord;
 
 // A server's choice in the Link menu: "Jellyfin · Den", or just the name when it already says the kind ("Jellyfin", "My Jellyfin").
 export function mediaServerLabel(m: { name: string; kind: string }): string {
@@ -26,6 +32,7 @@ export function mediaServerLabel(m: { name: string; kind: string }): string {
  */
 export type LinkProblem = 'gone' | 'offline' | 'reconnect' | null;
 export function linkProblem(l: MediaLink, servers: MediaServer[], playerLost: boolean): LinkProblem {
+	if (isPluginLink(l.provider)) return null; // the owner's to look after (Settings > Users)
 	const mine = servers.filter((s) => s.kind === l.provider);
 	if (!mine.length) return 'gone';
 	if (mine.every((s) => s.offline)) return 'offline';

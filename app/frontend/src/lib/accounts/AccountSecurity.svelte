@@ -42,7 +42,8 @@
 	const jellyfinUp = $derived(mediaServers.some((m) => m.kind === 'jellyfin'));
 	async function loadMedia() {
 		const r = await api.get<{ servers: MediaServer[]; links: MediaLink[]; player_lost?: boolean }>('/auth/media-link').catch(() => null);
-		mediaServers = r?.servers ?? [];
+		// A plugin's server has no sign-in here: the owner links its people in Settings > Users.
+		mediaServers = (r?.servers ?? []).filter((s) => s.kind !== 'plugin');
 		mediaLinks = r?.links ?? [];
 		if (r) playerStatus.lost = !!r.player_lost;
 	}
