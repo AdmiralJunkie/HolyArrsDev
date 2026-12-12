@@ -117,9 +117,10 @@ export function tooFast(q: Quality, mbps: number | null): boolean {
 /** What the browser plays, H.264 only: Jellyfin then converts the picture rather than copying an HEVC, AV1 or VP9 one. */
 export const h264Only = (can: BrowserCan): BrowserCan => ({ video: ['h264'], audio: can.audio });
 
-/** How to start with these choices: Auto plays the file as it is when it fits the connection (else a transcode at
- *  up to 80% of it), Original as it is whatever its rate, Original as H.264 converts it at about its own quality, and
- *  a rate is an H.264 transcode at most that (never the picture copied: the rate is the point). */
+/** How to start with these choices: Auto plays the file as it is when it fits in 80% of the connection (else the
+ *  server transcodes at the highest Quality rate within that), Original as it is whatever its rate, Original as
+ *  H.264 converts it at about its own quality, and a rate is an H.264 transcode at most that (never the picture
+ *  copied: the rate is the point). */
 export function startTracks(q: Quality, mbps: number | null, can: BrowserCan, pick: { audio?: number; subtitle?: number }, like?: Like, file?: FileInfo | null): StartTracks & { can?: BrowserCan; transcode?: boolean } {
 	const base = { ...pick, ...(like ? { like } : {}) };
 	if (typeof q === 'number') return { ...base, can: h264Only(can), transcode: true, maxBitrate: q * 1e6 };

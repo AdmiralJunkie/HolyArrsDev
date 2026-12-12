@@ -189,9 +189,11 @@ func TestPlayerTrackRules(t *testing.T) {
 		want           playWant
 		direct, stream int64
 	}{
-		{playWant{}, playerDirectMax, playerBitrate},
-		{playWant{bitrate: 8_000_000}, 8_000_000, 8_000_000},       // Auto on a slow connection
-		{playWant{bitrate: 90_000_000}, 90_000_000, playerBitrate}, // Auto on a fast one
+		{playWant{}, playerDirectMax, playerBitrate},            // Auto, not measured
+		{playWant{bitrate: 8_000_000}, 8_000_000, 4_000_000},    // Auto: the Quality rate below the connection's limit
+		{playWant{bitrate: 36_000_000}, 36_000_000, 20_000_000}, // 80% of 45 Mbps
+		{playWant{bitrate: 90_000_000}, 90_000_000, 40_000_000}, // the highest rate
+		{playWant{bitrate: 1_000_000}, 1_000_000, 1_000_000},    // below the lowest: the limit itself
 		{playWant{transcode: true, bitrate: 40_000_000}, 40_000_000, 40_000_000},
 		{playWant{transcode: true, bitrate: 1}, 1, playerMinBitrate},
 		{playWant{original: true, bitrate: 4_000_000}, playerDirectMax, playerOriginalMax},
@@ -206,8 +208,8 @@ func TestPlayerTrackRules(t *testing.T) {
 	}{
 		{playWant{bitrate: 95_000_000}, 95_000_000}, // Auto on a fast connection: a copy may use it all
 		{playWant{bitrate: 400_000_000}, playerOriginalMax},
-		{playWant{bitrate: 8_000_000}, 0}, // slow: the usual cap already is the connection's
-		{playWant{}, 0},                   // not measured
+		{playWant{bitrate: 8_000_000}, 8_000_000}, // a slow one too: its transcode rate is 4 Mbps
+		{playWant{}, 0}, // not measured
 		{playWant{transcode: true, bitrate: 40_000_000}, 0},
 		{playWant{original: true, bitrate: 90_000_000}, 0},
 	} {
@@ -257,19 +259,19 @@ func TestPlayerAutoRemuxUsesTheConnection(t *testing.T) {
 		t.Fatalf("remux: %+v", s.Tracks)
 	}
 
-	// A file the picture of which is transcoded even then: asked again at the usual rate.
+	// A file the picture of which is transcoded even then: asked again at the highest Quality rate within it.
 	ts = &trackServer{reasons: func(float64) string { return "VideoCodecNotSupported" }}
 	f.extra = ts.serve
 	s = startTracks(t, me, w.title, `{"max_bitrate":95000000}`)
 	b := ts.asked()
-	if len(b) != 2 || b[0]["MaxStreamingBitrate"] != float64(95_000_000) || b[1]["MaxStreamingBitrate"] != float64(playerBitrate) {
+	if len(b) != 2 || b[0]["MaxStreamingBitrate"] != float64(95_000_000) || b[1]["MaxStreamingBitrate"] != float64(40_000_000) {
 		t.Fatalf("asked: %v", b)
 	}
-	if s.Tracks.Remux || s.Tracks.MaxBitrate != playerBitrate {
+	if s.Tracks.Remux || s.Tracks.MaxBitrate != 40_000_000 {
 		t.Fatalf("transcode: %+v", s.Tracks)
 	}
 
-	// A slow connection asks once, at its own limit, as before.
+	// A slow connection: a remux within its limit, asked once.
 	ts = &trackServer{reasons: func(float64) string { return "ContainerNotSupported" }}
 	f.extra = ts.serve
 	startTracks(t, me, w.title, `{"max_bitrate":8000000}`)

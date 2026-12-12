@@ -491,11 +491,11 @@ func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget,
 		capped := want.transcodeCap()
 		var pi playbackInfo
 		roomy := false
-		// Under Auto on a fast connection a stream that copies the picture may
-		// use the whole connection; only a transcode is kept to the usual rate.
-		// Jellyfin takes one limit for both, so it is asked with the roomy one
-		// first, and again with the usual one when the picture would be
-		// transcoded anyway.
+		// Under Auto a stream that copies the picture may use the connection's
+		// whole limit; a transcode takes the highest Quality rate within it
+		// (transcodeCap). Jellyfin takes one limit for both, so it is asked
+		// with the roomy one first, and again with the transcode's when the
+		// picture would be transcoded anyway.
 		if room := want.remuxCap(); room > capped {
 			p, ok := askPlayback(ctx, w, tg, in, playbackRequestAt(in.AccountID, want, room))
 			if !ok {

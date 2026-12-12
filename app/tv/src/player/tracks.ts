@@ -103,8 +103,9 @@ export function tooFast(q: Quality, mbps: number | null): boolean {
 	return typeof q === 'number' && mbps !== null && q > mbps;
 }
 
-/** How to start with these choices: Auto plays the file as it is when it fits the connection (else a transcode at
- *  up to 80% of it), Original as it is whatever its rate, a rate always streams at it. */
+/** How to start with these choices: Auto plays the file as it is when it fits in 80% of the connection (else the
+ *  server transcodes at the highest Quality rate within that), Original as it is whatever its rate, a rate always
+ *  streams at it. */
 export function startTracks(q: Quality, mbps: number | null, can: Can, pick: { audio?: number; subtitle?: number }, like?: Like): StartTracks & { can?: Can; transcode?: boolean } {
 	const base: StartTracks = { audio: pick.audio, subtitle: pick.subtitle };
 	if (like) base.like = like;

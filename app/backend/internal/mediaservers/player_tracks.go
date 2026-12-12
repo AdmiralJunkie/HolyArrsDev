@@ -57,6 +57,23 @@ func (w playWant) directCap() int64 {
 	return w.bitrate
 }
 
+// autoSteps are the Quality menu's rates, highest first: under Auto a
+// transcode takes the highest one the connection's limit holds.
+var autoSteps = []int64{40_000_000, 20_000_000, 10_000_000, 4_000_000, 1_500_000}
+
+// autoStep is the highest Quality rate within limit (the limit itself below
+// the lowest rate). Jellyfin keeps a transcode at or below the file's own rate
+// (higher only to make up for a less efficient codec, as HEVC to H.264), so a
+// step above the file's rate costs nothing.
+func autoStep(limit int64) int64 {
+	for _, s := range autoSteps {
+		if limit >= s {
+			return s
+		}
+	}
+	return limit
+}
+
 // transcodeCap is the most a transcode may use.
 func (w playWant) transcodeCap() int64 {
 	b := w.bitrate
@@ -64,20 +81,20 @@ func (w playWant) transcodeCap() int64 {
 	case w.original:
 		b = playerOriginalMax
 	case b <= 0:
-		b = playerBitrate
+		b = playerBitrate // Auto, connection not measured
 	case !w.transcode:
-		b = min(b, playerBitrate) // Auto: the connection's limit, at most the usual stream
+		b = autoStep(b) // Auto: the highest Quality rate the connection's limit holds
 	}
 	return min(max(b, playerMinBitrate), playerOriginalMax)
 }
 
 // remuxCap is the most a stream that copies the picture may use. Under Auto
-// on a fast connection that is the connection's limit, more than a transcode
-// gets: copying costs the server nothing, and capping it at the usual
-// transcode rate turned every file above that rate into a transcode. 0: no
-// more than transcodeCap (any other quality, or no measured connection).
+// that is the connection's whole limit, more than a transcode gets (the
+// Quality rate below it): copying costs the server nothing, and capping it at
+// the transcode's rate turned every file above that rate into a transcode. 0:
+// no more than transcodeCap (any other quality, or no measured connection).
 func (w playWant) remuxCap() int64 {
-	if w.original || w.transcode || w.bitrate <= playerBitrate {
+	if w.original || w.transcode || w.bitrate <= 0 {
 		return 0
 	}
 	return min(w.bitrate, playerOriginalMax)
