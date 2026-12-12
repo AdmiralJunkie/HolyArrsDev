@@ -14,9 +14,20 @@ HolyArrsDev only. A remote-friendly HolyArrs for LG TVs, in two parts:
 ## What it does (first stage: watch)
 
 - Sign in with a HolyArrs name and password (and a two-factor code).
-- Home: Recently added, Movies and Shows, only titles that play here (a
-  connected Jellyfin server has them and your Jellyfin sign-in for playing is
-  kept: My account, Linked sign-ins, "Keep me signed in to play here").
+- A start-up check after sign-in: playing here needs a Jellyfin server
+  connected to HolyArrs and your Jellyfin sign-in kept for playing (My account,
+  Linked sign-ins, "Keep me signed in to play here"). When it isn't set up, the
+  TV offers to sign in to Jellyfin there, shows a QR code that opens My account
+  on a phone (the screen moves on by itself once you're set up), or lets you
+  browse without playing (remembered per person on the TV; Account brings
+  setting up back). With no Jellyfin server it says so and offers Check again.
+- Home: a greeting, the TV, Movies and Explore tiles, and Recently added. OK on
+  TV or Movies grows that section out of its tile; Back shrinks it back. A
+  section has the focused title's art and words, Recently added, its biggest
+  genres and everything A to Z, with Home, TV, Movies and Explore along the
+  top. Search and Account sit top right everywhere (Search and Explore come in
+  the next stage). Only titles that play here show, unless browsing without
+  playing.
 - A title's page: Play, or Resume and From the beginning; a show's seasons and
   episodes.
 - The player: plays the file as it is when the TV can (H.264, and HEVC, AV1 or

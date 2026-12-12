@@ -7,6 +7,7 @@
 	import { canPlay, episodesOf, offerResume, whyNot, type Episode, type Playable } from '../lib/playback.ts';
 	import { focus, focusFirst } from '../lib/remote.ts';
 	import { open } from '../lib/screens.svelte.ts';
+	import { playing } from '../lib/playing.svelte.ts';
 
 	let { id }: { id: number } = $props();
 
@@ -118,6 +119,8 @@
 						{#if resumable && runtimeTicks > 0}
 							<div class="left muted">{minutesLeft(resumeTicks, runtimeTicks)}</div>
 						{/if}
+					{:else if play && playing.mode === 'browse'}
+						<p class="why">Playing isn't set up for you on this TV. Open Account, top right on Home, and choose Set up playing on this TV.</p>
 					{:else if play}
 						<p class="why">{whyNot(play.reason)}</p>
 					{/if}

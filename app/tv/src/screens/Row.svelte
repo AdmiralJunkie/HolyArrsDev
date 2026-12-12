@@ -27,7 +27,7 @@
 	/** Focuses this row's poster at index i (the home screen restoring where I was). */
 	export function focusAt(i: number): void {
 		at = Math.max(0, Math.min(row.titles.length - 1, i));
-		requestAnimationFrame(() => focus(strip.querySelector<HTMLElement>(`[data-index="${at}"]`)));
+		requestAnimationFrame(() => strip && focus(strip.querySelector<HTMLElement>(`[data-index="${at}"]`)));
 	}
 
 	function focused(i: number) {

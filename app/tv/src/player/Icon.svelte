@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	// The player's icons: the same shapes as the web app's player (PlayerIcon.svelte), on its 24 by 24 grid,
+	// The player's icons (and the browsing screens' search, account and home): the same shapes as the web app's player (PlayerIcon.svelte), on its 24 by 24 grid,
 	// so both players look alike. Filled ones (play, pause) draw solid; the 10s carry their number.
 	const shapes = {
 		play: { d: 'M7.5 4.8v14.4L19.5 12z', fill: true },
@@ -13,6 +13,9 @@
 		close: { d: 'M6 6l12 12M18 6 6 18' },
 		check: { d: 'M5 12.5l4.2 4.2L19 7' },
 		info: { d: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h.01' },
+		search: { d: 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16.2 16.2 20.5 20.5' },
+		user: { d: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4.5 20.5c1.5-3.8 4.3-5.6 7.5-5.6s6 1.8 7.5 5.6' },
+		home: { d: 'M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z' },
 		settings: { d: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0' }
 	} as const;
 	export type IconName = keyof typeof shapes;
