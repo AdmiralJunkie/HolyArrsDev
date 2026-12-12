@@ -86,6 +86,7 @@ type startedTracks struct {
 		Video         string      `json:"video"`
 		SourceBitrate int64       `json:"source_bitrate"`
 		MaxBitrate    int64       `json:"max_bitrate"`
+		Remux         bool        `json:"remux"`
 	} `json:"tracks"`
 }
 
