@@ -71,6 +71,18 @@ func (w playWant) transcodeCap() int64 {
 	return min(max(b, playerMinBitrate), playerOriginalMax)
 }
 
+// remuxCap is the most a stream that copies the picture may use. Under Auto
+// on a fast connection that is the connection's limit, more than a transcode
+// gets: copying costs the server nothing, and capping it at the usual
+// transcode rate turned every file above that rate into a transcode. 0: no
+// more than transcodeCap (any other quality, or no measured connection).
+func (w playWant) remuxCap() int64 {
+	if w.original || w.transcode || w.bitrate <= playerBitrate {
+		return 0
+	}
+	return min(w.bitrate, playerOriginalMax)
+}
+
 // likeTrack describes a track the episode before played.
 type likeTrack struct {
 	Codec    string `json:"codec"`

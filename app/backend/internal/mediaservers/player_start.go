@@ -84,7 +84,12 @@ func withTracks(req map[string]any, want playWant) map[string]any {
 // Picture subtitles (the only ones with no WebVTT version) are burned into the
 // picture by Jellyfin; text ones are left out of it, for the player to draw.
 func playbackRequest(userID string, want playWant) []byte {
-	capped := want.transcodeCap()
+	return playbackRequestAt(userID, want, want.transcodeCap())
+}
+
+// playbackRequestAt is playbackRequest with the stream capped at capped bits
+// a second.
+func playbackRequestAt(userID string, want playWant, capped int64) []byte {
 	b, _ := json.Marshal(withTracks(map[string]any{
 		"UserId":              userID,
 		"MaxStreamingBitrate": capped,
@@ -483,9 +488,29 @@ func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget,
 		}
 	}
 	if ps.file == "" {
-		pi, ok := askPlayback(ctx, w, tg, in, playbackRequest(in.AccountID, want))
-		if !ok {
-			return answered, false
+		capped := want.transcodeCap()
+		var pi playbackInfo
+		roomy := false
+		// Under Auto on a fast connection a stream that copies the picture may
+		// use the whole connection; only a transcode is kept to the usual rate.
+		// Jellyfin takes one limit for both, so it is asked with the roomy one
+		// first, and again with the usual one when the picture would be
+		// transcoded anyway.
+		if room := want.remuxCap(); room > capped {
+			p, ok := askPlayback(ctx, w, tg, in, playbackRequestAt(in.AccountID, want, room))
+			if !ok {
+				return answered, false
+			}
+			if p.ErrorCode == "" && len(p.MediaSources) > 0 && pictureCopied(p.MediaSources[0].TranscodingURL) {
+				pi, capped, roomy = p, room, true
+			}
+		}
+		if !roomy {
+			p, ok := askPlayback(ctx, w, tg, in, playbackRequestAt(in.AccountID, want, capped))
+			if !ok {
+				return answered, false
+			}
+			pi = p
 		}
 		if pi.ErrorCode != "" || len(pi.MediaSources) == 0 || pi.MediaSources[0].TranscodingURL == "" {
 			log.Printf("player: %s: no stream offered (%s)", tg.server.Name, pi.ErrorCode)
@@ -505,7 +530,7 @@ func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget,
 			return answered, false
 		}
 		ps.source, ps.runtime, ps.session, ps.master = src.ID, src.RunTimeTicks, pi.PlaySessionID, withoutStartTime(master)
-		ps.tracks, answered = tracksOf(src, want.transcodeCap()), src
+		ps.tracks, answered = tracksOf(src, capped), src
 		ps.tracks.Remux = pictureCopied(src.TranscodingURL)
 	}
 	ps.audio, ps.subtitle = ps.tracks.AudioIndex, ps.tracks.SubtitleIndex
