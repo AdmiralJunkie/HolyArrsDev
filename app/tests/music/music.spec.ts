@@ -69,11 +69,11 @@ test('the owner adds a music folder and looks at Settings > Music', async () => 
 	await openAdvanced(own);
 	await expect(own.getByRole('checkbox', { name: 'Live', exact: true })).not.toBeChecked();
 	await expect(own.getByLabel('Which Pressing an album follows')).toHaveValue('common');
-	await own.getByLabel('Cache answers for (hours)').fill('48');
+	await own.getByLabel('Cache answers for').fill('48');
 	await own.getByRole('button', { name: 'Save' }).click();
 	await expect(own.getByRole('status')).toContainText('Music settings saved');
 	await own.reload();
-	await expect(own.getByLabel('Cache answers for (hours)')).toHaveValue('48');
+	await expect(own.getByLabel('Cache answers for')).toHaveValue('48');
 	await axe(own, 'settings music');
 });
 
@@ -361,7 +361,7 @@ test('the owner approves from a phone: the artist is added with that single and 
 	expect(((await (await ivy.request.get('/api/v1/messages')).json()) as { messages: { text: string }[] }).messages.map((m) => m.text)).toContainEqual(expect.stringContaining('Moss Choir, Fern Hymns was approved by luis'));
 	await ivy.goto('/requests');
 	const mine = ivy.getByTestId('ask').filter({ hasText: 'Moss Choir' });
-	await expect(mine.getByTestId('ask-state')).toHaveText('Approved');
+	await expect(mine.getByTestId('ask-state')).toHaveText('Approved · looking for a copy');
 	// Members read who decided by display name only; setup filled luis's from the sign-in name.
 	await expect(mine.getByTestId('decided-by')).toContainText('Approved by luis');
 	await ivy.getByTestId('ask').filter({ hasText: 'Moss Choir' }).getByRole('link', { name: /Moss Choir/ }).click();

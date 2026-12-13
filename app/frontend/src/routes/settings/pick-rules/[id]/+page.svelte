@@ -452,6 +452,32 @@
 			</Field>
 		</SettingsCard>
 
+		<SettingsCard id="rules-wait" title={t('settings.pickRuleEdit.waiting')} description={t('settings.pickRuleEdit.waitingDesc')}>
+			<div class="field" id="pr-prefer">
+				<span class="label">{t('settings.pickRuleEdit.prefer')}</span>
+				<div><SegmentedControl label={t('settings.pickRuleEdit.prefer')} options={preferChoices} bind:value={form.body.protocol.prefer} /></div>
+				<span class="hint">{t('settings.pickRuleEdit.winsTie')}</span>
+			</div>
+			{#if form.body.protocol.prefer !== 'either'}
+				<label class="checkline">
+					<input id="pr-protocol-first" type="checkbox" bind:checked={form.body.protocol.first} />
+					<span><b>{t('settings.pickRuleEdit.protocolFirst')}</b><br /><span class="hint">{t('settings.pickRuleEdit.protocolFirstHint')}</span></span>
+				</label>
+			{/if}
+			<div class="pair">
+				<Field id="pr-wait-torrent" label={t('settings.pickRuleEdit.waitTorrent')} error={errors.wait_minutes_torrent} unit={t('health.unit.minutes')}>
+					<input id="pr-wait-torrent" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_torrent} {...bad('wait_minutes_torrent')} />
+				</Field>
+				<Field id="pr-wait-usenet" label={t('settings.pickRuleEdit.waitUsenet')} error={errors.wait_minutes_usenet} unit={t('health.unit.minutes')}>
+					<input id="pr-wait-usenet" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_usenet} {...bad('wait_minutes_usenet')} />
+				</Field>
+			</div>
+			<label class="checkline">
+				<input id="pr-skip-wait" type="checkbox" bind:checked={form.body.protocol.skip_wait_at_good_enough} />
+				<span><b>{t('settings.pickRuleEdit.skipWait')}</b></span>
+			</label>
+		</SettingsCard>
+
 		{#snippet options(list: string[])}
 			{#each list.filter((t) => !isOwnTrait(t)) as t (t)}<option value={t}>{label(t)}</option>{/each}
 			{#if list.some(isOwnTrait)}<optgroup label={t('settings.pickRuleEdit.yourTraits')}>{#each list.filter(isOwnTrait) as t (t)}<option value={t}>{label(t)}</option>{/each}</optgroup>{/if}
@@ -612,82 +638,6 @@
 			{/if}
 		</SettingsCard>
 
-		<SettingsCard id="rules-size" title={t('settings.pickRuleEdit.size')} description={music ? t('settings.pickRuleEdit.sizeMusic') : t('settings.pickRuleEdit.sizeVideo')}>
-			<div class="pair">
-				<Field id="pr-size-min" label={t('settings.pickRuleEdit.smallest')} error={errors.size_limits}>
-					<input id="pr-size-min" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={form.size.min} oninput={(e) => setSize('min', e.currentTarget.value)} {...bad('size_limits')} />
-				</Field>
-				<Field id="pr-size-max" label={t('settings.pickRuleEdit.largest')}>
-					<input id="pr-size-max" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={form.size.max} oninput={(e) => setSize('max', e.currentTarget.value)} />
-				</Field>
-			</div>
-			<p class="hint">{t('settings.pickRuleEdit.sizeNote')}</p>
-			{#if form.steps.length}
-				<p class="hint">{t('settings.pickRuleEdit.stepSizesNote')}</p>
-				<ul class="traits step-sizes" data-testid="own-sizes">
-					{#each form.steps as r, i (r.step)}
-						<li>
-							<span class="step-size-name">{stepLabel(r.step)}</span>
-							<label class="sr-only" for="size-min-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.smallest')}</label>
-							<input id="size-min-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={r.min} oninput={(e) => setStepSize(i, 'min', e.currentTarget.value)} />
-							<label class="sr-only" for="size-pref-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.preferred')}</label>
-							<input id="size-pref-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noPreferred')} value={r.preferred} oninput={(e) => setStepSize(i, 'preferred', e.currentTarget.value)} />
-							<label class="sr-only" for="size-max-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.largest')}</label>
-							<input id="size-max-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={r.max} oninput={(e) => setStepSize(i, 'max', e.currentTarget.value)} />
-							<IconButton icon="trash" label={t('settings.pickRuleEdit.removeStepSize', { step: stepLabel(r.step) })} tooltip={false} onclick={() => (form.steps = form.steps.filter((x) => x.step !== r.step))} />
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			{#if sizeChoices.length}
-				<div class="trait-actions">
-					<label class="sr-only" for="pr-size-add">{t('settings.pickRuleEdit.addStepSize')}</label>
-					<select id="pr-size-add" class="input" value="" onchange={(e) => (addStepSize(e.currentTarget.value), (e.currentTarget.value = ''))}>
-						<option value="">{t('settings.pickRuleEdit.addStepSize')}</option>
-						{#each sizeChoices as s (s.quality)}<option value={s.quality}>{stepLabel(s.quality)}</option>{/each}
-					</select>
-				</div>
-			{/if}
-			<label class="checkline">
-				<input id="pr-replace-small" type="checkbox" bind:checked={form.body.replace_under_min} />
-				<span><b>{t('settings.pickRuleEdit.replaceSmall')}</b><br /><span class="hint">{t('settings.pickRuleEdit.replaceSmallHint')}</span></span>
-			</label>
-		</SettingsCard>
-
-		<SettingsCard id="rules-wait" title={t('settings.pickRuleEdit.waiting')} description={t('settings.pickRuleEdit.waitingDesc')}>
-			<div class="field" id="pr-prefer">
-				<span class="label">{t('settings.pickRuleEdit.prefer')}</span>
-				<div><SegmentedControl label={t('settings.pickRuleEdit.prefer')} options={preferChoices} bind:value={form.body.protocol.prefer} /></div>
-				<span class="hint">{t('settings.pickRuleEdit.winsTie')}</span>
-			</div>
-			{#if form.body.protocol.prefer !== 'either'}
-				<label class="checkline">
-					<input id="pr-protocol-first" type="checkbox" bind:checked={form.body.protocol.first} />
-					<span><b>{t('settings.pickRuleEdit.protocolFirst')}</b><br /><span class="hint">{t('settings.pickRuleEdit.protocolFirstHint')}</span></span>
-				</label>
-			{/if}
-			<div class="pair">
-				<Field id="pr-wait-torrent" label={t('settings.pickRuleEdit.waitTorrent')} error={errors.wait_minutes_torrent}>
-					<input id="pr-wait-torrent" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_torrent} {...bad('wait_minutes_torrent')} />
-				</Field>
-				<Field id="pr-wait-usenet" label={t('settings.pickRuleEdit.waitUsenet')} error={errors.wait_minutes_usenet}>
-					<input id="pr-wait-usenet" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_usenet} {...bad('wait_minutes_usenet')} />
-				</Field>
-			</div>
-			<label class="checkline">
-				<input id="pr-skip-wait" type="checkbox" bind:checked={form.body.protocol.skip_wait_at_good_enough} />
-				<span><b>{t('settings.pickRuleEdit.skipWait')}</b></span>
-			</label>
-		</SettingsCard>
-
-		{#if !music}
-			<SettingsCard id="rules-sources" title={t('settings.pickRuleEdit.sourcesTitle')} description={t('settings.pickRuleEdit.sourcesDesc')}>
-				<Field id="pr-tags" label={t('settings.pickRuleEdit.tags')}>
-					<TagInput id="pr-tags" bind:value={form.body.tags} testid="pr-tags" />
-				</Field>
-			</SettingsCard>
-		{/if}
-
 		<SettingsCard id="rules-language" title={t('settings.pickRuleEdit.language')} description={t('settings.pickRuleEdit.languageDesc')}>
 			<div class="field">
 				<span class="label" id="lang-label">{t('settings.pickRuleEdit.languages')}</span>
@@ -719,10 +669,60 @@
 				<span><b>{t('settings.pickRuleEdit.original')}</b><br /><span class="hint">{t('settings.pickRuleEdit.originalHint')}</span></span>
 			</label>
 			{#if form.body.language.original_ok && form.body.language.wanted.length}
-				<Field id="pr-lang-wait" label={t('settings.pickRuleEdit.langWait')} hint={t('settings.pickRuleEdit.langWaitHint')} error={errors.wait_days}>
+				<Field id="pr-lang-wait" label={t('settings.pickRuleEdit.langWait')} hint={t('settings.pickRuleEdit.langWaitHint')} error={errors.wait_days} unit={t('health.unit.days')}>
 					<input id="pr-lang-wait" class="input" type="number" min="0" max="90" step="1" inputmode="numeric" placeholder="0" bind:value={form.body.language.wait_days} {...bad('wait_days')} />
 				</Field>
 			{/if}
+		</SettingsCard>
+
+		{#if !music}
+			<SettingsCard id="rules-sources" title={t('settings.pickRuleEdit.sourcesTitle')} description={t('settings.pickRuleEdit.sourcesDesc')}>
+				<Field id="pr-tags" label={t('settings.pickRuleEdit.tags')}>
+					<TagInput id="pr-tags" bind:value={form.body.tags} testid="pr-tags" />
+				</Field>
+			</SettingsCard>
+		{/if}
+
+		<SettingsCard id="rules-size" title={t('settings.pickRuleEdit.size')} description={music ? t('settings.pickRuleEdit.sizeMusic') : t('settings.pickRuleEdit.sizeVideo')}>
+			<div class="pair">
+				<Field id="pr-size-min" label={t('settings.pickRuleEdit.smallest')} error={errors.size_limits} unit={t('health.unit.gbPerHour')}>
+					<input id="pr-size-min" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={form.size.min} oninput={(e) => setSize('min', e.currentTarget.value)} {...bad('size_limits')} />
+				</Field>
+				<Field id="pr-size-max" label={t('settings.pickRuleEdit.largest')} unit={t('health.unit.gbPerHour')}>
+					<input id="pr-size-max" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={form.size.max} oninput={(e) => setSize('max', e.currentTarget.value)} />
+				</Field>
+			</div>
+			<p class="hint">{t('settings.pickRuleEdit.sizeNote')}</p>
+			{#if form.steps.length}
+				<p class="hint">{t('settings.pickRuleEdit.stepSizesNote')}</p>
+				<ul class="traits step-sizes" data-testid="own-sizes">
+					{#each form.steps as r, i (r.step)}
+						<li>
+							<span class="step-size-name">{stepLabel(r.step)}</span>
+							<label class="sr-only" for="size-min-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.smallest')}, {t('health.unit.gbPerHour')}</label>
+							<input id="size-min-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={r.min} oninput={(e) => setStepSize(i, 'min', e.currentTarget.value)} />
+							<label class="sr-only" for="size-pref-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.preferred')}</label>
+							<input id="size-pref-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noPreferred')} value={r.preferred} oninput={(e) => setStepSize(i, 'preferred', e.currentTarget.value)} />
+							<label class="sr-only" for="size-max-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.largest')}, {t('health.unit.gbPerHour')}</label>
+							<input id="size-max-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={r.max} oninput={(e) => setStepSize(i, 'max', e.currentTarget.value)} />
+							<IconButton icon="trash" label={t('settings.pickRuleEdit.removeStepSize', { step: stepLabel(r.step) })} tooltip={false} onclick={() => (form.steps = form.steps.filter((x) => x.step !== r.step))} />
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if sizeChoices.length}
+				<div class="trait-actions">
+					<label class="sr-only" for="pr-size-add">{t('settings.pickRuleEdit.addStepSize')}</label>
+					<select id="pr-size-add" class="input" value="" onchange={(e) => (addStepSize(e.currentTarget.value), (e.currentTarget.value = ''))}>
+						<option value="">{t('settings.pickRuleEdit.addStepSize')}</option>
+						{#each sizeChoices as s (s.quality)}<option value={s.quality}>{stepLabel(s.quality)}</option>{/each}
+					</select>
+				</div>
+			{/if}
+			<label class="checkline">
+				<input id="pr-replace-small" type="checkbox" bind:checked={form.body.replace_under_min} />
+				<span><b>{t('settings.pickRuleEdit.replaceSmall')}</b><br /><span class="hint">{t('settings.pickRuleEdit.replaceSmallHint')}</span></span>
+			</label>
 		</SettingsCard>
 
 	</fieldset>

@@ -20,7 +20,8 @@
 		onpick,
 		toggle = $bindable(),
 		footer,
-		dotPanel
+		dotPanel,
+		accordion = false
 	}: {
 		id?: string;
 		sections: NavSection[];
@@ -39,6 +40,8 @@
 		footer?: Snippet;
 		/** The list a row's red dot opens. */
 		dotPanel?: Snippet<[() => void]>;
+		/** Settings: small section headings with every page shown under them, in tighter rows. */
+		accordion?: boolean;
 	} = $props();
 
 	let list = $state<HTMLElement>();
@@ -87,9 +90,14 @@
 		<div class="list" bind:this={list}>
 			<span class="pill" class:on={pill.on} class:still={pill.still} style="transform: translateY({pill.top}px); height: {pill.height}px" aria-hidden="true"></span>
 			{#each sections as s (s.id)}
-				<div class="section">
-					{#if s.label}<div class="sec" id="{id}-sec-{s.id}"><span class="t">{s.label}</span><span class="div" aria-hidden="true"></span></div>{/if}
-					<ul aria-labelledby={s.label ? `${id}-sec-${s.id}` : undefined}>
+				<div class="section" class:acc={accordion}>
+					{#if accordion}
+						<div class="acc-row" id="{id}-sec-{s.id}" title={collapsed ? (s.label ?? undefined) : undefined} data-testid="settings-menu-section">
+							<span class="label">{s.label}</span>
+							{#if s.items.some((i) => i.dot)}<span class="flag" aria-hidden="true"></span>{/if}
+						</div>
+					{:else if s.label}<div class="sec" id="{id}-sec-{s.id}"><span class="t">{s.label}</span><span class="div" aria-hidden="true"></span></div>{/if}
+					<ul id="{id}-list-{s.id}" class:sub={accordion} aria-labelledby={s.label ? `${id}-sec-${s.id}` : undefined}>
 						{#each s.items as item (key(s, item))}
 							<li>
 								<SidebarItem href={link(item.href)} label={item.label} icon={item.icon} current={currentHref === item.href} {collapsed} badge={item.badge} badgeLabel={item.badgeLabel} ring={item.ring} dot={item.dot} {dotPanel} badgeTestid={item.href === '/downloads' ? 'nav-decide' : undefined} onclick={onpick} />
@@ -151,6 +159,18 @@
 	@media (max-height: 800px) { .scroll.more { scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; } }
 	ul { display: flex; flex-direction: column; gap: 2px; }
 	li { position: relative; }
+	/* Settings: every section open, a small heading with its icon, pages in tighter rows; the menu scrolls on its own when the window is short. */
+	.acc + .acc { margin-top: 16px; }
+	.acc-row { display: flex; align-items: center; gap: 8px; height: 18px; margin-bottom: 4px; padding: 0 12px; color: var(--text-muted); font: 600 12px/1.2 var(--font-ui); white-space: nowrap; }
+	.acc-row .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.acc-row .flag { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--fail); }
+	.collapsed .acc-row { justify-content: center; padding: 0; height: 14px; }
+	.collapsed .acc-row .label { display: none; }
+	.collapsed .acc + .acc { margin-top: 2px; border-top: 1px solid var(--line-strong); padding-top: 2px; }
+	ul.sub { gap: 0; }
+	ul.sub :global(.ui-sbi) { min-height: 28px; font-size: 14px; font-weight: 400; }
+	ul.sub :global(.ui-sbi.current) { font-weight: 500; }
+	@media (pointer: coarse) { ul.sub :global(.ui-sbi) { min-height: 44px; } }
 	.foot { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 	/* Short windows (1366x768 and below, phones sideways): tighter rows so more of the menu shows above the account bar. */
 	@media (max-height: 800px) {

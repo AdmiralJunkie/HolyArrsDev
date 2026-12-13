@@ -79,12 +79,12 @@ test('a mistake is named on its field before anything is sent, and Save keeps a 
 	await expect(page.getByRole('switch', { name: '1080p web' })).toBeChecked();
 	await expect(page.getByText('Good enough must be a step that is on.')).toHaveCount(0);
 
-	await page.getByLabel('Wait for Usenet (minutes)').fill('30');
+	await page.getByLabel('Wait for Usenet').fill('30');
 	await bar.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Quality set saved')).toBeVisible();
 	await expect(bar).toHaveCount(0);
 	await page.reload();
-	await expect(page.getByLabel('Wait for Usenet (minutes)')).toHaveValue('30');
+	await expect(page.getByLabel('Wait for Usenet')).toHaveValue('30');
 	await expect(page.getByLabel('Points for HEVC (smaller files)')).toHaveValue('25');
 });
 
@@ -134,7 +134,7 @@ test('a new set starts for movies and TV shows; ticking Music switches to the mu
 	await expect(page.getByRole('switch', { name: '1080p web' })).toHaveCount(0);
 	// Nothing was made: leaving asks first.
 	// The page header has no back link; leave through the Settings menu.
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Quality', exact: true }).click();
+	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Quality Rules', exact: true }).click();
 	await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave without saving' }).click();
 	await expect(page).toHaveURL(/\/settings\/pick-rules$/);
 });

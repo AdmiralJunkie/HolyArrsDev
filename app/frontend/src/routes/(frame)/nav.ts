@@ -21,8 +21,11 @@ export interface NavItem {
 }
 
 export interface NavSection {
-	id: 'top' | 'library' | 'yours' | 'activity' | 'system';
+	// The app's own sections, or a Settings section while the menu shows Settings.
+	id: 'top' | 'library' | 'yours' | 'activity' | 'system' | `settings-${string}`;
 	label: string | null;
+	/** A Settings section's icon: shown on its accordion row. */
+	icon?: IconName;
 	items: NavItem[];
 }
 

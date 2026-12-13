@@ -29,11 +29,11 @@
 	import { live } from '#lib/core/live.svelte.ts';
 	import { dlPush, decisions, refreshDecisions, activeDownloads, refreshActiveDownloads, resetActiveDownloads, dlTop } from '#lib/downloads/index.ts';
 	import { alertsPanel, toasts } from '#lib/core/toasts.svelte.ts';
-	import { sections as settingsPages } from '#lib/core/settings.ts';
+	import { sections as settingsPages, grouped as settingsGrouped, visible as settingsVisible, groupPath as settingsGroupPath, sectionFor as settingsSectionFor } from '#lib/core/settings.ts';
 	import { decisionPins, feedPins, startBellFeeds } from './(frame)/bell-feeds.svelte.ts';
 	import { inbox, refreshInbox } from '#lib/core/inbox.svelte.ts';
 	import { partsNow, refreshParts, offPartName } from '#lib/mediafiles/index.ts';
-	import { settingsNow, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge, bellUrgent } from '#lib/alerts/index.ts';
+	import { settingsNow, pageState, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge, bellUrgent } from '#lib/alerts/index.ts';
 	import { playbackSources, forgetPlaybackSources, refreshPlaybackSources } from '#lib/mediaservers/index.ts';
 	import { navigateWithTransition } from '#lib/core/motion.ts';
 	import { loadUISettings } from '#lib/core/trailer/autoplay.svelte.ts';
@@ -68,7 +68,8 @@
 		writeSidebarPref,
 		type Need,
 		type ShellMode,
-		type SidebarPref
+		type SidebarPref,
+		type NavSection
 	} from './(frame)/nav.ts';
 
 	let { children }: { children: Snippet } = $props();
@@ -138,9 +139,20 @@
 			playbackEnabled: playbackSources.servers.length > 0
 		})
 	);
-	const allItems = $derived(sections.flatMap((s) => s.items));
 	const path = $derived(appPath(page.url.pathname));
-	const here = $derived(currentHref(allItems, path, (page.shallow?.url ?? page.url).searchParams));
+	// Inside Settings the menu shows the Settings sections and their pages instead of the app's; the landing's "‹ Home" link is the way out. Profile shows only while you are in it.
+	const inSettings = $derived(path === '/settings' || path.startsWith('/settings/'));
+	const settingsMenu = $derived.by((): NavSection[] => {
+		if (!inSettings) return [];
+		const open = settingsVisible(settingsPages, (p) => session.can(p)).filter((s) => !offPartName(partsNow.answer, s.href));
+		const inProfile = settingsSectionFor(open, path)?.group === 'profile' || path === settingsGroupPath('profile');
+		return settingsGrouped(open)
+			.filter((g) => (g.group.id === 'profile') === inProfile)
+			.map((g) => ({ id: `settings-${g.group.id}` as const, label: g.group.label, icon: g.group.icon, items: g.items.map((s) => ({ href: s.href, label: s.label, icon: s.icon, need: null, ...(settingsNow.answer && pageState(settingsNow.answer, s.href).state === 'attention' ? { dot: true } : {}) })) }));
+	});
+	const menu = $derived(inSettings ? settingsMenu : sections);
+	const allItems = $derived(sections.flatMap((s) => s.items));
+	const here = $derived(inSettings ? (settingsMenu.flatMap((s) => s.items).find((i) => path === i.href || path.startsWith(i.href + '/'))?.href ?? null) : currentHref(allItems, path, (page.shallow?.url ?? page.url).searchParams));
 	const brandHref = $derived(to(homeHref()));
 
 	// The Library remembers the last view per kind for this tab.
@@ -597,7 +609,8 @@
 		{#snippet sidebar()}
 			<Sidebar
 				id="sidebar"
-				{sections}
+				sections={menu}
+				accordion={inSettings}
 				{collapsed}
 				{overlay}
 				currentHref={here}

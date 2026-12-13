@@ -52,7 +52,7 @@ test.beforeAll(async ({ browser }) => {
 test('the owner invites a member with a one-time link', async ({ browser }) => {
 	await own.goto('/settings/users');
 	await own.getByRole('button', { name: 'Invite someone' }).click();
-	await expect(own.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible();
+	await expect(own.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
 	await own.getByLabel('Note for yourself').fill('Ana');
 	await own.getByRole('button', { name: 'Make an invite link' }).click();
 	const link = (await own.locator('.fresh code').textContent())!.trim();
@@ -111,6 +111,8 @@ test('a member links their Plex account from My account for the watchlist, and u
 });
 
 test('a member sees Home, the Library, Search, Requests and My account only', async () => {
+	// Inside Settings the menu lists the Settings pages, so start from Home.
+	await ana.goto('/');
 	const nav = ana.getByRole('navigation', { name: 'Main' }).first();
 	for (const label of ['Home', 'Explore', 'Movies', 'Requests']) await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
 	await expect(ana.getByTestId('search-box')).toBeVisible();
@@ -176,7 +178,7 @@ test('the owner changes what a member may do, and can turn them off', async () =
 	await dlg.getByLabel('Run the Library').check();
 	await dlg.getByRole('button', { name: 'Save' }).click();
 	await expect(own.getByText('ana saved')).toBeVisible();
-	await ana.reload();
+	await ana.goto('/');
 	await expect(ana.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name: 'Downloads' })).toBeVisible();
 
 	await own.getByRole('button', { name: 'Reset two-factor sign-in for ana' }).click({ trial: true });
@@ -542,7 +544,7 @@ test('sign in with Plex makes a member (fake Plex)', async ({ browser }) => {
 	const card = own.locator('section', { has: own.getByRole('heading', { name: 'Sign in with Plex' }) });
 	await card.getByText('Show the Plex button on the sign-in page').click();
 	await card.getByText('Type the server ID').click();
-	await card.getByLabel('Server id people must share (optional)').fill('fake-server');
+	await card.getByLabel('Server ID people must share (optional)').fill('fake-server');
 	await card.getByLabel('Who may join the first time').selectOption('everyone');
 	await card.getByRole('button', { name: 'Save' }).click();
 	await own.getByRole('button', { name: 'Let everyone join' }).click();
@@ -612,7 +614,7 @@ test('a save on a host name HolyArrs does not know says why and where to add the
 	await page.getByLabel('Password', { exact: true }).fill(owner().password);
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await expect(page.getByText("Saving is blocked because HolyArrs doesn't know the name unknown-name.localhost.")).toBeVisible();
-	await expect(page.getByText(/Settings > Sign-in and security > Allowed host names/)).toBeVisible();
+	await expect(page.getByText(/Settings › Sign-in › Allowed host names/).first()).toBeVisible();
 	await expect(page).toHaveURL(/\/login/);
 	await page.context().close();
 });

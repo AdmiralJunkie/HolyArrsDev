@@ -8,6 +8,7 @@
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import FormActions from '#lib/ui/FormActions.svelte';
 	import Words from '#lib/ui/Words.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -347,9 +348,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.outsideLists.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.outsideLists.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.outsideLists.title')}>
+<PageHeader title={t('core.settings.outsideLists.label')}>
 	{#snippet actions()}
 		{#if !formOpen && loaded && hasData && lists.length}<Button icon="plus" variant="primary" type="button" onclick={() => openForm()}>{t('settings.outsideLists.add')}</Button>{/if}
 	{/snippet}
@@ -429,7 +430,7 @@
 				</Field>
 			{/if}
 			{/if}
-			<Field id="ol-hours" label={t('settings.outsideLists.hours')} hint={t('settings.outsideLists.hoursHint')}>
+			<Field id="ol-hours" label={t('settings.outsideLists.hours')} hint={t('settings.outsideLists.hoursHint')} unit={t('health.unit.hours')}>
 				<input id="ol-hours" class="input" type="number" min="6" max="168" bind:value={hours} />
 			</Field>
 			{#if !makeRequests}
@@ -448,10 +449,7 @@
 			</label>
 			{#if kind === 'trakt_list' && !traktMasked}<p class="notice warn">{t('settings.outsideLists.needKey')}</p>{/if}
 			{#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
-			<div class="row" style="margin-top: var(--s-5)">
-				<Button variant="primary" type="submit" disabled={saving || kindFolders.length === 0} aria-busy={saving}>{t('settings.outsideLists.save')}</Button>
-				<Button variant="plain" type="button" onclick={() => (formOpen = false)}>{t('settings.outsideLists.cancel')}</Button>
-			</div>
+			<FormActions save={t('settings.outsideLists.save')} disabled={kindFolders.length === 0} busy={saving} oncancel={() => (formOpen = false)} cancelLabel={t('settings.outsideLists.cancel')} />
 		</SettingsCard>
 	</form>
 {/if}

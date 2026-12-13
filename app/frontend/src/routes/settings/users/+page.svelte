@@ -8,6 +8,7 @@
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import FormActions from '#lib/ui/FormActions.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import Avatar from '#lib/ui/Avatar.svelte';
@@ -22,6 +23,7 @@
 	import { to } from '#lib/core/paths.ts';
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
+	import { partOff } from '#lib/mediafiles/index.ts';
 	import { session, type Perm, type Role } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { shownPerson } from '#lib/core/plain.ts';
@@ -135,14 +137,16 @@
 	let editMax = $state('');
 	let editHidden = $state<string[]>([]);
 	let saving = $state(false);
-	let dialog: HTMLDialogElement | undefined = $state();
+	let editOpen = $state(false);
 
 	const isOwner = $derived(session.s.role === 'owner');
 	// Only the owner may invite another admin.
 	const roleOptions = $derived<{ value: 'admin' | 'member'; label: string }[]>([{ value: 'member', label: t('settings.users.member') }, ...(isOwner ? [{ value: 'admin' as const, label: t('settings.users.admin') }] : [])]);
 	const names = $derived(new Map(users.map((u) => [u.id, u.name])));
 	// Admins hand out only what they hold.
-	const grantable = $derived(allPerms.filter((p) => session.can(p)));
+	// With Requests turned off in Features, the request parts (switches, weekly limits) hide; what people hold is kept.
+	const requestsOff = $derived(partOff('wishlist'));
+	const grantable = $derived(allPerms.filter((p) => session.can(p) && !(requestsOff && /^(ask|auto_approve|approve)/.test(p))));
 
 	async function load() {
 		try {
@@ -247,23 +251,23 @@
 
 	// Signed-in devices: the owner sees everyone's, an admin members' (their own are in My account).
 	let devicesOf = $state<User | null>(null);
-	let devDialog: HTMLDialogElement | undefined = $state();
+	let devOpen = $state(false);
 	function maySeeDevices(u: User): boolean {
 		if (u.name === session.s.name) return false;
 		return isOwner || u.role === 'member';
 	}
 	function openDevices(u: User) {
 		devicesOf = u;
-		devDialog?.showModal();
+		devOpen = true;
 	}
 
 	let pwFor = $state<User | null>(null);
 	let pwNew = $state('');
-	let pwDialog: HTMLDialogElement | undefined = $state();
+	let pwOpen = $state(false);
 	function openPassword(u: User) {
 		pwFor = u;
 		pwNew = '';
-		pwDialog?.showModal();
+		pwOpen = true;
 	}
 	async function savePassword(e: SubmitEvent) {
 		e.preventDefault();
@@ -272,7 +276,7 @@
 		try {
 			await api.post(`/users/${u.id}/password`, { password: pwNew });
 			toasts.push(t('settings.users.passwordSet', { name: u.name }), 'ok', { body: t('settings.users.signedOutEverywhere') });
-			pwDialog?.close();
+			pwOpen = false;
 		} catch (err) {
 			toasts.push(t('settings.users.passwordFailed'), 'fail', { body: message(err) });
 		}
@@ -300,7 +304,7 @@
 		const q = l?.qualities;
 		editQualities = { movie: q?.movie ?? null, show: q?.show ?? null, movie_both: !!q?.movie_both, show_both: !!q?.show_both };
 		editFolders = { movie: l?.folders?.movie ?? 0, show: l?.folders?.show ?? 0, music: l?.folders?.music ?? 0 };
-		dialog?.showModal();
+		editOpen = true;
 	}
 
 	async function put(u: User, body: Record<string, unknown>, done: string) {
@@ -341,7 +345,7 @@
 				return;
 			}
 		}
-		if (await put(u, body, t('settings.users.saved', { name: u.name }))) dialog?.close();
+		if (await put(u, body, t('settings.users.saved', { name: u.name }))) editOpen = false;
 	}
 
 	async function setState(u: User, state: 'active' | 'disabled') {
@@ -407,9 +411,9 @@
 
 </script>
 
-<svelte:head><title>{t('settings.users.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.users.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.users.title')}>
+<PageHeader title={t('core.settings.users.label')}>
 	{#snippet actions()}
 		{#if loaded && hasData}<Button icon="plus" variant="primary" type="button" onclick={() => (inviteOpen = true)}>{t('settings.users.invite')}</Button>{/if}
 	{/snippet}
@@ -466,7 +470,7 @@
 							</ul>
 						{/if}
 						{#if limits[u.id] && u.role !== 'owner'}
-							<div class="xs muted" data-testid="user-limits">{t('settings.users.thisWeek', { limits: limitWords(limits[u.id]) })}</div>
+							{#if !requestsOff}<div class="xs muted" data-testid="user-limits">{t('settings.users.thisWeek', { limits: limitWords(limits[u.id]) })}</div>{/if}
 						{/if}
 					</div>
 					{#if mayChange(u) || maySeeDevices(u) || isOwner}
@@ -557,37 +561,28 @@
 	{/if}
 {/snippet}
 
-<dialog bind:this={devDialog} class="dlg" aria-labelledby="h-devices" onclose={() => (devicesOf = null)}>
+<Sheet bind:open={devOpen} title={devicesOf ? t('settings.users.devicesOf', { name: devicesOf.name }) : ''} size="md" onclose={() => (devicesOf = null)}>
 	{#if devicesOf}
-		<h2 id="h-devices" class="h2">{t('settings.users.devicesOf', { name: devicesOf.name })}</h2>
 		<Sessions path="/users/{devicesOf.id}/sessions" name={devicesOf.name} />
 		<AppTokens path="/users/{devicesOf.id}/app-tokens" />
-		<div class="row end" style="margin-top: var(--s-4)">
-			<Button variant="plain" type="button" onclick={() => devDialog?.close()}>{t('settings.users.close')}</Button>
-		</div>
 	{/if}
-</dialog>
+	{#snippet footer()}<FormActions oncancel={() => (devOpen = false)} cancelLabel={t('settings.users.close')} />{/snippet}
+</Sheet>
 
-<dialog bind:this={pwDialog} class="dlg" aria-labelledby="h-password" onclose={() => { pwFor = null; pwNew = ''; }}>
+<Sheet bind:open={pwOpen} title={pwFor ? t('settings.users.newPasswordFor', { name: pwFor.name }) : ''} description={pwFor ? t('settings.users.passwordNote', { name: pwFor.name }) : undefined} size="sm" onclose={() => { pwFor = null; pwNew = ''; }}>
 	{#if pwFor}
-		<form onsubmit={savePassword}>
-			<h2 id="h-password" class="h2">{t('settings.users.newPasswordFor', { name: pwFor.name })}</h2>
-			<p class="small muted" style="margin-bottom: var(--s-3)">{t('settings.users.passwordNote', { name: pwFor.name })}</p>
+		<form id="user-password" onsubmit={savePassword}>
 			<Field id="pw-new" label={t('settings.users.newPasswordLabel')}>
 				<input id="pw-new" class="input" type="password" autocomplete="new-password" bind:value={pwNew} required />
 			</Field>
-			<div class="row end" style="margin-top: var(--s-4)">
-				<Button variant="plain" type="button" onclick={() => pwDialog?.close()}>{t('settings.users.cancel')}</Button>
-				<Button type="submit" disabled={!pwNew}>{t('settings.users.setPasswordLabel')}</Button>
-			</div>
 		</form>
 	{/if}
-</dialog>
+	{#snippet footer()}<FormActions save={t('settings.users.setPasswordLabel')} form="user-password" disabled={!pwNew} oncancel={() => (pwOpen = false)} cancelLabel={t('settings.users.cancel')} />{/snippet}
+</Sheet>
 
-<dialog bind:this={dialog} class="dlg" aria-labelledby="h-edit" onclose={() => (editing = null)}>
+<Sheet bind:open={editOpen} title={editing ? t('settings.users.change2', { name: editing.name }) : ''} size="md" onclose={() => (editing = null)}>
 	{#if editing}
-		<form onsubmit={saveEdit}>
-			<h2 id="h-edit" class="h2">{t('settings.users.change2', { name: editing.name })}</h2>
+		<form id="user-edit" onsubmit={saveEdit}>
 			{#if isOwner}
 				<div class="field">
 					<span class="label" aria-hidden="true">{t('settings.users.role')}</span>
@@ -610,7 +605,7 @@
 				{/each}
 			</fieldset>
 			{@render libraryAccess(editHidden, (next) => (editHidden = next), 'edit-access')}
-			{#if limits[editing.id] && !limits[editing.id].no_limit}
+			{#if !requestsOff && limits[editing.id] && !limits[editing.id].no_limit}
 				<fieldset class="field" aria-describedby="limits-hint">
 					<legend class="label">{t('settings.users.weeklyLimit')}</legend>
 					<div class="limit-row">
@@ -639,13 +634,10 @@
 				{#if qualityLines}<QualityPicker lines={qualityLines} bind:value={editQualities} noFourK={!editPerms.includes('ask_four_k')} needs={t('settings.users.needs', { what: permWord.ask_four_k })} />{/if}
 			{/if}
 			<HiddenCard people={names} userId={editing.id} />
-			<div class="row end">
-				<Button variant="plain" type="button" onclick={() => dialog?.close()}>{t('settings.users.cancel')}</Button>
-				<Button variant="primary" type="submit" disabled={saving} aria-busy={saving}>{t('settings.users.save')}</Button>
-			</div>
 		</form>
 	{/if}
-</dialog>
+	{#snippet footer()}<FormActions save={t('settings.users.save')} form="user-edit" busy={saving} oncancel={() => (editOpen = false)} cancelLabel={t('settings.users.cancel')} />{/snippet}
+</Sheet>
 
 <Sheet bind:open={inviteOpen} title={t('settings.users.invite')} size="md">
 	<div id="invite-card">
@@ -767,16 +759,6 @@
 	.acts {
 		flex-wrap: wrap;
 	}
-	.dlg {
-		width: min(460px, calc(100vw - 32px));
-		background: var(--surface-1);
-		color: var(--text);
-		border: 1px solid var(--line);
-		border-radius: var(--r-modal);
-		padding: var(--s-6);
-	}
-	.dlg::backdrop { background: var(--scrim); }
-	.dlg h2 { margin-bottom: var(--s-4); }
 	.limit-row {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -792,9 +774,5 @@
 		.limit-row {
 			grid-template-columns: 1fr;
 		}
-	}
-	.end {
-		justify-content: flex-end;
-		margin-top: var(--s-4);
 	}
 </style>

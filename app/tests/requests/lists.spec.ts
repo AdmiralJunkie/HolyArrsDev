@@ -16,9 +16,9 @@ test.beforeAll(async ({ browser }) => {
 
 test('a TMDB list adds its movies by itself and skips the Never-add list', async () => {
 	await page.goto('/settings');
-	await page.getByTestId('settings-group').filter({ hasText: 'Library' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Outside lists', exact: true }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Outside lists' })).toBeVisible();
+	await page.getByTestId('settings-group').filter({ hasText: 'Connected Apps' }).click();
+	await page.locator('main').getByRole('link', { name: /^Lists & Tracking/ }).first().click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Lists & Tracking' })).toBeVisible();
 	await expect(page.getByText('No Outside lists', { exact: true })).toBeVisible();
 
 	// Salt Choir must never be added.
@@ -100,7 +100,7 @@ test('change, turn off and remove a list; take a movie off the Never-add list', 
 	await page.goto('/settings/outside-lists');
 	const row = page.getByTestId('outside-list').filter({ hasText: 'Lab list' });
 	await row.getByRole('button', { name: 'Change' }).click();
-	await page.getByLabel('Read every (hours)').fill('48');
+	await page.getByLabel('Read every').fill('48');
 	await page.getByRole('checkbox', { name: /^Read this list/ }).uncheck();
 	await page.locator('form.sc-form').getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(row).toContainText('every 2 days');

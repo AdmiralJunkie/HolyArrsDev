@@ -33,9 +33,9 @@
 	onMount(load);
 </script>
 
-<svelte:head><title>{t('plugins.remoteTitle')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.remoteAccess.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('plugins.remoteTitle')} />
+<PageHeader title={t('core.settings.remoteAccess.label')} />
 
 {#if !loaded}
 	<SkSettings rows={2} />

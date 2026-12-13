@@ -105,9 +105,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.titleDefaults.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.titleDefaults.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.titleDefaults.title')} />
+<PageHeader title={t('core.settings.titleDefaults.label')} />
 
 {#if loading && !form}
 	<SkSettings rows={4} />

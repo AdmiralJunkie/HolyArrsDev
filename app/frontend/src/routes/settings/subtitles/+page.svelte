@@ -274,7 +274,7 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.subtitles.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.subtitles.label')} · HolyArrs</title></svelte:head>
 
 <PageHeader title={t('settings.subtitles.title')} />
 
@@ -442,23 +442,6 @@
 						{/each}
 					</fieldset>
 				{/if}
-				<details class="more">
-					<summary>{t('settings.subtitles.limits')}</summary>
-					<div class="two">
-						<Field id="st-gap" label={t('settings.subtitles.gap')}>
-							<input id="st-gap" class="input narrow" type="number" min="0" max="60000" bind:value={form.limits.gap_ms} />
-						</Field>
-						<Field id="st-per" label={t('settings.subtitles.perWindow')}>
-							<input id="st-per" class="input narrow" type="number" min="1" max="10000" bind:value={form.limits.per_window} />
-						</Field>
-						<Field id="st-win" label={t('settings.subtitles.window')}>
-							<input id="st-win" class="input narrow" type="number" min="60" max="86400" bind:value={form.limits.window_seconds} />
-						</Field>
-						<Field id="st-day" label={t('settings.subtitles.perDay')}>
-							<input id="st-day" class="input narrow" type="number" min="0" max="100000" bind:value={form.limits.downloads_per_day} />
-						</Field>
-					</div>
-				</details>
 				<label class="checkline">
 					<input type="checkbox" bind:checked={form.allow_local_network} />
 					<span><b>{t('settings.subtitles.local')}</b><br /><span class="hint">{t('settings.subtitles.localHint')}</span></span>
@@ -532,23 +515,16 @@
 			</label>
 			{#snippet advanced()}
 			<div class="two">
-				<Field id="s-hours" label={t('settings.subtitles.searchHours')}>
+				<Field id="s-hours" label={t('settings.subtitles.searchHours')} unit={t('health.unit.hours')}>
 					<input id="s-hours" form="subtitle-form" class="input narrow" type="number" min="1" max="168" bind:value={settings!.search_hours} />
 				</Field>
-				<Field id="s-batch" label={t('settings.subtitles.batch')} hint={t('settings.subtitles.batchHint')}>
-					<input id="s-batch" form="subtitle-form" class="input narrow" type="number" min="1" max="1000" bind:value={settings!.batch} />
-				</Field>
 			</div>
-				<label class="checkline">
-					<input id="slow-down" form="subtitle-form" type="checkbox" bind:checked={settings!.adaptive} />
-					<span><b>{t('settings.subtitles.slowDown')}</b><br /><span class="hint">{t('settings.subtitles.slowDownHint')}</span></span>
-				</label>
 				{#if settings!.better}
 					<div class="two">
-						<Field id="b-hours" label={t('settings.subtitles.everyHours')}>
+						<Field id="b-hours" label={t('settings.subtitles.everyHours')} unit={t('health.unit.hours')}>
 							<input id="b-hours" form="subtitle-form" class="input narrow" type="number" min="6" max="168" bind:value={settings!.better_hours} />
 						</Field>
-						<Field id="b-days" label={t('settings.subtitles.lastDays')}>
+						<Field id="b-days" label={t('settings.subtitles.lastDays')} unit={t('health.unit.days')}>
 							<input id="b-days" form="subtitle-form" class="input narrow" type="number" min="0" max="30" bind:value={settings!.better_days} />
 						</Field>
 					</div>
@@ -568,13 +544,6 @@
 						<input id="no-picture" form="subtitle-form" type="checkbox" bind:checked={settings!.ignore_picture_tracks} disabled={!settings!.use_built_in} />
 						<span><b>{t('settings.subtitles.noPicture')}</b><br /><span class="hint">{t('settings.subtitles.noPictureHint')}</span></span>
 					</label>
-					<Field id="hi-suffix" label={t('settings.subtitles.hiSuffix')} hint={t('settings.subtitles.hiSuffixHint')}>
-						<select id="hi-suffix" form="subtitle-form" class="input narrow" bind:value={settings!.hi_suffix}>
-							<option value="hi">.hi (Movie.en.hi.srt)</option>
-							<option value="cc">.cc (Movie.en.cc.srt)</option>
-							<option value="sdh">.sdh (Movie.en.sdh.srt)</option>
-						</select>
-					</Field>
 				{/snippet}
 			</SettingsCard>
 			<SettingsCard id="clean-subs" title={t('settings.subtitles.clean')} description={t('settings.subtitles.cleanDesc')}>
@@ -619,7 +588,7 @@
 				</p>
 				{#snippet advanced()}
 					<div class="three">
-						<Field id="sy-step" label={t('settings.subtitles.shift')}>
+						<Field id="sy-step" label={t('settings.subtitles.shift')} unit={t('health.unit.ms')}>
 							<input id="sy-step" form="subtitle-form" class="input narrow" type="number" min="10" max="60000" bind:value={settings!.sync_step_ms} />
 						</Field>
 						<Field id="sy-from" label={t('settings.subtitles.fpsFrom')}>

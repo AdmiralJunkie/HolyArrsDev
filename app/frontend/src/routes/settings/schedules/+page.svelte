@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { embedded } from '#lib/ui/embedded.ts';
 	import Words from '#lib/ui/Words.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import FormActions from '#lib/ui/FormActions.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { runTone, runWord, busyNow, dot, every, groupSchedules, lastSeen, mayRun, skipLinks, skipWords, stateWords, unit, until, type LoopRow, type ScheduleRow } from '#lib/health/index.ts';
@@ -17,6 +19,8 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { ago, dateTime, duration } from '#lib/core/format.ts';
 
+	// Shown inside Maintenance, this page leaves the tab title to it.
+	const inner = embedded();
 	let rows = $state<ScheduleRow[] | null>(null);
 	let loops = $state<LoopRow[]>([]);
 	let safeMode = $state(false);
@@ -146,9 +150,9 @@
 	});
 </script>
 
-<svelte:head><title>{t('settings.schedules.title')} · HolyArrs</title></svelte:head>
+<svelte:head>{#if !inner}<title>{t('core.settings.schedules.label')} · HolyArrs</title>{/if}</svelte:head>
 
-<PageHeader title={t('settings.schedules.title')} />
+<PageHeader title={t('core.settings.schedules.label')} />
 
 {#if safeMode}<p class="notice warn">{t('settings.schedules.safeMode')}</p>{/if}
 
@@ -263,11 +267,9 @@
 											</div>
 										{/if}
 										{#if editError}<p class="form-error" role="alert">{editError}</p>{/if}
-										<div class="ed-acts">
-											{#if s.settings}<a class="its" href={to(s.settings)}>{t('settings.schedules.settings')}<Icon name="chevronRight" size={14} /></a>{/if}
-											<Button variant="primary" type="submit" busy={busy === s.kind} disabled={busy === s.kind}>{t('settings.schedules.save')}</Button>
-											<Button variant="plain" type="button" onclick={() => closeEditor(s)}>{t('settings.schedules.cancel')}</Button>
-										</div>
+										<FormActions save={t('settings.schedules.save')} busy={busy === s.kind} oncancel={() => closeEditor(s)} cancelLabel={t('settings.schedules.cancel')}>
+											{#snippet start()}{#if s.settings}<a class="its" href={to(s.settings)}>{t('settings.schedules.settings')}<Icon name="chevronRight" size={14} /></a>{/if}{/snippet}
+										</FormActions>
 									</form>
 								{/if}
 							</li>
@@ -321,6 +323,13 @@
 	/* Same sheet as every other Settings section. */
 	.sched-card { container-type: inline-size; overflow: hidden; border: var(--sheet-edge); border-radius: var(--sheet-r); background: var(--sheet-bg); box-shadow: var(--sheet-shadow); }
 	.sched-card ul { margin: 0; padding: 0; list-style: none; }
+	/* Lined look: job tables lose their own frame; the column names keep their line and rows run to the page edge. */
+	:global(.settings-shell.settings-shell) .s-card, :global(.settings-shell.settings-shell) .sched-card, :global(.settings-shell.settings-shell) .now-card { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+	:global(.settings-shell.settings-shell) .cols { padding-inline: 0; }
+	:global(.settings-shell.settings-shell) .group-head { margin-inline: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+	:global(.settings-shell.settings-shell) .line { padding-inline: 0; }
+	:global(.settings-shell.settings-shell) .now-card li { padding-inline: 0; }
+	:global(.settings-shell.settings-shell) li + li::before { left: 0; }
 
 	.now { margin-bottom: 22px; }
 	.now-card { padding: 4px 0; list-style: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--wait) 40%, var(--line)); }
@@ -378,7 +387,6 @@
 	.ed-about { margin-bottom: 6px; color: var(--text-muted); font: var(--t-footnote); font-weight: 400; }
 	.ed-copy label, .ed-copy b { font: var(--t-callout); font-weight: 600; }
 	.ed-row .input { width: 110px; flex: none; }
-	.ed-acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 	.its { display: inline-flex; align-items: center; gap: 2px; margin-right: auto; color: var(--accent-text); font: var(--t-callout); font-weight: 600; }
 
 	/* Narrow cards (phones, small windows): name and actions on top, the times on one line under them with their labels showing. */
