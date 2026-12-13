@@ -85,35 +85,30 @@ function recent(titles: Title[], n: number): Title[] {
 	return titles.filter((t) => t.addedAt).sort(byAdded).slice(0, n);
 }
 
-/** Home's rows under the section tiles. */
+/** Home's rows: the newest titles, then the newest movies and shows. */
 export function homeRows(titles: Title[]): Row[] {
-	return [{ id: 'home:recent', name: 'Recently added', titles: recent(titles, 24) }].filter((r) => r.titles.length > 0);
+	return [
+		{ id: 'home:recent', name: 'Recently added', titles: recent(titles, 24) },
+		{ id: 'home:movies', name: 'Movies', titles: recent(titles.filter((t) => t.kind === 'movie'), 24) },
+		{ id: 'home:shows', name: 'Shows', titles: recent(titles.filter((t) => t.kind === 'show'), 24) }
+	].filter((r) => r.titles.length > 0);
 }
 
-/**
- * A section's rows: Recently added, its biggest genres (up to four, each
- * with enough titles to fill a row), then everything A to Z.
- */
-export function sectionRows(titles: Title[], section: Section): Row[] {
-	const mine = titles.filter((t) => t.kind === KIND[section]);
+export type Sort = 'added' | 'name';
+
+/** A section's genres, biggest first, for the grid's Genre picker. */
+export function genresOf(titles: Title[], section: Section): string[] {
 	const count = new Map<string, number>();
-	for (const t of mine) for (const g of t.genres) count.set(g, (count.get(g) || 0) + 1);
-	const genres = Array.from(count.entries())
-		.filter((e) => e[1] >= 6)
+	for (const t of titles) if (t.kind === KIND[section]) for (const g of t.genres) count.set(g, (count.get(g) || 0) + 1);
+	return Array.from(count.entries())
 		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-		.slice(0, 4)
 		.map((e) => e[0]);
-	const rows: Row[] = [{ id: section + ':recent', name: 'Recently added', titles: recent(mine, 24) }];
-	for (const g of genres) rows.push({ id: section + ':g:' + g, name: g, titles: mine.filter((t) => t.genres.indexOf(g) >= 0).sort(byAdded).slice(0, 30) });
-	rows.push({ id: section + ':all', name: section === 'tv' ? 'All shows A–Z' : 'All movies A–Z', titles: mine.slice().sort(byName) });
-	return rows.filter((r) => r.titles.length > 0);
 }
 
-/** Three posters for a section's tile on Home: the newest with artwork. */
-export function tilePosters(titles: Title[], section: Section): string[] {
-	const withArt = titles.filter((t) => t.kind === KIND[section] && t.poster);
-	const picks = recent(withArt, 3);
-	return (picks.length ? picks : withArt.slice(0, 3)).map((t) => posterUrl(t.poster) as string);
+/** A section's grid: its movies or shows, one genre or all, newest first or A to Z (titles with no added date last). */
+export function gridTitles(titles: Title[], section: Section, genre: string | null, sort: Sort): Title[] {
+	const mine = titles.filter((t) => t.kind === KIND[section] && (!genre || t.genres.indexOf(genre) >= 0));
+	return mine.sort(sort === 'name' ? byName : (a, b) => byAdded(a, b) || byName(a, b));
 }
 
 /** Every movie and show in the Library: only those that play here, unless browsing without playing. */

@@ -21,13 +21,13 @@ HolyArrsDev only. A remote-friendly HolyArrs for LG TVs, in two parts:
   on a phone (the screen moves on by itself once you're set up), or lets you
   browse without playing (remembered per person on the TV; Account brings
   setting up back). With no Jellyfin server it says so and offers Check again.
-- Home: a greeting, the TV, Movies and Explore tiles, and Recently added. OK on
-  TV or Movies grows that section out of its tile; Back shrinks it back. A
-  section has the focused title's art and words, Recently added, its biggest
-  genres and everything A to Z, with Home, TV, Movies and Explore along the
-  top. Search and Account sit top right everywhere (Search and Explore come in
-  the next stage). Only titles that play here show, unless browsing without
-  playing.
+- Browsing: Home, TV, Movies and Explore as tabs along the top, with Search
+  and Account at the right; resting on a tab fades its page in. The focused
+  title's art fills the screen. Home has the focused title's details and rows
+  (Recently added, Movies, Shows); TV and Movies are poster grids with Genre
+  and Sort (Recently added, A to Z). Search and Explore come in the next
+  stage. Only titles that play here show, unless browsing without playing.
+  Account has a frame counter for checking smoothness on the TV.
 - A title's page: Play, or Resume and From the beginning; a show's seasons and
   episodes.
 - The player: plays the file as it is when the TV can (H.264, and HEVC, AV1 or

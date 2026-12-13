@@ -12,6 +12,8 @@
 	import TitlePage from './screens/TitlePage.svelte';
 	import Exit from './screens/Exit.svelte';
 	import Startup from './screens/Startup.svelte';
+	import Frames from './browse/Frames.svelte';
+	import { frames } from './lib/frames.svelte.ts';
 	import { forgetLibrary } from './lib/library.ts';
 	import { playing } from './lib/playing.svelte.ts';
 	import { browsing, checkPlaying, setBrowsing } from './lib/startup.ts';
@@ -161,6 +163,9 @@
 	{#if exiting}
 		<Exit oncancel={stay} />
 	{/if}
+{/if}
+{#if frames.on}
+	<Frames />
 {/if}
 
 <style>

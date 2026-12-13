@@ -1,16 +1,65 @@
 <script lang="ts">
-	// The focused title's art behind a browsing screen: the whole screen, faded
-	// into the left and the bottom. A smaller picture left a hard edge where it
-	// began, plain to see on an OLED's blacks.
-	let { src, dim = false }: { src: string | null; dim?: boolean } = $props();
+	// The focused title's art across the whole screen, with a light shade on the
+	// left and along the bottom so the words and rows stay readable. It waits
+	// until focus rests and the picture is decoded before cross-fading, so
+	// moving along a row never waits on a large picture.
+	import { onDestroy } from 'svelte';
+
+	let { src, dim = 0 }: { src: string | null; dim?: number } = $props();
+
+	const REST_MS = 220;
+	type Layer = { id: number; src: string; on: boolean };
+	let layers = $state<Layer[]>([]);
+	let next = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let wanted: string | null = null;
+
+	$effect(() => {
+		const want = src;
+		if (want === wanted) return;
+		wanted = want;
+		clearTimeout(timer);
+		timer = setTimeout(() => void show(want), layers.length ? REST_MS : 0);
+	});
+
+	async function show(want: string | null) {
+		if (!want) {
+			layers = [];
+			return;
+		}
+		const img = new Image();
+		img.src = want;
+		try {
+			await img.decode();
+		} catch {
+			return; // a picture that fails to load keeps the last one
+		}
+		if (want !== wanted) return;
+		const layer: Layer = { id: ++next, src: want, on: false };
+		layers = [...layers.slice(-1), layer];
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				layers = layers.map((l) => (l.id === layer.id ? { ...l, on: true } : l));
+			})
+		);
+	}
+
+	function faded(id: number) {
+		// once the new picture is in, drop the ones under it
+		const at = layers.findIndex((l) => l.id === id);
+		if (at > 0 && layers[at].on) layers = layers.slice(at);
+	}
+
+	onDestroy(() => clearTimeout(timer));
 </script>
 
-{#if src}
-	{#key src}
-		<img class="art" class:dim {src} alt="" />
-	{/key}
-{/if}
-<div class="fade"></div>
+{#each layers as l (l.id)}
+	<img class="art" class:on={l.on} src={l.src} alt="" ontransitionend={() => faded(l.id)} />
+{/each}
+<div class="shade left"></div>
+<div class="shade bottom"></div>
+<div class="shade top"></div>
+<div class="dim" style="opacity: {dim}"></div>
 
 <style>
 	.art {
@@ -20,28 +69,33 @@
 		width: 1920px;
 		height: 1080px;
 		object-fit: cover;
-		animation: in 0.4s ease;
-		transition: opacity 0.3s ease;
-	}
-	.art.dim {
 		opacity: 0;
+		transition: opacity 0.4s ease;
 	}
-	@keyframes in {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
+	.art.on {
+		opacity: 1;
 	}
-	.fade {
+	.shade,
+	.dim {
 		position: absolute;
 		top: 0;
 		left: 0;
-		width: 100%;
-		height: 100%;
-		background:
-			linear-gradient(90deg, #0b0b10 18%, rgba(11, 11, 16, 0.72) 42%, rgba(11, 11, 16, 0) 72%),
-			linear-gradient(0deg, #0b0b10 36%, rgba(11, 11, 16, 0) 62%);
+		width: 1920px;
+		height: 1080px;
+		pointer-events: none;
+	}
+	.left {
+		background: linear-gradient(90deg, rgba(11, 11, 16, 0.82) 0%, rgba(11, 11, 16, 0.5) 30%, rgba(11, 11, 16, 0) 58%);
+	}
+	.bottom {
+		background: linear-gradient(0deg, rgba(11, 11, 16, 0.9) 0%, rgba(11, 11, 16, 0.55) 28%, rgba(11, 11, 16, 0) 52%);
+	}
+	.top {
+		height: 170px;
+		background: linear-gradient(180deg, rgba(11, 11, 16, 0.65), rgba(11, 11, 16, 0));
+	}
+	.dim {
+		background: #0b0b10;
+		transition: opacity 0.3s ease;
 	}
 </style>

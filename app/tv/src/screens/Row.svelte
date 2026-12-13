@@ -92,9 +92,27 @@
 		border-radius: 14px;
 		overflow: hidden;
 		background: #1c1c26;
-		transition:
-			transform 0.15s ease,
-			box-shadow 0.15s ease;
+		transition: transform 0.15s ease;
+	}
+	/* The focus ring is drawn once and only faded in: an animated box-shadow
+	   makes the TV repaint the poster on every frame. */
+	.poster::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		border-radius: 14px;
+		box-shadow:
+			inset 0 0 0 5px #ffffff,
+			inset 0 0 0 9px #0b0b10;
+		opacity: 0;
+		transition: opacity 0.12s ease;
+		pointer-events: none;
+	}
+	.poster:focus::after {
+		opacity: 1;
 	}
 	.poster img {
 		display: block;
@@ -110,10 +128,6 @@
 	}
 	.poster:focus {
 		transform: scale(1.06);
-		box-shadow:
-			0 0 0 4px #0b0b10,
-			0 0 0 9px #ffffff,
-			0 16px 40px rgba(0, 0, 0, 0.6);
 		z-index: 2;
 	}
 </style>

@@ -5,6 +5,7 @@
 	import type { Me } from '../lib/api.ts';
 	import { focusFirst } from '../lib/remote.ts';
 	import Icon from '../player/Icon.svelte';
+	import { frames, setFrames } from '../lib/frames.svelte.ts';
 
 	let { me, browsing, onsetup, onsignout }: { me: Me; browsing: boolean; onsetup: () => void; onsignout: () => void } = $props();
 
@@ -25,6 +26,7 @@
 		<button class="item" data-nav data-nav-first onclick={onsetup}>Set up playing on this TV</button>
 	{/if}
 	<button class="item" data-nav onclick={onsignout}>Sign out</button>
+	<button class="item quiet" data-nav onclick={() => setFrames(!frames.on)}>Frame counter: {frames.on ? 'On' : 'Off'}</button>
 	<p class="foot muted">Back closes this panel.</p>
 </div>
 
@@ -111,6 +113,14 @@
 		box-shadow:
 			0 0 0 4px #15151d,
 			0 0 0 9px #ffffff;
+	}
+	.item.quiet {
+		margin-top: 40px;
+		font-size: 22px;
+		color: rgba(255, 255, 255, 0.7);
+	}
+	.item.quiet:focus {
+		color: #111111;
 	}
 	.foot {
 		position: absolute;
