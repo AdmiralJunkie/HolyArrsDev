@@ -39,5 +39,7 @@
 	.play { display: inline-flex; align-items: center; gap: 4px; height: 32px; margin-top: 4px; padding: 0 12px 0 8px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 600 13px/1 var(--font-ui); cursor: pointer; }
 	.play:hover { background: rgb(255 255 255 / 86%); }
 	.play:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	@media (max-width: 640px) { .next-card { left: 16px; right: 16px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); } }
+	/* Above the phone docks: H1's two rows, and H4's smaller row. */
+	@media (max-width: 640px) { .next-card { left: 16px; right: 16px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 154px); } }
+	@media (max-height: 500px) and (min-width: 641px) { .next-card { right: 16px; width: 280px; padding: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); } }
 </style>

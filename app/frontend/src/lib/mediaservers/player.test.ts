@@ -170,7 +170,8 @@ describe('shows', () => {
 	});
 	it('the player names the episode, offers the Next card, and counts down at the end of an episode', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/\{#if nowEp\}<span class="ep" dir="auto" data-testid="player-episode">\{epLine\(nowEp\)\}<\/span>\{\/if\}/);
+		expect(p).toMatch(/<PlayerTitle name=\{player\.open\.title\} ep=\{nowEp \? epLine\(nowEp\) : ''\} logo=\{art\.logo\} known=\{art\.logoKnown\} onclose=\{closePlayer\} bind:button=\{closeBtn\} \/>/);
+		expect(read('./PlayerTitle.svelte')).toMatch(/\{#if ep\}<span class="ep" dir="auto" data-testid="player-episode">\{ep\}<\/span>\{\/if\}/);
 		expect(p).toMatch(/\{#if upNext && !missing && phase === 'playing' && !ending && !episodesOpen && !settings\.open\}\s*<PlayerNextCard ep=\{upNext\}[^\n]*onplay=\{playNext\} \/>/);
 		expect(p).toMatch(/const UP_NEXT_SECONDS = 10;/);
 		expect(p).toMatch(/countdown -= 1;\s*if \(countdown <= 0\) \(ending === 'next' \? \(missing \? goToEpisode : playNext\) : ending === 'movie' \? movieDone : closePlayer\)\(\);/);
@@ -247,5 +248,24 @@ describe('a picture that freezes while the sound plays on', () => {
 
 	it('keeps less played video behind on a remux, and caps the buffer by size', () => {
 		expect(read('./Player.svelte')).toMatch(/maxBufferSize: 60e6, backBufferLength: settings\.tracks\?\.remux \? 10 : 30/);
+	});
+});
+
+describe('the title top left (U2, U5, U6)', () => {
+	const title = read('./PlayerTitle.svelte');
+	const art = read('./player-art.svelte.ts');
+	it("shows the title's logo from the title page's metadata, through the picture cache", () => {
+		expect(art).toMatch(/api\.get<\{ logo\?: string \| null \}>\(`\/metadata\/\$\{v\.kind\}\/\$\{encodeURIComponent\(tmdb\)\}`\)/);
+		expect(art).toMatch(/this\.logo = typeof logo === 'string' && logo\.trim\(\) \? proxied\(logo\) : null;/);
+		expect(title).toMatch(/<img class="logo" class:dark src=\{shown\} alt=\{name\}/);
+	});
+	it('shows the whole name, never cut off, when there is no logo or it fails', () => {
+		expect(title).toMatch(/const showName = \$derived\(!shown && \(known \|\| waited \|\| failed\)\);/);
+		expect(title).toMatch(/\.name \{[^}]*overflow-wrap: anywhere;/);
+		expect(title).not.toMatch(/text-overflow: ellipsis/);
+	});
+	it('gives phones the bare arrow and big screens the frosted round button', () => {
+		expect(title).toMatch(/\.back \{[^}]*border-radius: 50%;[^}]*backdrop-filter: blur\(18px\);/);
+		expect(title).toMatch(/@media \(max-width: 640px\), \(max-height: 500px\) \{\s*\.ptitle \{ gap: 4px; \}\s*\.back \{ border: 0; background: transparent;/);
 	});
 });

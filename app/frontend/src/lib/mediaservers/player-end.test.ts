@@ -17,6 +17,7 @@ describe('player end of episode', () => {
 		get.mockImplementation(async (path: string) => {
 			if (path === '/titles/7') return { kind: 'show', ids: { tmdb: '1234', tvdb: '99' }, backdrop: '/b.jpg' };
 			if (path === '/metadata/show/1234/seasons/1') return { episodes: [{ number: 4, still: '/s4.jpg', overview: 'Words.', runtime: 45 }] };
+			if (path === '/metadata/show/1234') return { logo: 'https://image.tmdb.org/t/p/original/logo1.png' };
 			throw new Error(path);
 		});
 		const art = new PlayerArt();
@@ -24,7 +25,10 @@ describe('player end of episode', () => {
 		expect(await art.episode(1, 4)).toEqual({ still: '/s4.jpg', overview: 'Words.', runtime: 45 });
 		expect(await art.episode(1, 9)).toEqual({});
 		expect(art.backdrop).toBe('/b.jpg');
-		expect(get.mock.calls.filter(([p]) => p.startsWith('/metadata')).length).toBe(1);
+		expect(get.mock.calls.filter(([p]) => p.startsWith('/metadata/show/1234/seasons')).length).toBe(1);
+		// The title's logo, through the app's picture cache.
+		expect(art.logoKnown).toBe(true);
+		expect(art.logo).toMatch(/\/api\/v1\/artwork\/tmdb\/original\/logo1\.png$/);
 	});
 
 	it('has nothing when the title has no TMDB show or the lookups fail', async () => {

@@ -467,6 +467,7 @@ collection_id
 collection_known
 colon
 color
+columns
 commandName
 comment
 complete
@@ -1025,6 +1026,7 @@ installed_access
 installed_version
 instanceName
 interval
+interval_ms
 intro
 ip
 isAvailable
@@ -2307,6 +2309,7 @@ trash_id
 trash_score_set
 trash_scores
 trash_url
+trickplay
 tries
 trigger
 trimmed

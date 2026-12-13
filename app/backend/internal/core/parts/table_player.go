@@ -15,6 +15,8 @@ func init() {
 		"POST /api/v1/player/plays/{play}/stop",
 		"GET /api/v1/player/plays/{play}/skip",
 		"GET /api/v1/player/plays/{play}/subtitles/{index}",
+		"GET /api/v1/player/plays/{play}/trickplay",
+		"GET /api/v1/player/plays/{play}/trickplay/{width}/{n}",
 		"GET /api/v1/player/speed",
 		"GET /api/v1/settings/skip-times",
 		"PUT /api/v1/settings/skip-times",

@@ -28,7 +28,6 @@
 	// text subtitles are drawn on the video (PlayerSubtitles), another track or quality starts the play again where it
 	// is; a show's next episode starts with tracks like the ones playing (player-settings.svelte.ts).
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import Icon from '#lib/ui/Icon.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { player, closePlayer, forgetPlay } from '#lib/core/trailer/theater.svelte.ts';
 	import { loadHls } from '#lib/core/trailer/hls-player.ts';
@@ -53,6 +52,9 @@
 	import { goto } from '$app/navigation';
 	import { appPath, detailPath, to } from '#lib/core/paths.ts';
 	import { PlayerArt, type EpisodeArt } from './player-art.svelte.ts';
+	import PlayerTitle from './PlayerTitle.svelte';
+	import { tileUrl, trickplay, type Trickplay } from './player-trickplay.ts';
+	import { GROW_MS, grow, listenForLaunch, shrink } from './player-open.ts';
 	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, skipTimes, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent, type SkipTimes } from './player-api.ts';
 	import { creditsFrom, parts, skippable, type Part } from './player-skip.ts';
 
@@ -101,6 +103,8 @@
 	let early = $state(false);
 	// The episode's intro, recap and credits (player-skip.ts), asked once it plays.
 	let skipped = $state.raw<SkipTimes | null>(null);
+	// The preview frames over the progress bar, when the media server has them for this play.
+	let frames = $state.raw<{ info: Trickplay; url: (tile: number) => string } | null>(null);
 	const marks = $derived(parts(skipped, media.length));
 	const creditsAt = $derived(creditsFrom(marks));
 	const live = $derived(skippable(marks, media.time));
@@ -136,9 +140,17 @@
 	});
 	const panelOf = (x: SettingsTab | null) => (x ? (x === 'subs' || x === 'audio' ? 'subtitles' : 'settings') : null);
 
+	// T1: what launches the player is noted, so it grows out of it and shrinks back into it.
+	let opening = $state(false);
+	$effect(() => listenForLaunch());
+
 	$effect(() => {
 		const open = player.open;
 		if (!open) return settings.reset();
+		if (grow()) {
+			opening = true;
+			setTimeout(() => (opening = false), GROW_MS);
+		}
 		const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		phase = 'starting';
 		error = '';
@@ -150,6 +162,7 @@
 		ending = null;
 		early = false;
 		skipped = null;
+		frames = null;
 		after = null;
 		watchingCredits = false;
 		media.fallback = 0;
@@ -206,6 +219,7 @@
 				upNext = s.next ?? null;
 				if (s.episode) void missingNext(open.titleId, s.episode, upNext).then((m) => !gone && (missing = m));
 				void skipTimes(s.play).then((k) => !gone && (skipped = k), () => {});
+				void trickplay(s.play).then((tp) => !gone && (frames = tp ? { info: tp, url: (n) => tileUrl(s.url, tp, n) } : null));
 				if (!s.episode) void art.tmdbId().then(loadAfter).then((a) => !gone && (after = a));
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
 			} catch (e) {
@@ -218,6 +232,7 @@
 		return () => {
 			gone = true;
 			finish();
+			if (!player.open) shrink();
 			returnTo?.focus();
 		};
 	});
@@ -614,7 +629,7 @@
 <svelte:window onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
-	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
+	<div bind:this={root} class="player" data-holyarrs-player class:opening class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={video}
@@ -640,17 +655,11 @@
 		{/if}
 		{#if phase === 'playing' && !ending && !media.pip}<PlayerSubtitles cues={settings.cues} time={media.time} lifted={awake} />{/if}
 		<div class="top" onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} role="presentation">
-			<span class="title-chip">
-			<button bind:this={closeBtn} type="button" class="close" aria-label={t('mediaservers.player.close')} title={t('mediaservers.player.close')} onclick={closePlayer} data-testid="player-close"><Icon name="back" size={22} /></button>
-			<span class="titles">
-				<span class="name" dir="auto">{player.open.title}</span>
-				{#if nowEp}<span class="ep" dir="auto" data-testid="player-episode">{epLine(nowEp)}</span>{/if}
-			</span>
-			</span>
+			<PlayerTitle name={player.open.title} ep={nowEp ? epLine(nowEp) : ''} logo={art.logo} known={art.logoKnown} onclose={closePlayer} bind:button={closeBtn} />
 		</div>
 		{#if phase === 'playing'}
 			<div class="dock-wrap" class:keep={!awake && !!live} onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={poke} role="presentation">
-				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} onsubtitles={() => openPanel('subs')} onsettings={() => openPanel('quality')} panel={panelOf(settings.open)} />
+				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} onsubtitles={() => openPanel('subs')} onsettings={() => openPanel('quality')} panel={panelOf(settings.open)} {frames} />
 			</div>
 		{/if}
 		{#if upNext && !missing && phase === 'playing' && !ending && !episodesOpen && !settings.open}
@@ -698,24 +707,21 @@
 	/* The video always fills the player: never moved, resized, transformed or filtered. A hardware-decoded picture
 	   (remuxed HEVC) can go black or freeze under a transform on Windows Chrome and Edge, and on Android leaving full
 	   size swaps the decoder's surface, which froze it. Anything shown at the end of an episode lies over it. */
+	/* T1: see-through while the stand-in grows out of the card (player-open.ts), so the page shows around it. */
+	.opening { opacity: 0; }
 	.video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
-	/* Design B: the title in a frosted chip top left; it and the dock fade together while playing untouched. */
-	.top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 20px); left: 20px; right: 20px; display: flex; align-items: center; gap: 12px; pointer-events: none; transition: opacity 0.25s; }
-	/* Not ".chip": the app has a global .chip (a 24px status pill with a dot). */
-	.title-chip { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-width: 0; max-width: min(720px, 100%); padding: 6px 18px 6px 6px; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); }
-	.close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #fff; cursor: pointer; }
-	.close:hover { background: rgb(255 255 255 / 0.14); }
-	.close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.titles { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-	.name { flex: none; max-width: 60%; font: 600 15px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.ep { min-width: 0; font: 400 14px/1.3 var(--font-ui); opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	/* The title (PlayerTitle) top left; it and the dock fade together while playing untouched. A soft shade from
+	   the top keeps the logo and words readable over a bright picture. */
+	.top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 24px); left: 24px; right: 24px; display: flex; align-items: flex-start; pointer-events: none; transition: opacity 0.25s; }
+	.top::before { content: ''; position: absolute; z-index: -1; left: -24px; right: -24px; top: calc(-24px - env(safe-area-inset-top, 0px)); height: 220px; background: linear-gradient(rgb(0 0 0 / 58%), rgb(0 0 0 / 0%)); pointer-events: none; }
+	@media (max-width: 640px), (max-height: 500px) { .top { top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; right: 10px; } .top::before { left: -10px; right: -10px; top: calc(-10px - env(safe-area-inset-top, 0px)); height: 140px; } }
 	/* Out of the flow: in the player's centring grid it would take a row and push the video up (seen on phones). */
 	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s; container-type: inline-size; }
 	/* The Episodes panel takes the right: the dock narrows into the rest (phones: the panel covers it). */
 	@media (min-width: 641px) { .side .dock-wrap { right: 392px; } }
 	.idle { cursor: none; }
 	.idle .top, .idle .dock-wrap:not(.keep) { opacity: 0; pointer-events: none; }
-	.idle .title-chip { pointer-events: none; }
+	.idle .top :global(button) { pointer-events: none; }
 	/* The end of an episode: the end screen lies over the video, which keeps its size and place. */
 	.ending .top, .ending .dock-wrap { display: none; }
 	/* Waiting for the stream: a ring in the middle. */
