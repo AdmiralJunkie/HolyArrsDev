@@ -59,7 +59,7 @@
 			<span class="time" data-testid="player-time">{fmt(media.time)}</span>
 		</span>
 		{#if skip}<span class="slot" bind:this={slot} style:width="{btnW}px" aria-hidden="true"></span>{/if}
-		<span class="bar"><PlayerScrub time={media.time} length={media.length} buffered={media.buffered} {marks} onseek={(s) => media.seek(s)} onpreview={(p) => (preview = p)} /></span>
+		<span class="seekbar"><PlayerScrub time={media.time} length={media.length} buffered={media.buffered} {marks} onseek={(s) => media.seek(s)} onpreview={(p) => (preview = p)} /></span>
 		<span class="time left" aria-label={t('mediaservers.player.timeLeft', { time: fmt(left) })} data-testid="player-left">−{fmt(left)}</span>
 		<span class="vol" data-testid="player-vol">
 			<button type="button" class="b" aria-label={t(media.muted ? 'mediaservers.player.unmute' : 'mediaservers.player.mute')} title={t(media.muted ? 'mediaservers.player.unmute' : 'mediaservers.player.mute')} onclick={() => media.toggleMute()} data-testid="player-mute"><PlayerIcon name={volIcon} /></button>
@@ -108,7 +108,8 @@
 	.stub .row { opacity: 0; transition: opacity 0.18s; }
 	.lead { flex: none; display: flex; align-items: center; gap: 6px; }
 	.slot { flex: none; height: 36px; }
-	.bar { flex: 1 1 auto; min-width: 60px; display: flex; align-items: center; }
+	/* Not ".bar": the app has a global .bar (a 4px progress strip that clips). */
+	.seekbar { flex: 1 1 auto; min-width: 60px; display: flex; align-items: center; }
 	.b { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
 	.b:hover, .b.on { background: rgb(255 255 255 / 14%); }
 	.b:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -140,7 +141,7 @@
 		.row { flex-wrap: wrap; align-content: center; justify-content: space-between; row-gap: 0; column-gap: 0; padding: 10px 10px 8px; }
 		.lead { display: contents; }
 		.b { order: 3; }
-		.bar { order: 1; flex: 0 0 100%; padding: 0 6px; box-sizing: border-box; }
+		.seekbar { order: 1; flex: 0 0 100%; padding: 0 6px; box-sizing: border-box; }
 		.time { order: 2; flex: 0 0 calc((100% - var(--slot-w)) / 2); margin: 2px 0 6px; padding: 0 6px; box-sizing: border-box; font-size: 12px; color: rgb(255 255 255 / 80%); }
 		.left { text-align: right; }
 		.slot { order: 2; height: 36px; margin: 0 6px 6px; }
