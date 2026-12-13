@@ -4,6 +4,8 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- Keep a 1080p and a 4K copy of every new movie or show: switch on Also keep a 4K copy in Movies and TV defaults, each copy with its own Library folder and quality. Each Outside list can follow that, add one or add none. ([#1887](https://github.com/HolyArrs/HolyArrs/issues/1887)) [sittingmongoose]
+- Anime movies and anime shows each have their own request quality, 4K choice, 4K folder and 4K quality under Request rules. ([#1887](https://github.com/HolyArrs/HolyArrs/issues/1887)) [sittingmongoose]
 - Plex posters and backgrounds can be kept the same in Plex and HolyArrs, for movies and shows: show Plex's pictures in HolyArrs, or send HolyArrs' pictures to Plex. Turn it on under Settings, Media servers. ([#140](https://github.com/HolyArrs/HolyArrs/issues/140))
 - An invite can now share your Plex libraries with the person who joins, or start their Jellyfin or Emby account with another account's settings. Deleting a person or revoking a link offers to turn that access off again. ([#502](https://github.com/HolyArrs/HolyArrs/issues/502))
 - File details show the codecs, bitrate, HDR format, Atmos and runtime, search results show an estimated bitrate, and shows get quality badges. ([#1886](https://github.com/HolyArrs/HolyArrs/issues/1886)) [sittingmongoose]
