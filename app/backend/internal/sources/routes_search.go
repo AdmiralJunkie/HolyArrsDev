@@ -41,12 +41,13 @@ type ReleaseView struct {
 	InfoURL    string `json:"info_url,omitempty"` // the release's page on its Source
 	Files      int    `json:"files,omitempty"`    // torrents: how many files its Source says it holds
 	// An estimate from the size and the runtime; video only.
-	Bitrate   int64  `json:"est_bitrate,omitempty"`
-	Freeleech bool   `json:"freeleech,omitempty"`
-	SlotID    *int64 `json:"slot_id,omitempty"`
-	Version   string `json:"version,omitempty"`
-	TitleID   *int64 `json:"title_id,omitempty"`
-	TitleName string `json:"title_name,omitempty"`
+	Bitrate      int64  `json:"est_bitrate,omitempty"`
+	Freeleech    bool   `json:"freeleech,omitempty"`
+	DoubleUpload bool   `json:"double_upload,omitempty"`
+	SlotID       *int64 `json:"slot_id,omitempty"`
+	Version      string `json:"version,omitempty"`
+	TitleID      *int64 `json:"title_id,omitempty"`
+	TitleName    string `json:"title_name,omitempty"`
 	// Shows: the episodes the Release holds or was picked for ("S01E02",
 	// "S01 (10 episodes)"), their Slots, and the episodes it was turned
 	// down for one by one.
@@ -75,7 +76,8 @@ func releaseView(x domain.Release) ReleaseView {
 	v := ReleaseView{ID: x.ID, Name: x.Name, Size: x.Size, Seeders: x.Seeders, Peers: x.Peers, Protocol: x.Protocol, State: x.State, FoundBy: x.FoundBy,
 		JobID: x.JobID, SourceID: x.SourceID, Published: x.PublishedAt, HoldUntil: x.HoldUntil, Verdict: x.Verdict, CreatedAt: x.CreatedAt,
 		Reasons: []Reason{}, NeedsForce: x.State == "refused" || x.State == "turned_down" || RefusedByRules(x),
-		Bitrate: estimatedBitrate(x.Size, x.Parsed), InfoURL: storedInfoURL(x.Parsed), Files: storedFileCount(x.Parsed), Freeleech: x.Parsed[freeleechKey] == true}
+		Bitrate: estimatedBitrate(x.Size, x.Parsed), InfoURL: storedInfoURL(x.Parsed), Files: storedFileCount(x.Parsed), Freeleech: x.Parsed[freeleechKey] == true,
+		DoubleUpload: x.Parsed[doubleUploadKey] == true}
 	if len(x.MatchedSlotIDs) > 0 {
 		id := x.MatchedSlotIDs[0]
 		v.SlotID = &id

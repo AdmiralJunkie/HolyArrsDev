@@ -4,6 +4,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- Add any UNIT3D tracker as a Source with its address and your API token. The audio languages are read from the tracker's MediaInfo, so a release is judged by them and not only by its name. ([#467](https://github.com/HolyArrs/HolyArrs/issues/467))
 - Keep a 1080p and a 4K copy of every new movie or show: switch on Also keep a 4K copy in Movies and TV defaults, each copy with its own Library folder and quality. Each Outside list can follow that, add one or add none. ([#1887](https://github.com/HolyArrs/HolyArrs/issues/1887)) [sittingmongoose]
 - Anime movies and anime shows each have their own request quality, 4K choice, 4K folder and 4K quality under Request rules. ([#1887](https://github.com/HolyArrs/HolyArrs/issues/1887)) [sittingmongoose]
 - Plex posters and backgrounds can be kept the same in Plex and HolyArrs, for movies and shows: show Plex's pictures in HolyArrs, or send HolyArrs' pictures to Plex. Turn it on under Settings, Media servers. ([#140](https://github.com/HolyArrs/HolyArrs/issues/140))

@@ -427,6 +427,9 @@ func (s *Searcher) storeAll(ctx context.Context, by domain.Actor, jobID *int64, 
 			if f.item.Freeleech && f.item.Protocol == "torrent" {
 				rel.Parsed[freeleechKey] = true
 			}
+			if f.item.DoubleUpload {
+				rel.Parsed[doubleUploadKey] = true
+			}
 			if rels[i].WholeMinutes > 0 {
 				rel.Parsed[runtimeKey] = rels[i].WholeMinutes
 			}

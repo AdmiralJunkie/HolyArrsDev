@@ -455,6 +455,7 @@ export interface ReleaseView {
 	source_name: string;
 	info_url?: string;
 	freeleech?: boolean;
+	double_upload?: boolean;
 	// Estimated from the size and the runtime, in bits per second.
 	est_bitrate?: number;
 	slot_id?: number;

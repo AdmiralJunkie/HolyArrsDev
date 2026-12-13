@@ -16,6 +16,9 @@ const fileCountKey = "file_count"
 // freeleechKey marks a stored torrent Release its Source called freeleech.
 const freeleechKey = "freeleech"
 
+// doubleUploadKey marks a stored torrent Release its Source gives double upload credit for.
+const doubleUploadKey = "double_upload"
+
 // runtimeKey marks a stored Release with how long everything in it runs, in minutes.
 const runtimeKey = "runtime_minutes"
 
