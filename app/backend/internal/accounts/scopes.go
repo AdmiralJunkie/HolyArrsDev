@@ -227,6 +227,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/explore/tail":                             webserver.NeedSignedIn,
 	"GET /api/v1/explore/top":                              webserver.NeedSignedIn,
 	"GET /api/v1/explore/service-top":                      webserver.NeedSignedIn,
+	"GET /api/v1/explore/catalog":                          webserver.NeedSignedIn,
 	"GET /api/v1/explore/genre":                            webserver.NeedSignedIn,
 	"GET /api/v1/explore/genre-row":                        webserver.NeedSignedIn,
 	"GET /api/v1/explore/new":                              webserver.NeedSignedIn,
@@ -746,8 +747,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/settings/subtitles/translator/test": webserver.PermSettings,
 	"POST /api/v1/files/{id}/subtitles/translate":     webserver.PermManageLibrary,
 
-	// Reports: anyone signed in reports a problem and sees their own;
-	// fixing and opening again needs manage_library.
+	// Reports: anyone signed in reports a problem and sees their own; fixing and opening again needs manage_library.
 	"GET /api/v1/reports":              webserver.NeedSignedIn,
 	"POST /api/v1/reports":             webserver.NeedSignedIn,
 	"POST /api/v1/reports/{id}/fix":    webserver.PermManageLibrary,
