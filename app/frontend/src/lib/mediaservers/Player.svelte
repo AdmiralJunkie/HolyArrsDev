@@ -416,12 +416,17 @@
 		if (creditsAt > 0 && !ending && !watchingCredits && video && video.currentTime >= creditsAt && video.currentTime < media.length - 1) beginEnd(true);
 	}
 
-	/** Skip: on to the end of the intro or recap playing. */
-	function skipPart() {
+	/** Skip: on to the end of the intro or recap playing. From the stub (controls hidden) the controls stay hidden:
+	 *  the stub fades out once the part is over, and only another tap or key brings the whole dock. */
+	function skipPart(fromStub = false) {
 		const p = live ?? skipShown;
 		if (p) media.seek(Math.min(p.to, media.length));
-		poke();
+		if (!fromStub) poke();
 	}
+
+	/** A pointer moving wakes the controls only for a mouse: a finger moves a little in every tap, and a tap on the
+	 *  stub's Skip must not open the whole dock (taps on the picture decide for touch, in tapVideo). */
+	const moved = (e: PointerEvent) => player.open && e.pointerType === 'mouse' && poke();
 
 	/** Ends this play and starts the movie (or the same episode) again at from, without asking. */
 	function again(from: number, transcode: boolean) {
@@ -618,7 +623,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
+<svelte:window onkeydown={onkey} onpointermove={moved} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
 	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
@@ -650,7 +655,7 @@
 			<PlayerTitle name={player.open.title} ep={nowEp ? epLine(nowEp) : ''} logo={art.logo} known={art.logoKnown} onclose={closePlayer} bind:button={closeBtn} />
 		</div>
 		{#if phase === 'playing'}
-			<div class="dock-wrap" class:keep={!awake && !!live} onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={poke} role="presentation">
+			<div class="dock-wrap" class:keep={!awake && !!live} onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={moved} role="presentation">
 				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} onsubtitles={() => openPanel('subs')} onsettings={() => openPanel('quality')} panel={panelOf(settings.open)} {frames} />
 			</div>
 		{/if}

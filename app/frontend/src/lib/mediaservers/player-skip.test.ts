@@ -42,6 +42,16 @@ describe('player skip times', () => {
 		expect(read('./PlayerScrub.svelte')).toMatch(/data-testid="player-mark-\{m\.kind\}"/);
 	});
 
+	it('skips from the stub without opening the whole dock, which then fades out', () => {
+		const p = read('./Player.svelte');
+		expect(read('./PlayerDock.svelte')).toMatch(/onclick=\{\(\) => onskip\?\.\(stub\)\} data-testid="player-skip"/);
+		expect(p).toMatch(/function skipPart\(fromStub = false\) \{[\s\S]*?if \(!fromStub\) poke\(\);\s*\}/);
+		// Only a mouse wakes the controls by moving: a finger moves a little in every tap.
+		expect(p).toMatch(/const moved = \(e: PointerEvent\) => player\.open && e\.pointerType === 'mouse' && poke\(\);/);
+		expect(p).toMatch(/<svelte:window onkeydown=\{onkey\} onpointermove=\{moved\}/);
+		expect(p).not.toMatch(/onpointermove=\{poke\}/);
+	});
+
 	it('shows the TheIntroDB card only while metadata lookups are on, greyed out without a media server', () => {
 		const c = read('./SkipTimesCard.svelte');
 		expect(c).toMatch(/\{#if mode !== 'off'\}\s*<SettingsCard id="metadata-skip-times"/);

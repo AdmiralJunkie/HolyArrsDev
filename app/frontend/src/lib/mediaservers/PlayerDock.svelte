@@ -18,7 +18,7 @@
 	import { through, type Part } from './player-skip.ts';
 	import { FRAME_W, frameAt, type Preview, type Trickplay } from './player-trickplay.ts';
 
-	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip, onepisodes, episodesOpen = false, onsubtitles, onsettings, panel = null, frames = null }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: () => void; onepisodes?: () => void; episodesOpen?: boolean; onsubtitles?: () => void; onsettings?: () => void; panel?: 'subtitles' | 'settings' | null; frames?: { info: Trickplay; url: (tile: number) => string } | null } = $props();
+	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip, onepisodes, episodesOpen = false, onsubtitles, onsettings, panel = null, frames = null }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: (fromStub: boolean) => void; onepisodes?: () => void; episodesOpen?: boolean; onsubtitles?: () => void; onsettings?: () => void; panel?: 'subtitles' | 'settings' | null; frames?: { info: Trickplay; url: (tile: number) => string } | null } = $props();
 
 	const left = $derived(Math.max(0, media.length - media.time));
 	const volIcon = $derived(media.muted || media.volume === 0 ? 'muted' : media.volume < 0.5 ? 'volumeLow' : 'volume');
@@ -81,7 +81,7 @@
 	</div>
 	{#if skip}
 		<span class="lab" bind:clientWidth={labW} aria-hidden={!stub} data-testid="player-skip-left">{t(leftWords, { time: fmt(Math.max(0, skip.to - media.time)) })}</span>
-		<button type="button" class="skipb" bind:offsetWidth={btnW} style:left="{btnLeft}px" style:top="{stub ? 12 : slotY}px" onclick={() => onskip?.()} data-testid="player-skip">
+		<button type="button" class="skipb" bind:offsetWidth={btnW} style:left="{btnLeft}px" style:top="{stub ? 12 : slotY}px" onclick={() => onskip?.(stub)} data-testid="player-skip">
 			<span class="fill" style:width="{through(skip, media.time) * 100}%"></span>
 			<span class="words">{t(skipWords)}</span>
 		</button>
