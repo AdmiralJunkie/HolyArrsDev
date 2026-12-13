@@ -6,6 +6,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [1.4.0] - 2026-12-13
 ### Added
+- Settings has a side panel, clear sections and search. ([#2154](https://github.com/HolyArrs/HolyArrs/pull/2154))
 - Themes: pick one, edit it, or build your own, with animated effects. ([#1944](https://github.com/HolyArrs/HolyArrs/issues/1944)) ([#1945](https://github.com/HolyArrs/HolyArrs/issues/1945)) ([#1946](https://github.com/HolyArrs/HolyArrs/issues/1946)) ([#2030](https://github.com/HolyArrs/HolyArrs/issues/2030)) ([#2031](https://github.com/HolyArrs/HolyArrs/issues/2031)) ([#2032](https://github.com/HolyArrs/HolyArrs/issues/2032)) ([#2033](https://github.com/HolyArrs/HolyArrs/issues/2033)) ([#1948](https://github.com/HolyArrs/HolyArrs/issues/1948))
 - Keep a 1080p and a 4K copy; anime gets its own quality. ([#1887](https://github.com/HolyArrs/HolyArrs/issues/1887))
 - Explore Filters: genres, dates, score and languages in an endless poster grid. ([#2107](https://github.com/HolyArrs/HolyArrs/issues/2107))

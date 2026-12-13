@@ -196,6 +196,7 @@ Health = [
   "Fixed: backups no longer hold up writes while they copy. (#1852)",
 ]
 Setup = [
+  "Settings has a side panel, clear sections and search. (#2154)",
   "Set up HolyArrs from a config file. (#1115)",
   "Your own keys can still use the HolyArrs server's extras. (#1325)",
   "Name your own fake-IP ranges for trusted hosts. (#1508)",
