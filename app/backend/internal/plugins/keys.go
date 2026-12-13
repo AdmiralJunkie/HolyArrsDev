@@ -31,6 +31,21 @@ func PinnedThemeKeyStrings() []string { return append([]string(nil), pinnedTheme
 // PinnedThemeKeys returns the pinned theme list keys, skipping any that is malformed.
 func PinnedThemeKeys() []ed25519.PublicKey { return parseKeys(pinnedThemeKeys) }
 
+// pinnedLanguageKeys are the ed25519 public keys (base64) the language list
+// may also be signed with. The key lives only in the HolyArrs-Languages
+// repo's language-signing environment; if it is lost, a release pins a new
+// one. The list stays signed with a plugin key until apps from before 1.4.0
+// are gone, so those keep their packs.
+var pinnedLanguageKeys = []string{
+	"VqYFAXmgKlC8GJ2sWkMiqagZdR5o7UxwfgwsjYpZoVw=",
+}
+
+// LanguageKeys returns the keys the language list may be signed with: the
+// language keys first, then the given plugin keys.
+func LanguageKeys(plugin []ed25519.PublicKey) []ed25519.PublicKey {
+	return append(parseKeys(pinnedLanguageKeys), plugin...)
+}
+
 // PinnedKeyStrings returns the pinned keys as written (base64).
 func PinnedKeyStrings() []string { return append([]string(nil), pinnedKeys...) }
 
