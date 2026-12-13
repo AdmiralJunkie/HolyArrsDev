@@ -54,7 +54,7 @@
 	import { PlayerArt, type EpisodeArt } from './player-art.svelte.ts';
 	import PlayerTitle from './PlayerTitle.svelte';
 	import { tileUrl, trickplay, type Trickplay } from './player-trickplay.ts';
-	import { GROW_MS, grow, listenForLaunch, shrink } from './player-open.ts';
+	import { fadeAway } from './player-fade.ts';
 	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, skipTimes, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent, type SkipTimes } from './player-api.ts';
 	import { creditsFrom, parts, skippable, type Part } from './player-skip.ts';
 
@@ -140,17 +140,9 @@
 	});
 	const panelOf = (x: SettingsTab | null) => (x ? (x === 'subs' || x === 'audio' ? 'subtitles' : 'settings') : null);
 
-	// T1: what launches the player is noted, so it grows out of it and shrinks back into it.
-	let opening = $state(false);
-	$effect(() => listenForLaunch());
-
 	$effect(() => {
 		const open = player.open;
 		if (!open) return settings.reset();
-		if (grow()) {
-			opening = true;
-			setTimeout(() => (opening = false), GROW_MS);
-		}
 		const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		phase = 'starting';
 		error = '';
@@ -232,7 +224,7 @@
 		return () => {
 			gone = true;
 			finish();
-			if (!player.open) shrink();
+			if (!player.open) fadeAway();
 			returnTo?.focus();
 		};
 	});
@@ -629,7 +621,7 @@
 <svelte:window onkeydown={onkey} onpointermove={() => player.open && poke()} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
-	<div bind:this={root} class="player" data-holyarrs-player class:opening class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
+	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={video}
@@ -703,12 +695,12 @@
 <style>
 	/* The page behind can't scroll while the player is open, and its scroll bar (and the space kept for it) goes. */
 	:global(html:has([data-holyarrs-player])) { overflow: hidden; scrollbar-gutter: auto; }
-	.player { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: grid; place-items: center; }
+	/* Fades in as it opens, before its stream is attached (closing fades a black layer instead: player-fade.ts). */
+	.player { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: grid; place-items: center; animation: player-in 0.25s ease-out; }
+	@keyframes player-in { from { opacity: 0; } }
 	/* The video always fills the player: never moved, resized, transformed or filtered. A hardware-decoded picture
 	   (remuxed HEVC) can go black or freeze under a transform on Windows Chrome and Edge, and on Android leaving full
 	   size swaps the decoder's surface, which froze it. Anything shown at the end of an episode lies over it. */
-	/* T1: see-through while the stand-in grows out of the card (player-open.ts), so the page shows around it. */
-	.opening { opacity: 0; }
 	.video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 	/* The title (PlayerTitle) top left; it and the dock fade together while playing untouched. A soft shade from
 	   the top keeps the logo and words readable over a bright picture. */
