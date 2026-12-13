@@ -363,7 +363,7 @@ func TestPlanMapsEachGroup(t *testing.T) {
 		t.Fatalf("owner %+v", o)
 	}
 	ana := item(t, p, GroupPeople, "person:seerr:2").Person
-	if ana.Role != "member" || !slices.Equal(ana.Perms, []string{"ask", "ask_four_k"}) || ana.MoviesPerWeek != nil || ana.ShowsPerWeek != nil {
+	if ana.Role != "member" || !slices.Equal(ana.Perms, []string{"ask", "ask_four_k", "auto_approve"}) || ana.MoviesPerWeek != nil || ana.ShowsPerWeek != nil {
 		t.Fatalf("ana %+v", ana)
 	}
 	for _, from := range []string{"seerr users[1].movie_quota", "seerr users[1].show_quota"} {

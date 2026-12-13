@@ -126,9 +126,12 @@ func rankStep(rules PickRulesBody, idx int) int {
 			}
 		}
 	}
-	// A turned-off step never lifts its group.
+	// A turned-off step never lifts its group, unless the whole group is off:
+	// then it still ranks as one (files already in the Library).
+	on := func(s string) bool { i := stepIndex(rules, s); return i >= 0 && rules.Steps[i].Allowed }
+	anyOn := slices.ContainsFunc(group, on)
 	for _, s := range group {
-		if i := stepIndex(rules, s); i >= 0 && rules.Steps[i].Allowed {
+		if i := stepIndex(rules, s); i >= 0 && (!anyOn || on(s)) {
 			top = max(top, i)
 		}
 	}
