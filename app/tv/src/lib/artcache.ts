@@ -23,6 +23,13 @@ export function posterOf(src: string): string {
 	return m ? `${root}/api/v1/artwork/tmdb/w342/${m[1]}` : src;
 }
 
+/** A TMDB title logo through HolyArrs at 500 px (same origin, so its darkness can be read), anything else as it is. */
+export function logoOf(src: string | null): string | null {
+	if (!src) return null;
+	const m = TMDB.exec(src);
+	return m ? `${root}/api/v1/artwork/tmdb/w500/${m[1]}` : src;
+}
+
 const KEEP = 6;
 const decoded = new Map<string, HTMLImageElement>();
 

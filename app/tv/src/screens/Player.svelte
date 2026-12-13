@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The TV player, in the web app's player design (B, the Floating dock) at TV size, so both look alike:
-	// the title in a frosted chip top left, the dock along the bottom, the Next card during a show's episode, and
+	// the title (its logo, or its name) top left, the dock along the bottom, the Next card during a show's episode, and
 	// the same end screens (G2b at the end of an episode, G4 after a show's last, N1 and N3 to N6 after a movie).
 	//
 	// It starts a play through HolyArrs (the file as it is when the TV can play it, else Jellyfin's converted
@@ -38,6 +38,8 @@
 	import SettingsPanel from '../player/SettingsPanel.svelte';
 	import ShowEnd from '../player/ShowEnd.svelte';
 	import Subtitles from '../player/Subtitles.svelte';
+	import PlayerTitle from '../player/PlayerTitle.svelte';
+	import { logoOf } from '../lib/artcache.ts';
 	import type { SettingsTab } from '../player/tracks.ts';
 
 	let { id, title, startSeconds, server, episode }: { id: number; title: string; startSeconds: number; server?: number; episode?: EpisodePick } = $props();
@@ -76,6 +78,8 @@
 	let countdown = $state(UP_NEXT);
 	let stopped = false;
 	let backdrop = $state<string | null>(null);
+	let logo = $state<string | null>(null);
+	let logoKnown = $state(false);
 	let tmdb = $state('');
 	let nextArt = $state<EpisodeArt>({});
 	// The next episode HolyArrs knows has aired but the server lacks (missing.ts): offered to go to, not to play.
@@ -538,11 +542,13 @@
 		loadTitle(id).then(
 			(t) => {
 				backdrop = t.backdrop;
+				logo = logoOf(t.logo);
+				logoKnown = true;
 				tmdb = tmdbOf(t.ids);
 				loadNextArt();
 				if (t.kind === 'movie') movieAfter(tmdb).then((a) => (after = a));
 			},
-			() => {}
+			() => (logoKnown = true)
 		);
 		void begin(startSeconds, 'best');
 	});
@@ -588,13 +594,7 @@
 	{/if}
 
 	<div class="top">
-		<span class="title-chip">
-			<span class="close" aria-hidden="true"><Icon name="back" size={35} /></span>
-			<span class="titles">
-				<span class="name">{title}</span>
-				{#if nowEp}<span class="ep">{epCode(nowEp)}{nowEp.name ? ' · ' + nowEp.name : ''}</span>{/if}
-			</span>
-		</span>
+		<PlayerTitle name={title} ep={nowEp ? epCode(nowEp) + (nowEp.name ? ' · ' + nowEp.name : '') : ''} {logo} known={logoKnown} />
 	</div>
 
 	{#if phase === 'playing' && !ending}
@@ -715,58 +715,27 @@
 		object-fit: contain;
 		background: #000000;
 	}
-	/* The title in a frosted chip top left (design B); it and the dock fade together while playing untouched. */
+	/* The title top left (design U2); it and the dock fade together while playing untouched. */
 	.top {
 		position: absolute;
 		top: 32px;
 		left: 32px;
 		right: 32px;
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		transition: opacity 0.25s;
 	}
-	.title-chip {
-		display: flex;
-		align-items: center;
-		min-width: 0;
-		max-width: 1152px;
-		padding: 10px 29px 10px 10px;
-		border-radius: 45px;
-		background: rgb(18 18 26 / 74%);
-		border: 2px solid rgb(255 255 255 / 12%);
-	}
-	.close {
-		flex: none;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 70px;
-		height: 70px;
-		margin-right: 19px;
-		border-radius: 50%;
-	}
-	.titles {
-		display: flex;
-		align-items: baseline;
-		min-width: 0;
-	}
-	.name {
-		flex: none;
-		max-width: 640px;
-		margin-right: 19px;
-		font-size: 24px;
-		font-weight: 600;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.ep {
-		min-width: 0;
-		font-size: 22px;
-		opacity: 0.75;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	/* A soft shade from the top, so the title reads over a bright picture (as in the web player). */
+	.top::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		left: -32px;
+		right: -32px;
+		top: -32px;
+		height: 352px;
+		background: linear-gradient(rgb(0 0 0 / 58%), rgb(0 0 0 / 0%));
+		pointer-events: none;
 	}
 	.dock-wrap {
 		position: absolute;
