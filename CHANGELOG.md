@@ -4,6 +4,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- An invite can now share your Plex libraries with the person who joins, or start their Jellyfin or Emby account with another account's settings. Deleting a person or revoking a link offers to turn that access off again. ([#502](https://github.com/HolyArrs/HolyArrs/issues/502))
 - File details show the codecs, bitrate, HDR format, Atmos and runtime, search results show an estimated bitrate, and shows get quality badges. ([#1886](https://github.com/HolyArrs/HolyArrs/issues/1886)) [sittingmongoose]
 - Each subtitle language can be searched for always, only when a file has no audio in that language, or only when it does, judged file by file from its audio tracks. An import from Bazarr keeps this choice. ([#1941](https://github.com/HolyArrs/HolyArrs/issues/1941)) [@lantura] [@Jaylouisw]
 - The Status page shows the public address HolyArrs, qBittorrent and Deluge use, so you can check your VPN, and can warn you when they match. ([#1787](https://github.com/HolyArrs/HolyArrs/issues/1787))

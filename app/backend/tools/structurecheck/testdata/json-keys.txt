@@ -1281,6 +1281,8 @@ me
 media
 mediaInfo
 mediaServerType
+media_accounts
+media_copy_from
 media_favourites
 media_item_id
 media_libraries
