@@ -12853,6 +12853,20 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/auth/setup/hide-card": {
+      "post": {
+        "description": "Hides the Home card that asks to finish setup.",
+        "responses": {
+          "204": {
+            "description": "Hidden."
+          }
+        },
+        "summary": "Hide the finish-setup card",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/auth/setup/language/{code}": {
       "delete": {
         "description": "Takes a language pack off again when it is unticked on the first-run language step. Only while setup is open.",
