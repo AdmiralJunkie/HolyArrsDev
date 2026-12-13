@@ -2727,6 +2727,7 @@
 	"server.mediafiles.release-names-do-not-show-audio": "leidimų pavadinimai nerodo garso kalba {language}; importuojant sprendžia patikrinta medija",
 	"server.mediafiles.the-name-has-no-audio-which": "pavadinime nėra garso kalba {language}, kurio reikia šiai Versijai",
 	"server.downloads.left-in-to-keep-seeding-remove": "Palikta {name}, kad būtų toliau dalijamasi (Šalinti užstrigusius ir negyvus torentus išjungta)",
+	"server.library.deleted-the-files-of": "Ištrinti {name} {label} failai",
 	"server.mediafiles.dual-or-multi-audio-with-no-2": "dvigubas ar kelių kalbų garsas be nurodytos kalbos; nepatvirtinta nė viena norima kalba",
 	"server.health.the-disk-holding-is-filling-up": "Diskas, kuriame yra {name}, pildosi. Dienų iki užsipildymo tokiu tempu: {days}"
 }

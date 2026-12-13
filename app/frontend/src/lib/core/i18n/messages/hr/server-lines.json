@@ -2727,6 +2727,7 @@
 	"server.mediafiles.release-names-do-not-show-audio": "nazivi izdanja ne prikazuju zvuk na jeziku {language}; pregledani mediji odlučuju pri uvozu",
 	"server.mediafiles.the-name-has-no-audio-which": "naziv nema zvuk na jeziku {language}, koji ova verzija treba",
 	"server.downloads.left-in-to-keep-seeding-remove": "Ostavljeno u {name} radi daljnjeg seedanja (Ukloni zastale i mrtve torrente je isključeno)",
+	"server.library.deleted-the-files-of": "Obrisane {label} datoteke za {name}",
 	"server.mediafiles.dual-or-multi-audio-with-no-2": "dvostruki ili višestruki zvuk bez navedenog jezika; nijedan željeni jezik nije potvrđen",
 	"server.health.the-disk-holding-is-filling-up": "Disk na kojem je {name} puni se. Dana do popunjenja ovim tempom: {days}"
 }

@@ -2727,6 +2727,7 @@
 	"server.mediafiles.release-names-do-not-show-audio": "julkaisujen nimet eivät näytä ääntä kielellä {language}; tarkistettu media ratkaisee tuonnissa",
 	"server.mediafiles.the-name-has-no-audio-which": "nimessä ei ole ääntä kielellä {language}, jota tämä versio tarvitsee",
 	"server.downloads.left-in-to-keep-seeding-remove": "Jätetty {name}-sovellukseen jakamista varten (Poista jumittuneet ja kuolleet torrentit on pois päältä)",
+	"server.library.deleted-the-files-of": "Kohteen {name} {label}-tiedostot poistettiin",
 	"server.mediafiles.dual-or-multi-audio-with-no-2": "kaksois- tai moniääni ilman mainittua kieltä; toivottua kieltä ei ole vahvistettu",
 	"server.health.the-disk-holding-is-filling-up": "Levy, jolla {name} on, täyttyy. Päiviä täyttymiseen tällä tahdilla: {days}"
 }

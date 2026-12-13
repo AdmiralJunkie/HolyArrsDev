@@ -13,6 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -426,6 +427,11 @@ func EditVersion(ctx context.Context, s *database.Store, titleID, versionID int6
 			v.PickRulesID = *c.PickRulesID
 		}
 		if c.KeepUpToDate != nil {
+			if v.KeepUpToDate && !*c.KeepUpToDate {
+				if err := dropKeptEpisodes(ctx, tx, v.ID, by); err != nil {
+					return err
+				}
+			}
 			v.KeepUpToDate = *c.KeepUpToDate
 		}
 		if c.NewEpisodes != nil {
@@ -463,7 +469,7 @@ func EditVersion(ctx context.Context, s *database.Store, titleID, versionID int6
 // waiting to be imported (also one waiting in Needs a decision); its Slots
 // go with it.
 func RemoveVersion(ctx context.Context, s *database.Store, titleID, versionID int64, by domain.Actor) error {
-	return removeVersion(ctx, s, titleID, versionID, false, by)
+	return removeVersion(ctx, s, titleID, versionID, false, false, by)
 }
 
 // RemoveVersionByHand is RemoveVersion for a person who asked: files that
@@ -472,10 +478,26 @@ func RemoveVersion(ctx context.Context, s *database.Store, titleID, versionID in
 // oldest one holding a file, else the oldest, becomes main. A main Version
 // that never held a file may go when another one holds a file present.
 func RemoveVersionByHand(ctx context.Context, s *database.Store, titleID, versionID int64, by domain.Actor) error {
-	return removeVersion(ctx, s, titleID, versionID, true, by)
+	return removeVersion(ctx, s, titleID, versionID, true, false, by)
 }
 
-func removeVersion(ctx context.Context, s *database.Store, titleID, versionID int64, byHand bool, by domain.Actor) error {
+// RemoveVersionAsked is RemoveVersionByHand that first refuses with a
+// HeldFilesError while the Version's deleted files wait in a holding folder:
+// once it is gone, Recently deleted can no longer put them back. dropHeld
+// is the person's yes to that.
+func RemoveVersionAsked(ctx context.Context, s *database.Store, titleID, versionID int64, dropHeld bool, by domain.Actor) error {
+	return removeVersion(ctx, s, titleID, versionID, true, !dropHeld, by)
+}
+
+// HeldFilesError says how many of a Version's deleted files still wait in
+// Recently deleted.
+type HeldFilesError struct{ N int }
+
+func (e *HeldFilesError) Error() string {
+	return fmt.Sprintf("%d of this Version's files wait in Recently deleted; once it is removed they can no longer be put back", e.N)
+}
+
+func removeVersion(ctx context.Context, s *database.Store, titleID, versionID int64, byHand, guardHeld bool, by domain.Actor) error {
 	unlock, err := s.LockFilesCtx(ctx)
 	if err != nil {
 		return err
@@ -507,16 +529,8 @@ func removeVersion(ctx context.Context, s *database.Store, titleID, versionID in
 				return ErrMainVersion
 			}
 		}
-		var busy int
-		err = tx.QueryRow(`SELECT count(*) FROM slots sl WHERE sl.version_id = ? AND (sl.state IN ('chosen', 'downloading', 'stalled', 'importing')
-			OR EXISTS (SELECT 1 FROM downloads d, json_each(d.slot_ids) j WHERE j.value = sl.id
-				AND (d.state IN ('sent', 'queued', 'downloading', 'stalled', 'paused')
-					OR d.state IN ('finished', 'seeding') AND NOT EXISTS (SELECT 1 FROM imports im WHERE im.download_id = d.id AND im.state IN ('done', 'rejected')))))`, v.ID).Scan(&busy)
-		if err != nil {
+		if err := versionIdle(ctx, tx, v.ID); err != nil {
 			return err
-		}
-		if busy > 0 {
-			return ErrVersionBusy
 		}
 		var n int
 		if err := tx.QueryRow("SELECT count(*) FROM files WHERE version_id = ? AND (state = 'present' OR state = 'missing' AND NOT ?)", v.ID, byHand).Scan(&n); err != nil {
@@ -524,6 +538,15 @@ func removeVersion(ctx context.Context, s *database.Store, titleID, versionID in
 		}
 		if n > 0 {
 			return ErrVersionHasFiles
+		}
+		if guardHeld {
+			prefix := importer.HoldingDir + "/"
+			if err := tx.QueryRow("SELECT count(*) FROM files WHERE version_id = ? AND state IN ('gone', 'replaced') AND substr(relative_path, 1, ?) = ?", v.ID, len(prefix), prefix).Scan(&n); err != nil {
+				return err
+			}
+			if n > 0 {
+				return &HeldFilesError{N: n}
+			}
 		}
 		if len(gone) > 0 {
 			if err := reallyGone(ctx, tx, v.LibraryFolderID, gone); err != nil {
@@ -540,6 +563,27 @@ func removeVersion(ctx context.Context, s *database.Store, titleID, versionID in
 			ORDER BY EXISTS (SELECT 1 FROM files f WHERE f.version_id = v.id AND f.state = 'present') DESC, id LIMIT 1)`, titleID)
 		return err
 	})
+}
+
+// versionIdle refuses a Version with a download or import under way.
+func versionIdle(ctx context.Context, q database.Querier, versionID int64) error {
+	var busy int
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM slots sl WHERE sl.version_id = ? AND (sl.state IN ('chosen', 'downloading', 'stalled', 'importing')
+		OR EXISTS (SELECT 1 FROM downloads d, json_each(d.slot_ids) j WHERE j.value = sl.id
+			AND (d.state IN ('sent', 'queued', 'downloading', 'stalled', 'paused')
+				OR d.state IN ('finished', 'seeding') AND NOT EXISTS (SELECT 1 FROM imports im WHERE im.download_id = d.id AND im.state IN ('done', 'rejected')))))`, versionID).Scan(&busy)
+	if err == nil && busy > 0 {
+		return ErrVersionBusy
+	}
+	return err
+}
+
+// dropKeptEpisodes ends each episode's own "keep" in a Version being turned
+// off, which would otherwise stay wanted in it. "Left out" choices stay.
+func dropKeptEpisodes(ctx context.Context, tx *sql.Tx, versionID int64, by domain.Actor) error {
+	_, err := tx.ExecContext(ctx, "UPDATE slots SET keep_up_to_date = NULL, updated_at = ?, updated_by = ? WHERE version_id = ? AND keep_up_to_date = 1",
+		database.FormatTime(time.Now()), ActorText(by), versionID)
+	return err
 }
 
 // reallyGone checks on disk that the files recorded as missing are not
