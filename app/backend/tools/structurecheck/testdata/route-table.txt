@@ -382,6 +382,8 @@ GET /customformat/{id} auth=unlisted scope=admin assurance=false part=-
 GET /delayprofile auth=unlisted scope=admin assurance=false part=-
 GET /delayprofile/{id} auth=unlisted scope=admin assurance=false part=-
 GET /diskspace auth=unlisted scope=admin assurance=false part=-
+GET /downloadclient auth=unlisted scope=admin assurance=false part=-
+GET /downloadclient/{id} auth=unlisted scope=admin assurance=false part=-
 GET /episode auth=unlisted scope=admin assurance=false part=-
 GET /episode/{id} auth=unlisted scope=admin assurance=false part=-
 GET /episodefile auth=unlisted scope=admin assurance=false part=-
