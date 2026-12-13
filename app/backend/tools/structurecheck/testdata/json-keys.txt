@@ -1957,11 +1957,13 @@ season_count
 season_folder_name
 season_folder_pattern
 season_folders
+season_have
 season_number
 season_numbers
 season_pack_prefer
 season_pack_upgrade
 season_title
+season_total
 season_words
 seasons
 seasons_added

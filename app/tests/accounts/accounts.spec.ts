@@ -130,7 +130,7 @@ test('a member sees Home, the Library, Search, Requests and My account only', as
 	}
 	await expect(ana.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await ana.goto('/requests');
-	await expect(ana.getByRole('heading', { name: 'Nothing on the Requests page yet' })).toBeVisible();
+	await expect(ana.getByRole('heading', { name: 'No requests yet' })).toBeVisible();
 	await ana.goto('/search?q=Dune');
 	await expect(ana.getByRole('heading', { level: 2 }).first()).toBeVisible();
 	await expect(ana.getByRole('button', { name: 'Add' })).toHaveCount(0);
