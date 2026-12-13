@@ -23,13 +23,15 @@ import (
 
 // Errors from changing Versions.
 var (
-	ErrVersionLabel    = errors.New("a Version needs a label of at most 40 characters that the title does not use yet")
-	ErrMainVersion     = errors.New("the main Version cannot be removed")
-	ErrVersionHasFiles = errors.New("this Version still has files; remove them first")
-	ErrTooManyVersions = errors.New("at most 5 more Versions at once")
-	ErrFileBack        = errors.New("this Version's file is on disk again; rescan the title first")
-	ErrFolderUnread    = errors.New("the Library folder of this Version cannot be read or is empty; check that its drive is connected")
-	ErrVersionBusy     = errors.New("this Version has a download or import under way; wait for it to finish or stop it first")
+	ErrVersionLabel      = errors.New("a Version needs a label of at most 40 characters that the title does not use yet")
+	ErrVersionDownloader = errors.New("choose an active Downloader, or leave download routing automatic")
+	ErrVersionCategory   = errors.New("a category is at most 100 characters and cannot be *")
+	ErrMainVersion       = errors.New("the main Version cannot be removed")
+	ErrVersionHasFiles   = errors.New("this Version still has files; remove them first")
+	ErrTooManyVersions   = errors.New("at most 5 more Versions at once")
+	ErrFileBack          = errors.New("this Version's file is on disk again; rescan the title first")
+	ErrFolderUnread      = errors.New("the Library folder of this Version cannot be read or is empty; check that its drive is connected")
+	ErrVersionBusy       = errors.New("this Version has a download or import under way; wait for it to finish or stop it first")
 	// ErrVersionFolder says the folder a Version would get is another
 	// title's folder in the same Library folder.
 	// ErrFourKTaken says the title already has its 4K copy.
@@ -58,6 +60,35 @@ func newEpisodesChoice(c string) (*string, error) {
 	return nil, ErrNewEpisodes
 }
 
+// checkedVersionDownloader keeps only a live Downloader selection. Zero
+// means automatic routing; a removed or unknown Downloader cannot be pinned.
+func checkedVersionDownloader(tx *sql.Tx, requested *int64) (*int64, error) {
+	if requested == nil || *requested == 0 {
+		return nil, nil
+	}
+	var removed bool
+	err := tx.QueryRow("SELECT removed FROM downloaders WHERE id = ?", *requested).Scan(&removed)
+	if errors.Is(err, sql.ErrNoRows) || err == nil && removed {
+		return nil, ErrVersionDownloader
+	}
+	if err != nil {
+		return nil, err
+	}
+	id := *requested
+	return &id, nil
+}
+
+// versionCategory trims a Version's category. "*" stands for every item on a
+// Downloader, so it cannot name one.
+func versionCategory(c string) (string, error) {
+	c = strings.TrimSpace(c)
+	// qBittorrent takes at most 64 and reads a slash as a subcategory.
+	if c == "*" || utf8.RuneCountInString(c) > 64 || strings.ContainsAny(c, `/\`) || strings.ContainsFunc(c, unicode.IsControl) {
+		return "", ErrVersionCategory
+	}
+	return c, nil
+}
+
 // VersionInput is one more wanted copy of a title, such as "4K". Zero
 // values take the main Version's Pick rules and Library folder.
 type VersionInput struct {
@@ -68,6 +99,12 @@ type VersionInput struct {
 	KeepUpToDate    *bool    `json:"keep_up_to_date"`
 	Edition         string   `json:"edition"`
 	AudioLanguages  []string `json:"audio_languages"`
+	// DownloaderID pins this Version to one active Downloader; 0 or empty
+	// keeps the usual automatic selection.
+	DownloaderID *int64 `json:"downloader_id"`
+	// Category is the Downloader category for this Version's downloads; empty
+	// uses the Downloader's own.
+	Category string `json:"category"`
 	// NewEpisodes is "follow" (or empty), "want" or "skip": see
 	// mediafiles.Version.
 	NewEpisodes string `json:"new_episodes"`
@@ -100,6 +137,10 @@ type VersionChange struct {
 	KeepUpToDate   *bool     `json:"keep_up_to_date"`
 	Edition        *string   `json:"edition"`
 	AudioLanguages *[]string `json:"audio_languages"`
+	// DownloaderID changes the Version's pin; 0 clears it and resumes automatic selection.
+	DownloaderID *int64 `json:"downloader_id"`
+	// Category changes the Version's category; "" goes back to the Downloader's.
+	Category *string `json:"category"`
 	// NewEpisodes is "follow", "want" or "skip": see mediafiles.Version.
 	NewEpisodes *string `json:"new_episodes"`
 }
@@ -282,11 +323,19 @@ func AddVersionTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, in Versio
 			return v, err
 		}
 	}
+	downloaderID, err := checkedVersionDownloader(tx, in.DownloaderID)
+	if err != nil {
+		return v, err
+	}
+	category, err := versionCategory(in.Category)
+	if err != nil {
+		return v, err
+	}
 	if mediafiles.FolderLookOnly(ctx, tx, in.LibraryFolderID) {
 		keep = false // look-only: never searched
 	}
 	v = mediafiles.Version{TitleID: t.ID, Label: label, PickRulesID: in.PickRulesID, LibraryFolderID: in.LibraryFolderID,
-		FolderName: folder, KeepUpToDate: keep, Edition: edition, AudioLanguages: audio, FourK: fourK, AskLine: in.AskLine, NewEpisodes: later, SharedFolder: share}
+		FolderName: folder, KeepUpToDate: keep, Edition: edition, AudioLanguages: audio, FourK: fourK, AskLine: in.AskLine, NewEpisodes: later, SharedFolder: share, DownloaderID: downloaderID, Category: category}
 	if _, err := database.Insert(tx, "versions", &v, by); err != nil {
 		return v, err
 	}
@@ -433,6 +482,17 @@ func EditVersion(ctx context.Context, s *database.Store, titleID, versionID int6
 				}
 			}
 			v.KeepUpToDate = *c.KeepUpToDate
+		}
+		if c.DownloaderID != nil {
+			v.DownloaderID, err = checkedVersionDownloader(tx, c.DownloaderID)
+			if err != nil {
+				return err
+			}
+		}
+		if c.Category != nil {
+			if v.Category, err = versionCategory(*c.Category); err != nil {
+				return err
+			}
 		}
 		if c.NewEpisodes != nil {
 			later, err := newEpisodesChoice(*c.NewEpisodes)
@@ -671,7 +731,7 @@ func CheckAudioLanguages(kind string, audio []string) error {
 // VersionEvent records a change to a title's Versions in History.
 func (s *Service) VersionEvent(ctx context.Context, t mediafiles.Title, summary string, v mediafiles.Version, by domain.Actor) {
 	s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventVersionChanged, TitleID: &t.ID, Summary: summary + " of " + t.Name,
-		Data:     map[string]any{"version_id": v.ID, "label": v.Label, "pick_rules_id": v.PickRulesID, "library_folder_id": v.LibraryFolderID},
+		Data:     map[string]any{"version_id": v.ID, "label": v.Label, "pick_rules_id": v.PickRulesID, "library_folder_id": v.LibraryFolderID, "downloader_id": v.DownloaderID, "category": v.Category},
 		GroupKey: GroupKey(t.ID)})
 }
 

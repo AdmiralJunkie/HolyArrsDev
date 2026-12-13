@@ -229,6 +229,10 @@ export interface VersionView {
 	pick_rules_name: string;
 	library_folder_id: number;
 	folder_path: string;
+	/** A pinned Downloader for this Version; missing means automatic selection. */
+	downloader_id?: number;
+	/** This Version's own Downloader category; missing uses the Downloader's. */
+	category?: string;
 	keep_up_to_date: boolean;
 	/** What this Version wants of a show's episodes listed later: follow the episode and the Version, want them, or skip them. */
 	new_episodes: 'follow' | 'want' | 'skip';
