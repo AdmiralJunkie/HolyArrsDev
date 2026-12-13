@@ -175,6 +175,7 @@ allowed_hosts
 alltime_dl
 alltime_ul
 already
+also_copies
 also_declined
 alt_episode
 alt_names

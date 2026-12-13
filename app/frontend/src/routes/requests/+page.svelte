@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { createOfferUndo } from '#lib/requests/offer-undo.ts';
 	import PersonText from '#lib/ui/PersonText.svelte';
 	import { createAskChoices, qualityTag } from '#lib/requests/index.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
@@ -173,26 +174,7 @@
 		const off = open.filter((d) => d.mode === 'turn_down').map((d) => d.label ?? d.ask.name);
 		offerUndo(ids, t('requests.page.approvedToast', { one: open[0].ask.name }), off.length ? t('requests.page.declinedToast', { one: off.join(' + ') }) : undefined);
 	}
-	function offerUndo(ids: number[], words: string, body?: string) {
-		const toastId = toasts.push(words, 'ok', {
-			...(body ? { body } : {}),
-			ms: UNDO_MS,
-			action: {
-				label: t('requests.page.undo'),
-				run: () => {
-					for (const id of ids) {
-						const p = pending[id];
-						if (!p || p.sending) continue;
-						clearTimeout(p.timer);
-						delete pending[id];
-					}
-				}
-			}
-		});
-		for (const id of ids) undoToast.set(id, toastId);
-	}
-	// Each waiting decision's Undo toast, so leaving the page can take the Undo away.
-	const undoToast = new Map<number, number>();
+	const { offerUndo, undoToast } = createOfferUndo(pending, UNDO_MS);
 	// Leaving the page sends what is still waiting out its Undo time. Its Undo cannot work after that, so the toast goes too.
 	onDestroy(() =>
 		Object.keys(pending).forEach((id) => {
