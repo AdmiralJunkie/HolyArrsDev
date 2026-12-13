@@ -43,7 +43,7 @@ describe('the dock on phones (H1, H4)', () => {
 		expect(d).toMatch(/@media \(max-width: 640px\) \{[\s\S]*?\.dockbox \{ --dock-b: calc\(env\(safe-area-inset-bottom, 0px\) \+ 24px\); --dock-h: 118px; \}/);
 		expect(d).toMatch(/\.row \{ flex-wrap: wrap;/);
 		expect(d).toMatch(/\.lead \{ display: contents; \}/);
-		expect(d).toMatch(/\.bar \{ order: 1; flex: 0 0 100%;/);
+		expect(d).toMatch(/\.seekbar \{ order: 1; flex: 0 0 100%;/);
 		expect(d).toMatch(/\.time \{ order: 2; flex: 0 0 calc\(\(100% - var\(--slot-w\)\) \/ 2\);/);
 	});
 	it('keeps one smaller row on a phone turned sideways', () => {
