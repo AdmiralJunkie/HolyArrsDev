@@ -1959,6 +1959,7 @@ season_folder_name
 season_folder_pattern
 season_folders
 season_have
+season_last
 season_number
 season_numbers
 season_pack_prefer
