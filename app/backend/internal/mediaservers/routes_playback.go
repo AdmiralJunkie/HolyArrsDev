@@ -12,6 +12,16 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
+// changesPlayback reports whether an edit turns monitoring on or off; sending
+// the saved value back (a config file, a settings form) is not a change.
+func (h *Handlers) changesPlayback(r *http.Request, id int64, in Input) bool {
+	if in.MonitorPlayback == nil {
+		return false
+	}
+	old, err := getServer(r.Context(), h.Store.Read(), id)
+	return err != nil || old.MonitorPlayback != *in.MonitorPlayback
+}
+
 func requirePlaybackOwner(w http.ResponseWriter, r *http.Request) bool {
 	if c, ok := webserver.From(r.Context()); ok && c.Role == webserver.RoleOwner && c.Via == "session" {
 		return true

@@ -96,7 +96,7 @@ func (h *Handlers) add(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if in.MonitorPlayback != nil && !requirePlaybackOwner(w, r) {
+	if in.MonitorPlayback != nil && *in.MonitorPlayback && !requirePlaybackOwner(w, r) {
 		return
 	}
 	h.plexSignInToken(r, &in, "")
@@ -134,7 +134,7 @@ func (h *Handlers) edit(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if in.MonitorPlayback != nil && !requirePlaybackOwner(w, r) {
+	if h.changesPlayback(r, id, in) && !requirePlaybackOwner(w, r) {
 		return
 	}
 	keep := ""
