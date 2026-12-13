@@ -466,6 +466,7 @@ confirmed_edition
 connection
 connection_status
 connections
+contact
 container
 content
 content_id
@@ -2262,6 +2263,8 @@ timed
 timeleft
 timeout_ms
 timezone
+tint
+tintColour
 title
 titleSlug
 title_defaults
