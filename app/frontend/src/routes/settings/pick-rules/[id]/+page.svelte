@@ -23,6 +23,7 @@
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
+	import type { LibraryFolder } from '#lib/core/types.ts';
 
 	// One set of Pick rules: name and kinds, quality steps and Good enough, traits and points, Must have and Never, size, waiting and language. "new" starts a set; ?from=<id> starts it as a copy of another.
 
@@ -32,11 +33,16 @@
 		body: PickRulesBody;
 		size: SizeFields;
 		steps: StepSizeRow[];
+		movieFolder: number;
+		showFolder: number;
 	}
 
 	// People without the settings permission see the rules but cannot change them.
 	const mayEdit = $derived(session.can('settings'));
-	let form = $state<Form>({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), size: { min: '', max: '' }, steps: [] });
+	let form = $state<Form>({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), size: { min: '', max: '' }, steps: [], movieFolder: 0, showFolder: 0 });
+	let folders = $state<LibraryFolder[]>([]);
+	// The folder choices shown: one for each video kind the set covers.
+	const folderKinds = $derived(([['movie', 'movieFolder', 'settings.index.title-defaults.td-movie-folder.library-folder-for-new-movies.label'], ['show', 'showFolder', 'settings.index.title-defaults.td-show-folder.library-folder-for-new-shows.label']] as const).filter(([k]) => form.kinds.includes(k) && folders.some((f) => f.kind === k)));
 	let id = $state<number | null>(null);
 	let preset = $state(false);
 	let savedName = $state('');
@@ -110,6 +116,7 @@
 		gone = false;
 		try {
 			mine = (await api.get<{ own_traits: OwnTrait[] }>('/own-traits')).own_traits;
+			folders = (await api.get<{ library_folders: LibraryFolder[] }>('/library-folders')).library_folders.filter((f) => !f.look_only);
 			if (param === 'new') {
 				id = null;
 				preset = false;
@@ -117,9 +124,9 @@
 				savedName = '';
 				if (from) {
 					const d = await api.get<PickRulesDetail>(`/pick-rules/${encodeURIComponent(from)}`);
-					start({ name: copyName(d.name), kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body) });
+					start({ name: copyName(d.name), kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body), movieFolder: d.movie_folder_id ?? 0, showFolder: d.show_folder_id ?? 0 });
 				} else {
-					start({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), ...sizesOf(blankBody('movie')) });
+					start({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), ...sizesOf(blankBody('movie')), movieFolder: 0, showFolder: 0 });
 				}
 			} else {
 				const d = await api.get<PickRulesDetail>(`/pick-rules/${encodeURIComponent(param)}`);
@@ -138,7 +145,7 @@
 		preset = d.preset;
 		savedName = d.name;
 		inUse = d.in_use;
-		start({ name: d.name, kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body) });
+		start({ name: d.name, kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body), movieFolder: d.movie_folder_id ?? 0, showFolder: d.show_folder_id ?? 0 });
 	}
 
 	function setKind(kind: RulesKind, on: boolean) {
@@ -301,6 +308,9 @@
 		(el?.matches('input, select, button') ? el : el?.querySelector<HTMLElement>('input, select, button'))?.focus({ preventScroll: true });
 	}
 
+	// A folder turned look-only since it was saved is no longer offered: it is cleared.
+	const offeredFolder = (fid: number) => (folders.some((f) => f.id === fid) ? fid : 0);
+
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
 		tried = true;
@@ -314,7 +324,7 @@
 		}
 		busy = true;
 		try {
-			const payload = { name: form.name.trim(), kinds: form.kinds, body };
+			const payload = { name: form.name.trim(), kinds: form.kinds, body, movie_folder_id: offeredFolder(form.movieFolder), show_folder_id: offeredFolder(form.showFolder) };
 			if (id === null) {
 				const d = await api.post<PickRulesDetail>('/pick-rules', payload);
 				show(d);
@@ -386,6 +396,21 @@
 				</fieldset>
 			{/if}
 		</SettingsCard>
+
+		{#if folderKinds.length}
+			<SettingsCard id="rules-folders" title={t('requests.add.folder')} description={t('settings.pickRuleEdit.foldersDesc')}>
+				{#each folderKinds as [k, field, l] (k)}
+					<Field id="pr-folder-{k}" label={t(l)}>
+						<select id="pr-folder-{k}" class="input" bind:value={form[field]}>
+							<option value={0}>{t('settings.pickRuleEdit.usualFolder')}</option>
+							{#each folders.filter((f) => f.kind === k) as f (f.id)}
+								<option value={f.id}>{f.label || f.path} ({f.path})</option>
+							{/each}
+						</select>
+					</Field>
+				{/each}
+			</SettingsCard>
+		{/if}
 
 		<SettingsCard id="rules-steps" title={t('settings.pickRuleEdit.steps')} description={t('settings.pickRuleEdit.stepsDesc')}>
 			<fieldset class="group" id="pr-steps" tabindex="-1">
