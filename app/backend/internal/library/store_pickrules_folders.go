@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // PickRulesFolders are the Library folders set on a Pick rules: where new
@@ -47,8 +48,13 @@ func RulesFolder(ctx context.Context, db database.Querier, rules int64, kind str
 		return 0
 	}
 	var id int64
-	_ = db.QueryRowContext(ctx, `SELECT f.id FROM pick_rules_folders p JOIN library_folders f ON f.id = p.library_folder_id
-		WHERE p.pick_rules_id = ? AND p.kind = ? AND f.kind = p.kind AND f.look_only = 0 AND f.stand_in = 0`, rules, kind).Scan(&id)
+	_ = db.QueryRowContext(ctx, "SELECT library_folder_id FROM pick_rules_folders WHERE pick_rules_id = ? AND kind = ?", rules, kind).Scan(&id)
+	if id == 0 {
+		return 0
+	}
+	if ok, err := mediafiles.FolderTakes(ctx, db, id, kind); err != nil || !ok {
+		return 0
+	}
 	return id
 }
 
@@ -69,11 +75,11 @@ func setRulesFolders(tx *sql.Tx, id int64, kinds []string, movie, show *int64) e
 		if !covered || *c.folder == 0 {
 			continue
 		}
-		var n int
-		if err := tx.QueryRow("SELECT count(*) FROM library_folders WHERE id = ? AND kind = ? AND stand_in = 0 AND look_only = 0", *c.folder, c.kind).Scan(&n); err != nil {
+		ok, err := mediafiles.FolderTakes(context.Background(), tx, *c.folder, c.kind)
+		if err != nil {
 			return err
 		}
-		if n == 0 {
+		if !ok {
 			return ErrBadFolder
 		}
 		if _, err := tx.Exec("INSERT INTO pick_rules_folders (pick_rules_id, kind, library_folder_id) VALUES (?, ?, ?)", id, c.kind, *c.folder); err != nil {
