@@ -17,7 +17,7 @@
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
-	import { CleanupRules, FileCheck, StorageGroups } from '#lib/mediafiles/index.ts';
+	import { CleanupRules, FileCheck, SavedTrailersCard, StorageGroups } from '#lib/mediafiles/index.ts';
 	import { folderMissing, qualityFor, qualityBody, qualityValue, qualityChoices, defaultChoice, savedDefaults } from '#lib/mediafiles/index.ts';
 	import type { TitleDefaults } from '#lib/mediafiles/index.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -588,6 +588,8 @@
 		{/each}
 	</div>
 {/if}
+
+<SavedTrailersCard />
 
 {#if folders.length}
 	<div class="sc-form extra">
