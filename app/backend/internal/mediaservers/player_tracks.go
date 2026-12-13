@@ -123,6 +123,7 @@ type mediaStream struct {
 	Language             string `json:"Language"`
 	DisplayTitle         string `json:"DisplayTitle"`
 	Title                string `json:"Title"`
+	Profile              string `json:"Profile"`
 	Channels             int    `json:"Channels"`
 	Height               int    `json:"Height"`
 	VideoRangeType       string `json:"VideoRangeType"`
@@ -153,6 +154,8 @@ type playTrack struct {
 	Index           int    `json:"index"`
 	Language        string `json:"language,omitempty"`
 	Title           string `json:"title"`
+	Name            string `json:"name,omitempty"`    // the track's own name in the file: "Dolby Atmos 7.1 Mix", "Commentary"
+	Profile         string `json:"profile,omitempty"` // the audio's fuller codec: "Dolby TrueHD + Dolby Atmos"
 	Codec           string `json:"codec,omitempty"`
 	Channels        int    `json:"channels,omitempty"`
 	Default         bool   `json:"default,omitempty"`
@@ -179,7 +182,7 @@ type playTracks struct {
 func tracksOf(src mediaSource, maxBitrate int64) playTracks {
 	out := playTracks{Audio: []playTrack{}, Subtitles: []playTrack{}, AudioIndex: -1, SubtitleIndex: -1, SourceBitrate: src.Bitrate, MaxBitrate: maxBitrate}
 	for _, s := range src.MediaStreams {
-		tr := playTrack{Index: s.Index, Language: s.Language, Title: s.DisplayTitle, Codec: strings.ToLower(s.Codec), Default: s.IsDefault, Forced: s.IsForced, HearingImpaired: s.IsHearingImpaired, External: s.IsExternal}
+		tr := playTrack{Index: s.Index, Language: s.Language, Title: s.DisplayTitle, Codec: strings.ToLower(s.Codec), Default: s.IsDefault, Forced: s.IsForced, HearingImpaired: s.IsHearingImpaired, External: s.IsExternal, Name: s.Title, Profile: s.Profile}
 		if tr.Title == "" {
 			tr.Title = s.Title
 		}

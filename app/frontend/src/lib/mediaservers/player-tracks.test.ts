@@ -46,6 +46,9 @@ describe('the panel’s rows', () => {
 		expect(trackName({ index: 7, title: '' })).toBe('Track 7');
 		expect(audioLine(tracks.audio[0])).toBe('5.1 · AC3');
 		expect(audioLine({ index: 1, title: '', channels: 2, codec: 'aac' })).toBe('Stereo · AAC');
+		expect(audioLine({ index: 2, title: '', language: 'eng', name: 'Dolby Atmos 7.1 Mix', profile: 'Dolby TrueHD + Dolby Atmos', channels: 8, codec: 'truehd' })).toBe('Dolby Atmos 7.1 Mix · 7.1 · Dolby TrueHD + Dolby Atmos');
+		expect(audioLine({ index: 3, title: '', language: 'eng', name: 'English', channels: 2, codec: 'ac3' })).toBe('Stereo · AC3');
+		expect(subtitleLine({ index: 4, title: '', language: 'eng', name: 'Forced PGS', codec: 'pgssub', forced: true })).toBe('Forced PGS · PGS · Picture subtitles restart the video');
 		expect(subtitleLine(tracks.subtitles[0])).toBe('SRT');
 		expect(subtitleLine(tracks.subtitles[1])).toBe('PGS · Picture subtitles restart the video');
 	});
