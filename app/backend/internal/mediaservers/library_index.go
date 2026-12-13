@@ -32,6 +32,7 @@ const (
 // libItem is one movie, show or episode in the index.
 type libItem struct {
 	key, show, updatedAt string
+	thumb, art           string
 	ids                  []string // tmdb:1, tvdb:2, imdb:tt3
 }
 
@@ -129,6 +130,8 @@ func (l *Linker) plexPages(ctx context.Context, m domain.MediaServer, path strin
 			RatingKey string `xml:"ratingKey,attr"`
 			Show      string `xml:"grandparentRatingKey,attr"`
 			UpdatedAt string `xml:"updatedAt,attr"`
+			Thumb     string `xml:"thumb,attr"`
+			Art       string `xml:"art,attr"`
 			GUID      string `xml:"guid,attr"`
 			Guids     []guid `xml:"Guid"`
 		}
@@ -144,7 +147,7 @@ func (l *Linker) plexPages(ctx context.Context, m domain.MediaServer, path strin
 			if d.RatingKey == "" {
 				continue
 			}
-			it := libItem{key: d.RatingKey, show: d.Show, updatedAt: d.UpdatedAt}
+			it := libItem{key: d.RatingKey, show: d.Show, updatedAt: d.UpdatedAt, thumb: d.Thumb, art: d.Art}
 			if id := plexGUID(d.GUID); id != "" {
 				it.ids = append(it.ids, id)
 			}

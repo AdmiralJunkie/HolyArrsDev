@@ -90,6 +90,16 @@ Plex only. Turn on **Label requested titles** and HolyArrs adds a label to every
 
 Labels already on a title in Plex stay.
 
+### Plex posters and artwork
+
+Plex only. Keeps the posters and backgrounds of movies and shows the same in Plex and HolyArrs. Pick which side wins under **Keep pictures the same**:
+
+- **Show Plex's pictures in HolyArrs** uses the pictures you have in Plex, including your own or ones from a tool like Kometa. A metadata refresh leaves them alone.
+- **Send HolyArrs' pictures to Plex** replaces the pictures in Plex, including ones you picked there.
+- **Off** copies nothing. After turning it off, HolyArrs gets its own pictures back at the next refresh. Pictures already sent to Plex stay there.
+
+HolyArrs checks every 30 minutes and copies only what changed. With more than one Plex server, pictures shown in HolyArrs come from the first one that has the title.
+
 ### Libraries HolyArrs reads
 
 Plex only. On the server's card, select **Libraries HolyArrs reads**, switch off the libraries you want left alone, and select **Save**. Watch history, default tracks and Plex labels then skip them. With none switched off, every movie and TV library is read, new ones too.

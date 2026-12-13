@@ -4,6 +4,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- Plex posters and backgrounds can be kept the same in Plex and HolyArrs, for movies and shows: show Plex's pictures in HolyArrs, or send HolyArrs' pictures to Plex. Turn it on under Settings, Media servers. ([#140](https://github.com/HolyArrs/HolyArrs/issues/140))
 - An invite can now share your Plex libraries with the person who joins, or start their Jellyfin or Emby account with another account's settings. Deleting a person or revoking a link offers to turn that access off again. ([#502](https://github.com/HolyArrs/HolyArrs/issues/502))
 - File details show the codecs, bitrate, HDR format, Atmos and runtime, search results show an estimated bitrate, and shows get quality badges. ([#1886](https://github.com/HolyArrs/HolyArrs/issues/1886)) [sittingmongoose]
 - Each subtitle language can be searched for always, only when a file has no audio in that language, or only when it does, judged file by file from its audio tracks. An import from Bazarr keeps this choice. ([#1941](https://github.com/HolyArrs/HolyArrs/issues/1941)) [@lantura] [@Jaylouisw]
