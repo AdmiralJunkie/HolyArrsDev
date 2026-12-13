@@ -26933,6 +26933,157 @@
         "x-holyarrs-scope": "read"
       }
     },
+    "/api/v1/player/plays/{play}/trickplay": {
+      "get": {
+        "description": "HolyArrsDev fork. How the playing version's preview frames lie in the media server's tile pictures (Jellyfin's trickplay images), for the frame shown over the player's progress bar: the size closest to 320 pixels wide. trickplay is null when the server has none for this play. Only the person playing may ask.",
+        "operationId": "getPlayerTrickplay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "trickplay": {
+                      "properties": {
+                        "columns": {
+                          "description": "Frames across a tile.",
+                          "type": "integer"
+                        },
+                        "count": {
+                          "description": "Frames in all.",
+                          "type": "integer"
+                        },
+                        "height": {
+                          "description": "One frame's height, in pixels.",
+                          "type": "integer"
+                        },
+                        "interval_ms": {
+                          "description": "Time between frames, in milliseconds.",
+                          "type": "integer"
+                        },
+                        "rows": {
+                          "description": "Frames down a tile.",
+                          "type": "integer"
+                        },
+                        "width": {
+                          "description": "One frame's width, in pixels.",
+                          "type": "integer"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The frames, or null."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such play of yours."
+          }
+        },
+        "summary": "Preview frames of a play",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/player/plays/{play}/trickplay/{width}/{n}": {
+      "get": {
+        "description": "HolyArrsDev fork. One tile picture of the play's preview frames (JPEG), relayed from the media server: width is the frame width from the trickplay answer, n the tile's number from 0. Only the person playing may ask. Private, cached for an hour.",
+        "operationId": "getPlayerTrickplayTile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "width",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The tile."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such play of yours, or no such tile."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The media server did not answer."
+          }
+        },
+        "summary": "A tile of a play's preview frames",
+        "tags": [
+          "Media servers"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/player/speed": {
       "get": {
         "description": "HolyArrsDev fork. kb KiB of noise (256 when not given, at most 8192), for the player to time how fast HolyArrs reaches the browser: Quality's Auto limit and the options faster than the connection. Private, no-store.",

@@ -224,6 +224,8 @@ func (h *Handlers) playerRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/player/plays/{play}/stop", h.playerStop)                 // End a play and its transcode
 	m.HandleFunc("GET /api/v1/player/plays/{play}/skip", h.playerSkip)                  // Where an episode's intro, recap and credits are
 	m.HandleFunc("GET /api/v1/player/plays/{play}/subtitles/{index}", h.playerSubtitle) // A play's text subtitle track as WebVTT
+	m.HandleFunc("GET /api/v1/player/plays/{play}/trickplay", h.playerTrickplay)        // How a play's preview frames lie in their tile pictures
+	m.HandleFunc("GET /api/v1/player/plays/{play}/trickplay/{width}/{n}", h.playerTile) // One tile picture of a play's preview frames
 	m.HandleFunc("GET /api/v1/player/speed", h.playerSpeed)                             // Noise to time the connection by, for Quality
 	m.HandleFunc("GET /api/v1/settings/skip-times", h.getSkipTimes)                     // Is a TheIntroDB key saved for the player's skip times
 	m.HandleFunc("PUT /api/v1/settings/skip-times", h.putSkipTimes)                     // Save or remove the TheIntroDB key

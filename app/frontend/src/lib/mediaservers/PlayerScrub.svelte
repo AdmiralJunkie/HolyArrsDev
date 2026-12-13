@@ -3,12 +3,14 @@
 	// a white knob, and the time under the pointer in a bubble above it. Dragging moves the knob and seeks once on
 	// letting go (a stream seeks once, not at every step). The arrow keys move 10 seconds, Page Up and Down a minute.
 	// An episode's intro, recap and credits show as lighter bands (K3), named in the bubble over them.
+	// The bubble itself is drawn by the dock, outside its frame (which clips), with the frame from the media
+	// server's preview pictures when it has them: the bar says where the pointer is through onpreview.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { fmt, fraction, SKIP } from './player-controls.ts';
 	import type { Part } from './player-skip.ts';
+	import type { Preview } from './player-trickplay.ts';
 
-	let { time, length, buffered, marks = [], onseek }: { time: number; length: number; buffered: number; marks?: Part[]; onseek: (seconds: number) => void } = $props();
-	const markWords = { intro: 'mediaservers.player.markIntro', recap: 'mediaservers.player.markRecap', credits: 'mediaservers.player.markCredits' } as const;
+	let { time, length, buffered, marks = [], onseek, onpreview }: { time: number; length: number; buffered: number; marks?: Part[]; onseek: (seconds: number) => void; onpreview?: (p: Preview | null) => void } = $props();
 	const markAt = (s: number) => marks.find((m) => s >= m.from && s < m.to);
 
 	let bar = $state<HTMLDivElement>();
@@ -21,6 +23,13 @@
 	const pct = (s: number) => (length > 0 ? Math.min(100, Math.max(0, (s / length) * 100)) : 0);
 	const tipAt = $derived(drag !== null ? pct(drag) : hover !== null ? hover * 100 : null);
 	const tipMark = $derived(tipAt === null ? undefined : markAt((tipAt / 100) * length));
+	// Where the bubble goes: the pointer's (or knob's) place on screen, kept off the bar's ends.
+	$effect(() => {
+		if (tipAt === null || !length || !bar) return onpreview?.(null);
+		const r = bar.getBoundingClientRect();
+		const x = Math.min(r.right - 24, Math.max(r.left + 24, r.left + (r.width * tipAt) / 100));
+		onpreview?.({ x, seconds: (tipAt / 100) * length, mark: tipMark?.kind });
+	});
 
 	function at(e: PointerEvent) {
 		const r = bar!.getBoundingClientRect();
@@ -84,9 +93,6 @@
 		<span class="done" style:width="{pct(shown)}%"></span>
 	</span>
 	<span class="knob" style:left="{pct(shown)}%" aria-hidden="true"></span>
-	{#if tipAt !== null && length > 0}
-		<span class="tip" style:left="clamp(24px, {tipAt}%, calc(100% - 24px))" aria-hidden="true" data-testid="player-scrub-tip">{fmt((tipAt / 100) * length)}{#if tipMark} · {t(markWords[tipMark.kind])}{/if}</span>
-	{/if}
 </div>
 
 <style>
@@ -100,6 +106,5 @@
 	.done { background: #e5484d; }
 	.knob { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / 45%); pointer-events: none; transition: transform 0.12s; }
 	.scrub:hover .knob, .dragging .knob { transform: scale(1.25); }
-	.tip { position: absolute; bottom: 26px; transform: translateX(-50%); padding: 3px 8px; border-radius: 6px; background: rgb(0 0 0 / 78%); color: #fff; font: 600 12px/1.3 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 	@media (prefers-reduced-motion: reduce) { .track, .knob { transition: none; } }
 </style>

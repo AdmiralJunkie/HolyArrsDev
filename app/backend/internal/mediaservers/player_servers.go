@@ -59,6 +59,11 @@ type playServer interface {
 	segments(ctx context.Context, ps *playSession) skipTimes
 	// subtitle is where the server gives a play's text subtitle track as WebVTT.
 	subtitle(ps *playSession, index int) string
+	// trickplay is how a play's preview frames lie in their tile pictures;
+	// false when the server has none for it (player_trickplay.go).
+	trickplay(ctx context.Context, ps *playSession) (trickplayInfo, bool)
+	// tile is where the server gives tile picture n of a play's frames at a width.
+	tile(ps *playSession, width, n int) string
 }
 
 // playServers are the kinds of server the player can play from.
@@ -290,3 +295,9 @@ func (jellyfinPlay) episodes(ctx context.Context, tg playerTarget, in accounts.P
 func (jellyfinPlay) segments(ctx context.Context, ps *playSession) skipTimes {
 	return jellyfinSegments(ctx, ps)
 }
+
+func (jellyfinPlay) trickplay(ctx context.Context, ps *playSession) (trickplayInfo, bool) {
+	return jellyfinTrickplay(ctx, ps)
+}
+
+func (jellyfinPlay) tile(ps *playSession, width, n int) string { return jellyfinTile(ps, width, n) }
