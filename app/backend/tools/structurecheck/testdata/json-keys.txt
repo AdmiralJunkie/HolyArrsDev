@@ -267,6 +267,7 @@ attributes
 attribution
 audio
 audio_channels
+audio_decision
 audio_exclude
 audio_languages
 audio_only_include
@@ -306,6 +307,7 @@ backgrounds
 bad
 badge
 badges
+bandwidth_kbps
 banner
 barcode
 batch
@@ -344,6 +346,8 @@ bot_token
 both
 breaks
 budget
+buffer_events
+buffer_ms
 built
 built_at
 built_in_auto
@@ -561,6 +565,7 @@ department
 description
 desktop
 detail
+details
 details_source
 dev
 dev_dir
@@ -650,6 +655,7 @@ dry
 dry_run
 duplicates
 duration
+duration_ms
 each_limit
 early_release_grace_hours
 echoed
@@ -925,6 +931,7 @@ guid
 h
 hand_search
 hands_off
+hardware
 hasFile
 has_4k
 has_account
@@ -1307,6 +1314,7 @@ metadata_profiles
 metadata_up
 metas
 method
+methods
 migrates
 migration
 mimeType
@@ -1346,6 +1354,7 @@ moment
 moments
 monitor
 monitorNewItems
+monitor_playback
 monitored
 monitoringOptions
 month
@@ -1560,6 +1569,9 @@ ours
 outcome
 outcomes
 outputPath
+output_audio
+output_height
+output_video
 outside
 outside_list
 outside_lists
@@ -1708,6 +1720,7 @@ pop
 popularity
 port
 position
+position_ms
 posted_at
 poster
 poster_path
@@ -2169,10 +2182,13 @@ source
 sourceName
 sourceTitle
 sourceType
+source_audio
 source_data
 source_file
 source_id
 source_name
+source_resolution
+source_video
 sources
 spacing
 spanish_versions
@@ -2238,6 +2254,7 @@ subs
 subsonic-response
 subtitle
 subtitleId
+subtitle_decision
 subtitles
 success_count
 suggest
@@ -2345,6 +2362,8 @@ too_wide
 took
 tool
 top
+top_titles
+top_viewers
 topic
 torrent
 torrent_added
@@ -2533,9 +2552,11 @@ versions
 via
 via_plugin
 videoDetails
+video_decision
 videoname
 videos
 view
+viewers
 vip
 vote
 vote_average
@@ -2557,6 +2578,7 @@ was_owner
 wasted
 watch_folders
 watch_history
+watch_ms
 watched
 watched_at
 watched_edition
