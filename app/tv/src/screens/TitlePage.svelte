@@ -8,10 +8,13 @@
 	import { focus, focusFirst } from '../lib/remote.ts';
 	import { open } from '../lib/screens.svelte.ts';
 	import { playing } from '../lib/playing.svelte.ts';
+	import { artOf } from '../lib/artcache.ts';
 
 	let { id }: { id: number } = $props();
 
 	let title = $state<Title | null>(null);
+	const art = $derived(title ? artOf(title.backdrop) : null);
+	let sharpIn = $state(false);
 	let play = $state<Playable | null>(null);
 	let episodes = $state<Episode[]>([]);
 	let season = $state<number | null>(null);
@@ -86,8 +89,12 @@
 </script>
 
 <div class="page" bind:this={page}>
-	{#if title && title.backdrop}
-		<img class="backdrop" src={title.backdrop} alt="" />
+	{#if art}
+		<!-- the quick copy at once, the sharp 1920 copy fading in over it when it arrives -->
+		<img class="backdrop" src={art.quick} alt="" />
+		{#if art.sharp !== art.quick}
+			<img class="backdrop sharp" class:in={sharpIn} src={art.sharp} alt="" onload={() => (sharpIn = true)} />
+		{/if}
 	{/if}
 	<div class="fade"></div>
 
@@ -166,6 +173,13 @@
 		width: 100%;
 		height: 100%;
 		overflow: hidden;
+	}
+	.backdrop.sharp {
+		opacity: 0;
+		transition: opacity 0.4s ease;
+	}
+	.backdrop.sharp.in {
+		opacity: 1;
 	}
 	.backdrop {
 		position: absolute;

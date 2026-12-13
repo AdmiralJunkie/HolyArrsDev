@@ -53,6 +53,8 @@ const remembered = new Map<string, HTMLElement>();
 
 function shown(el: HTMLElement): boolean {
 	if (el.hasAttribute('disabled') || el.getAttribute('aria-hidden') === 'true') return false;
+	// a page kept built but out of view (browsing tabs)
+	if (el.closest && el.closest('[data-nav-off]')) return false;
 	const r = el.getBoundingClientRect();
 	return r.width > 0 && r.height > 0;
 }

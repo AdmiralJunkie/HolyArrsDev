@@ -1,6 +1,7 @@
 // The Library as the TV shows it: only movies and shows that play here
 // (a connected Jellyfin server has them and my sign-in for playing is kept),
 // in rows.
+import { posterOf } from './artcache.ts';
 import { get, own } from './api.ts';
 
 export type Title = {
@@ -38,22 +39,10 @@ type GridTitle = {
 	ids?: Record<string, string> | null;
 };
 
-/**
- * A poster as the server stores it (TMDB's 500 px wide), not the 250 px
- * thumbnail: the TV shows posters at 180 to 230 px on a 4K panel, where the
- * thumbnail looked soft. Only posters on screen are drawn, so the cost stays small.
- */
+/** A poster: HolyArrs' stored picture, or TMDB's through HolyArrs at 342 px. */
 export function posterUrl(src: string | null): string | null {
-	return src ? own(src) : null;
-}
-
-/**
- * A backdrop at TMDB's full size instead of 1280 px, which the TV stretched
- * across 1920 and looked soft. Backdrop decodes it off screen before showing it.
- */
-export function bigArt(src: string | null): string | null {
 	const u = own(src);
-	return u ? u.replace('/w1280/', '/original/') : null;
+	return u ? posterOf(u) : null;
 }
 
 function titleOf(t: GridTitle): Title {
@@ -64,7 +53,7 @@ function titleOf(t: GridTitle): Title {
 		year: t.year,
 		overview: t.overview,
 		poster: t.artwork && t.artwork.length ? t.artwork[0] : null,
-		backdrop: bigArt(t.backdrop ?? null),
+		backdrop: own(t.backdrop),
 		logo: t.logo ? own(t.logo) : null,
 		genres: t.genres || [],
 		runtime: t.runtime_minutes,

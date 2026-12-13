@@ -7,6 +7,7 @@
 	import { untrack } from 'svelte';
 	import Icon from '../player/Icon.svelte';
 	import { focus, focusFirst } from '../lib/remote.ts';
+	import { warm } from '../lib/artcache.ts';
 
 	export type GridPlace = { genre: string | null; sort: Sort; at: number };
 
@@ -23,6 +24,7 @@
 	let at = $state(-1);
 	let picker = $state<'genre' | 'sort' | null>(null);
 	let wall: HTMLElement;
+	let box: HTMLElement;
 	let panel = $state<HTMLElement | null>(null);
 	let chip: HTMLElement | null = null;
 
@@ -54,7 +56,7 @@
 	// Up from the top row goes to Genre and Sort, which sit closer than the tabs but further left.
 	function upToChips(e: KeyboardEvent, i: number) {
 		if (e.keyCode !== 38 || i >= COLS) return;
-		const chips = document.querySelectorAll<HTMLElement>('.grid .chip');
+		const chips = box ? box.querySelectorAll<HTMLElement>('.chip') : [];
 		const c = chips[i < 2 ? 0 : 1];
 		if (!c) return;
 		e.preventDefault();
@@ -65,6 +67,7 @@
 	function focused(i: number) {
 		at = i;
 		place.at = i;
+		warm(list.slice(Math.max(0, i - 2), i + 3).map((t) => t.backdrop));
 		onfocus(list[i]);
 	}
 
@@ -89,7 +92,7 @@
 	}
 </script>
 
-<div class="grid">
+<div class="grid" bind:this={box}>
 	<h1>{section === 'tv' ? 'TV shows' : 'Movies'}</h1>
 	<p class="count">
 		{list.length === 1 ? '1 title' : list.length + ' titles'}{genre ? ' in ' + genre : ''}

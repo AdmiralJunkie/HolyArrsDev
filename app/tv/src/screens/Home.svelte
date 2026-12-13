@@ -17,6 +17,7 @@
 	import { dots, runtime } from '../lib/format.ts';
 	import { gridTitles, homeRows, keptLibrary, library, type Title } from '../lib/library.ts';
 	import type { Tab as TabId } from '../browse/Tabs.svelte';
+	import { artOf, load as loadArt, warm as warmArt } from '../lib/artcache.ts';
 	import { playing } from '../lib/playing.svelte.ts';
 	import { focus, isBack } from '../lib/remote.ts';
 	import { keys, open } from '../lib/screens.svelte.ts';
@@ -32,25 +33,23 @@
 	const browsing = $derived(playing.mode === 'browse');
 	const all = playing.mode === 'browse';
 	const ROW_H = 440;
-	const FADE_MS = 120;
 
 	let titles = $state<Title[]>(keptLibrary(all) ?? []);
 	let loading = $state(!keptLibrary(all));
 	let problem = $state('');
 	let tab = $state<Tab>(kept.tab);
-	let fading = $state(false);
 	let hero = $state<Title | null>(null);
-	let artWait = $state(220);
-	// Each tab's first picture, loaded ahead so a tab change never waits for it.
-	const ahead: HTMLImageElement[] = [];
+	let artWait = $state(150);
 	let rowAt = $state(kept.tab === 'home' ? kept.row : 0);
 	let account = $state(false);
 	let toast = $state('');
 	let views: RowView[] = $state([]);
-	let grid = $state<Grid | null>(null);
+	let grids = $state<{ tv: Grid | null; movies: Grid | null }>({ tv: null, movies: null });
+	// A page is built the first time its tab shows, then kept, so changing tab is only a fade.
+	let built = $state<Record<Tab, boolean>>({ home: true, tv: kept.tab === 'tv', movies: kept.tab === 'movies', explore: kept.tab === 'explore' });
+	const grid = $derived(tab === 'tv' || tab === 'movies' ? grids[tab] : null);
 	let bar: HTMLElement;
 	let before: HTMLElement | null = null;
-	let fadeTimer: ReturnType<typeof setTimeout> | undefined;
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const rows = $derived(homeRows(titles));
@@ -78,15 +77,11 @@
 		return list[Math.min(p.at, list.length - 1)] ?? null;
 	}
 
+	// Each tab's first picture, decoded ahead, so changing tab shows it at once.
 	function warm() {
-		ahead.length = 0;
 		for (const t of ['home', 'tv', 'movies'] as TabId[]) {
-			const art = heroOf(t)?.backdrop;
-			if (!art) continue;
-			const img = new Image();
-			img.src = art;
-			img.decode().catch(() => undefined);
-			ahead.push(img);
+			const art = artOf(heroOf(t)?.backdrop ?? null);
+			if (art) void loadArt(art.sharp).catch(() => undefined);
 		}
 	}
 
@@ -123,7 +118,7 @@
 				return true;
 			}
 			if (tab !== 'home') {
-				switchTo('home', true);
+				switchTo('home');
 				focusTab('home');
 				return true;
 			}
@@ -131,7 +126,6 @@
 		};
 		keys.handler = mine;
 		return () => {
-			clearTimeout(fadeTimer);
 			clearTimeout(toastTimer);
 			if (keys.handler === mine) keys.handler = null;
 		};
@@ -160,24 +154,14 @@
 		restore(false);
 	}
 
-	function switchTo(t: Tab, now = false) {
-		clearTimeout(fadeTimer);
-		if (t === tab) {
-			fading = false;
-			return;
-		}
-		fading = true;
-		fadeTimer = setTimeout(
-			() => {
-				tab = t;
-				kept.tab = t;
-				artWait = 0;
-				rowAt = t === 'home' ? kept.row : 0;
-				hero = heroOf(t);
-				fading = false;
-			},
-			now ? 0 : FADE_MS
-		);
+	function switchTo(t: Tab) {
+		if (t === tab) return;
+		built[t] = true;
+		tab = t;
+		kept.tab = t;
+		rowAt = t === 'home' ? kept.row : 0;
+		artWait = 0;
+		hero = heroOf(t);
 	}
 
 	function openAccount() {
@@ -193,16 +177,18 @@
 
 	function rowFocused(i: number, t: Title) {
 		kept.onTabs = false;
-		artWait = 220;
+		artWait = 150;
 		kept.row = i;
-		kept.at[rows[i].id] = rows[i].titles.indexOf(t);
+		const at = rows[i].titles.indexOf(t);
+		kept.at[rows[i].id] = at;
+		warmArt(rows[i].titles.slice(Math.max(0, at - 2), at + 3).map((x) => x.backdrop));
 		rowAt = i;
 		hero = t;
 	}
 
 	function gridFocused(t: Title) {
 		kept.onTabs = false;
-		artWait = 220;
+		artWait = 150;
 		hero = t;
 	}
 
@@ -220,8 +206,7 @@
 <div class="home">
 	<Backdrop src={hero ? hero.backdrop : null} {dim} wait={artWait} />
 
-	<div class="page" class:fading>
-		{#if tab === 'home'}
+	<div class="page" class:off={tab !== 'home'} data-nav-off={tab !== 'home' ? '' : undefined}>
 			<div class="hero" class:gone={rowAt > 0}>
 				{#if browsing}
 					<div class="setup">
@@ -259,17 +244,22 @@
 					</div>
 				{/if}
 			</div>
-		{:else if tab === 'explore'}
+	</div>
+	{#if built.explore}
+		<div class="page" class:off={tab !== 'explore'} data-nav-off={tab !== 'explore' ? '' : undefined}>
 			<div class="soon">
 				<h1>Explore</h1>
 				<p class="overview">Trending and popular titles to request come in the next build.</p>
 			</div>
-		{:else}
-			{#key tab}
-				<Grid bind:this={grid} section={tab} {titles} place={kept[tab]} onfocus={gridFocused} onopen={openTitle} />
-			{/key}
+		</div>
+	{/if}
+	{#each ['tv', 'movies'] as const as g (g)}
+		{#if built[g]}
+			<div class="page" class:off={tab !== g} data-nav-off={tab !== g ? '' : undefined}>
+				<Grid bind:this={grids[g]} section={g} {titles} place={kept[g]} onfocus={gridFocused} onopen={openTitle} />
+			</div>
 		{/if}
-	</div>
+	{/each}
 
 	<div class="topbar" bind:this={bar}>
 		<Tabs {tab} onrest={rest} onpick={pick} />
@@ -308,8 +298,14 @@
 		height: 100%;
 		transition: opacity 0.12s ease;
 	}
-	.page.fading {
+	/* A page out of view fades and then stops drawing; coming back it is shown
+	   at once and fades in, so the two cross-fade. */
+	.page.off {
 		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity 0.15s ease,
+			visibility 0s linear 0.15s;
 	}
 	.topbar {
 		position: absolute;

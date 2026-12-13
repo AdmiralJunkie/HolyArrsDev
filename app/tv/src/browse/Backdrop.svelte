@@ -1,42 +1,56 @@
 <script lang="ts">
 	// The focused title's art across the whole screen, with a light shade on the
-	// left and along the bottom so the words and rows stay readable. It waits
-	// until focus rests and the picture is decoded before cross-fading, so
-	// moving along a row never waits on a large picture.
+	// left and along the bottom so the words and rows stay readable. In two
+	// steps: a quick 780 px copy once focus rests, then the sharp 1920 px copy
+	// if focus stays. A title seen lately is kept decoded and shows sharp at once.
 	import { onDestroy } from 'svelte';
+	import { artOf, load, ready } from '../lib/artcache.ts';
 
 	// wait: how long focus must rest before the picture changes (0 when a tab changes, so page and art arrive together).
-	let { src, dim = 0, wait = 220 }: { src: string | null; dim?: number; wait?: number } = $props();
+	let { src, dim = 0, wait = 150 }: { src: string | null; dim?: number; wait?: number } = $props();
+
+	const SHARP_AFTER_MS = 500;
 	type Layer = { id: number; src: string; on: boolean };
 	let layers = $state<Layer[]>([]);
 	let next = 0;
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let timers: ReturnType<typeof setTimeout>[] = [];
 	let wanted: string | null = null;
 
 	$effect(() => {
 		const want = src;
 		if (want === wanted) return;
 		wanted = want;
-		clearTimeout(timer);
-		const after = layers.length ? wait : 0;
-		if (after) timer = setTimeout(() => void show(want), after);
-		else void show(want);
-	});
-
-	async function show(want: string | null) {
-		if (!want) {
+		for (const t of timers) clearTimeout(t);
+		timers = [];
+		const art = artOf(want);
+		if (!art) {
 			layers = [];
 			return;
 		}
-		const img = new Image();
-		img.src = want;
+		const first = layers.length ? wait : 0;
+		if (ready(art.sharp)) {
+			later(() => void show(want, art.sharp), first);
+			return;
+		}
+		later(() => void show(want, art.quick), first);
+		if (art.sharp !== art.quick) later(() => void show(want, art.sharp), first + SHARP_AFTER_MS);
+	});
+
+	function later(f: () => void, ms: number) {
+		if (ms <= 0) f();
+		else timers.push(setTimeout(f, ms));
+	}
+
+	async function show(want: string | null, pic: string) {
 		try {
-			await img.decode();
+			await load(pic);
 		} catch {
 			return; // a picture that fails to load keeps the last one
 		}
 		if (want !== wanted) return;
-		const layer: Layer = { id: ++next, src: want, on: false };
+		const top = layers[layers.length - 1];
+		if (top && top.src === pic) return;
+		const layer: Layer = { id: ++next, src: pic, on: false };
 		layers = [...layers.slice(-1), layer];
 		requestAnimationFrame(() =>
 			requestAnimationFrame(() => {
@@ -51,7 +65,9 @@
 		if (at > 0 && layers[at].on) layers = layers.slice(at);
 	}
 
-	onDestroy(() => clearTimeout(timer));
+	onDestroy(() => {
+		for (const t of timers) clearTimeout(t);
+	});
 </script>
 
 {#each layers as l (l.id)}

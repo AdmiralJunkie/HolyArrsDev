@@ -46,7 +46,20 @@ func TMDBArtwork(w http.ResponseWriter, r *http.Request, c *library.ArtworkCache
 		http.NotFound(w, r)
 		return
 	}
-	ServeRemoteArtwork(w, r, c, misses, src, library.ServeArtwork)
+	send := library.ServeArtwork
+	// original?size=1920: a copy made here once at most 1920 pixels wide, for
+	// screens that draw pages at 1920x1080 (TV apps). TMDB's original can be
+	// 4K, which a TV takes long to decode and shows no sharper.
+	if r.PathValue("size") == "original" && r.URL.Query().Get("size") == "1920" {
+		send = func(w http.ResponseWriter, r *http.Request, name, p string) {
+			if n, sp, err := c.Smaller(name, 1920); err == nil && n != name {
+				library.ServeArtworkCached(w, r, n, sp, "private, max-age=31536000, immutable")
+				return
+			}
+			library.ServeArtwork(w, r, name, p)
+		}
+	}
+	ServeRemoteArtwork(w, r, c, misses, src, send)
 }
 
 // TVDBArtwork serves a TheTVDB picture (show search and import matches
