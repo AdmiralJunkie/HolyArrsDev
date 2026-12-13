@@ -260,23 +260,23 @@
 	.skipb {
 		position: relative;
 		flex: none;
-		height: 58px;
+		height: 46px;
 		box-sizing: border-box;
-		padding: 0 29px;
+		padding: 0 22px;
 		border: 2px solid rgb(255 255 255 / 85%);
-		border-radius: 29px;
+		border-radius: 23px;
 		overflow: hidden;
 		background: rgb(0 0 0 / 18%);
 		color: #ffffff;
-		font-size: 19px;
+		font-size: 16px;
 		font-weight: 700;
-		letter-spacing: 0.12em;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		white-space: nowrap;
 		transition: transform 0.15s ease;
 	}
 	.skipb:focus {
-		box-shadow: 0 0 0 4px #ffffff;
+		box-shadow: 0 0 0 3px #ffffff;
 		transform: scale(1.06);
 	}
 	.fill {

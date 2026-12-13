@@ -16,6 +16,7 @@
 	import { signOut, type Me } from '../lib/api.ts';
 	import { dots, runtime } from '../lib/format.ts';
 	import { gridTitles, homeRows, keptLibrary, library, type Title } from '../lib/library.ts';
+	import type { Tab as TabId } from '../browse/Tabs.svelte';
 	import { playing } from '../lib/playing.svelte.ts';
 	import { focus, isBack } from '../lib/remote.ts';
 	import { keys, open } from '../lib/screens.svelte.ts';
@@ -31,8 +32,7 @@
 	const browsing = $derived(playing.mode === 'browse');
 	const all = playing.mode === 'browse';
 	const ROW_H = 440;
-	const REST_MS = 260;
-	const FADE_MS = 170;
+	const FADE_MS = 120;
 
 	let titles = $state<Title[]>(keptLibrary(all) ?? []);
 	let loading = $state(!keptLibrary(all));
@@ -40,6 +40,9 @@
 	let tab = $state<Tab>(kept.tab);
 	let fading = $state(false);
 	let hero = $state<Title | null>(null);
+	let artWait = $state(220);
+	// Each tab's first picture, loaded ahead so a tab change never waits for it.
+	const ahead: HTMLImageElement[] = [];
 	let rowAt = $state(kept.tab === 'home' ? kept.row : 0);
 	let account = $state(false);
 	let toast = $state('');
@@ -47,7 +50,6 @@
 	let grid = $state<Grid | null>(null);
 	let bar: HTMLElement;
 	let before: HTMLElement | null = null;
-	let restTimer: ReturnType<typeof setTimeout> | undefined;
 	let fadeTimer: ReturnType<typeof setTimeout> | undefined;
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -76,6 +78,18 @@
 		return list[Math.min(p.at, list.length - 1)] ?? null;
 	}
 
+	function warm() {
+		ahead.length = 0;
+		for (const t of ['home', 'tv', 'movies'] as TabId[]) {
+			const art = heroOf(t)?.backdrop;
+			if (!art) continue;
+			const img = new Image();
+			img.src = art;
+			img.decode().catch(() => undefined);
+			ahead.push(img);
+		}
+	}
+
 	function restore(onTabs = kept.onTabs) {
 		if (onTabs) return focusTab(tab);
 		if (tab === 'home') {
@@ -91,6 +105,7 @@
 		const wasOnTabs = kept.onTabs;
 		void load().then(async () => {
 			hero = heroOf(tab);
+			warm();
 			await tick();
 			restore(wasOnTabs);
 		});
@@ -116,7 +131,6 @@
 		};
 		keys.handler = mine;
 		return () => {
-			clearTimeout(restTimer);
 			clearTimeout(fadeTimer);
 			clearTimeout(toastTimer);
 			if (keys.handler === mine) keys.handler = null;
@@ -133,12 +147,11 @@
 		toastTimer = setTimeout(() => (toast = ''), 2600);
 	}
 
-	// Resting on a tab for a moment changes the page: fade out, swap, fade in.
+	// Moving onto a tab changes the page straight away: a short fade out, then
+	// the new page and its art fade in together.
 	function rest(t: Tab) {
 		kept.onTabs = true;
-		clearTimeout(restTimer);
-		if (t === tab) return;
-		restTimer = setTimeout(() => switchTo(t), REST_MS);
+		switchTo(t);
 	}
 
 	// OK on a tab: change at once, or, on the tab already showing, go down into its page.
@@ -148,14 +161,17 @@
 	}
 
 	function switchTo(t: Tab, now = false) {
-		clearTimeout(restTimer);
 		clearTimeout(fadeTimer);
-		if (t === tab) return;
+		if (t === tab) {
+			fading = false;
+			return;
+		}
 		fading = true;
 		fadeTimer = setTimeout(
 			() => {
 				tab = t;
 				kept.tab = t;
+				artWait = 0;
 				rowAt = t === 'home' ? kept.row : 0;
 				hero = heroOf(t);
 				fading = false;
@@ -177,6 +193,7 @@
 
 	function rowFocused(i: number, t: Title) {
 		kept.onTabs = false;
+		artWait = 220;
 		kept.row = i;
 		kept.at[rows[i].id] = rows[i].titles.indexOf(t);
 		rowAt = i;
@@ -185,6 +202,7 @@
 
 	function gridFocused(t: Title) {
 		kept.onTabs = false;
+		artWait = 220;
 		hero = t;
 	}
 
@@ -200,7 +218,7 @@
 </script>
 
 <div class="home">
-	<Backdrop src={hero ? hero.backdrop : null} {dim} />
+	<Backdrop src={hero ? hero.backdrop : null} {dim} wait={artWait} />
 
 	<div class="page" class:fading>
 		{#if tab === 'home'}
@@ -288,7 +306,7 @@
 		left: 0;
 		width: 100%;
 		height: 100%;
-		transition: opacity 0.17s ease;
+		transition: opacity 0.12s ease;
 	}
 	.page.fading {
 		opacity: 0;

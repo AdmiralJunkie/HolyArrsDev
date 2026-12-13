@@ -5,6 +5,7 @@
 	import { dots, runtime } from '../lib/format.ts';
 	import { genresOf, gridTitles, posterUrl, type Section, type Sort, type Title } from '../lib/library.ts';
 	import { untrack } from 'svelte';
+	import Icon from '../player/Icon.svelte';
 	import { focus, focusFirst } from '../lib/remote.ts';
 
 	export type GridPlace = { genre: string | null; sort: Sort; at: number };
@@ -95,8 +96,8 @@
 		{#if picked}<span class="pick">· {picked.name} · {dots(picked.year, runtime(picked.runtime), picked.rating)}</span>{/if}
 	</p>
 	<div class="chips">
-		<button class="chip" data-nav data-nav-group="chips" onclick={(e) => open('genre', e)}>Genre: {genre || 'All'} ▾</button>
-		<button class="chip" data-nav data-nav-group="chips" onclick={(e) => open('sort', e)}>Sort: {SORTS[sort]} ▾</button>
+		<button class="chip" data-nav data-nav-group="chips" onclick={(e) => open('genre', e)}>Genre: {genre || 'All'}<Icon name="down" size={24} /></button>
+		<button class="chip" data-nav data-nav-group="chips" onclick={(e) => open('sort', e)}>Sort: {SORTS[sort]}<Icon name="down" size={24} /></button>
 	</div>
 	<div class="window">
 		{#if list.length === 0}
@@ -133,7 +134,7 @@
 			<div class="opts" style="transform: translateY({-Math.max(0, optAt - 9) * 76}px)">
 				{#each choices as c, i (c ?? 'all')}
 					{@const label = picker === 'genre' ? c || 'All' : SORTS[c as Sort]}
-					<button class="opt" class:on={i === chosen} data-nav data-nav-first={i === chosen} onfocus={() => (optAt = i)} onclick={() => choose(c)}>{i === chosen ? '✓ ' : ''}{label}</button>
+					<button class="opt" class:on={i === chosen} data-nav data-nav-first={i === chosen} onfocus={() => (optAt = i)} onclick={() => choose(c)}><span class="tick">{#if i === chosen}<Icon name="check" size={26} />{/if}</span>{label}</button>
 				{/each}
 			</div>
 		</div>
@@ -186,6 +187,18 @@
 		box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
 		font-size: 22px;
 		font-weight: 600;
+	}
+	.chip {
+		display: flex;
+		align-items: center;
+	}
+	.chip :global(svg) {
+		margin: 0 -6px 0 8px;
+	}
+	.tick {
+		display: inline-flex;
+		width: 34px;
+		flex: none;
 	}
 	.chip:focus {
 		background: #ffffff;

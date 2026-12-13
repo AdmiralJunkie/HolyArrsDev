@@ -38,12 +38,22 @@ type GridTitle = {
 	ids?: Record<string, string> | null;
 };
 
-/** A poster at the small size the server keeps (250 px wide), sharp at TV poster size. */
+/**
+ * A poster as the server stores it (TMDB's 500 px wide), not the 250 px
+ * thumbnail: the TV shows posters at 180 to 230 px on a 4K panel, where the
+ * thumbnail looked soft. Only posters on screen are drawn, so the cost stays small.
+ */
 export function posterUrl(src: string | null): string | null {
-	if (!src) return null;
+	return src ? own(src) : null;
+}
+
+/**
+ * A backdrop at TMDB's full size instead of 1280 px, which the TV stretched
+ * across 1920 and looked soft. Backdrop decodes it off screen before showing it.
+ */
+export function bigArt(src: string | null): string | null {
 	const u = own(src);
-	if (!u) return null;
-	return /\/api\/v1\/artwork\//.test(u) && !/size=/.test(u) ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'size=250' : u;
+	return u ? u.replace('/w1280/', '/original/') : null;
 }
 
 function titleOf(t: GridTitle): Title {
@@ -54,7 +64,7 @@ function titleOf(t: GridTitle): Title {
 		year: t.year,
 		overview: t.overview,
 		poster: t.artwork && t.artwork.length ? t.artwork[0] : null,
-		backdrop: t.backdrop ? own(t.backdrop) : null,
+		backdrop: bigArt(t.backdrop ?? null),
 		logo: t.logo ? own(t.logo) : null,
 		genres: t.genres || [],
 		runtime: t.runtime_minutes,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { genresOf, gridTitles, homeRows, posterUrl, type Title } from './library.ts';
+import { bigArt, genresOf, gridTitles, homeRows, posterUrl, type Title } from './library.ts';
 
 const t = (id: number, kind: 'movie' | 'show', name: string, addedAt = '', genres: string[] = [], poster: string | null = null): Title => ({
 	id,
@@ -31,11 +31,16 @@ describe('library rows', () => {
 	});
 });
 
-describe('posters', () => {
-	it('asks the server for its small copy of its own artwork', () => {
-		expect(posterUrl('/api/v1/artwork/ab12.jpg')).toBe('/api/v1/artwork/ab12.jpg?size=250');
-		expect(posterUrl('/api/v1/artwork/ab12.jpg?v=3')).toBe('/api/v1/artwork/ab12.jpg?v=3&size=250');
+describe('posters and art', () => {
+	it('uses the stored poster, not the 250 px thumbnail', () => {
+		expect(posterUrl('/api/v1/artwork/ab12.jpg')).toBe('/api/v1/artwork/ab12.jpg');
 		expect(posterUrl('https://image.tmdb.org/t/p/w500/x.jpg')).toBe('https://image.tmdb.org/t/p/w500/x.jpg');
 		expect(posterUrl(null)).toBeNull();
+	});
+	it('asks for backdrops at full size', () => {
+		expect(bigArt('/api/v1/artwork/tmdb/w1280/b.jpg')).toBe('/api/v1/artwork/tmdb/original/b.jpg');
+		expect(bigArt('https://image.tmdb.org/t/p/w1280/b.jpg')).toBe('https://image.tmdb.org/t/p/original/b.jpg');
+		expect(bigArt('/api/v1/artwork/ab12.jpg')).toBe('/api/v1/artwork/ab12.jpg');
+		expect(bigArt(null)).toBeNull();
 	});
 });

@@ -5,9 +5,8 @@
 	// moving along a row never waits on a large picture.
 	import { onDestroy } from 'svelte';
 
-	let { src, dim = 0 }: { src: string | null; dim?: number } = $props();
-
-	const REST_MS = 220;
+	// wait: how long focus must rest before the picture changes (0 when a tab changes, so page and art arrive together).
+	let { src, dim = 0, wait = 220 }: { src: string | null; dim?: number; wait?: number } = $props();
 	type Layer = { id: number; src: string; on: boolean };
 	let layers = $state<Layer[]>([]);
 	let next = 0;
@@ -19,7 +18,9 @@
 		if (want === wanted) return;
 		wanted = want;
 		clearTimeout(timer);
-		timer = setTimeout(() => void show(want), layers.length ? REST_MS : 0);
+		const after = layers.length ? wait : 0;
+		if (after) timer = setTimeout(() => void show(want), after);
+		else void show(want);
 	});
 
 	async function show(want: string | null) {
@@ -70,7 +71,7 @@
 		height: 1080px;
 		object-fit: cover;
 		opacity: 0;
-		transition: opacity 0.4s ease;
+		transition: opacity 0.3s ease;
 	}
 	.art.on {
 		opacity: 1;
