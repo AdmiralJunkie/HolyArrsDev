@@ -449,7 +449,25 @@ func jellyfinOpen(ctx context.Context, w http.ResponseWriter, tg playerTarget, p
 	if !ok {
 		return false
 	}
-	if want.like == nil || want.audio != nil || want.subtitle != nil {
+	if want.like == nil {
+		// Defaults the device can't take as they are (TrueHD audio, picture
+		// subtitles) are swapped for a same-language track that it can, so
+		// Jellyfin keeps the picture as it is (player_prefer.go).
+		audio, subtitle, changed := preferTracks(src, ps.tracks, want.can, want.audio != nil, want.subtitle != nil)
+		if !changed {
+			return true
+		}
+		if audio != nil {
+			want.audio = audio
+		}
+		if subtitle != nil {
+			want.subtitle = subtitle
+		}
+		*ps = playSession{id: ps.id, user: ps.user, server: ps.server, srv: ps.srv, in: ps.in, item: ps.item, skip: ps.skip}
+		_, ok = jellyfinStream(ctx, w, tg, ps, want)
+		return ok
+	}
+	if want.audio != nil || want.subtitle != nil {
 		return true
 	}
 	remAudio, remSubs := jellyfinRemember(ctx, tg, ps.in)

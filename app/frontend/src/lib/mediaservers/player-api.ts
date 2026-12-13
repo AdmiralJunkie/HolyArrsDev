@@ -12,7 +12,7 @@ export type EpisodePick = { season: number; episode: number };
  */
 export type Started = { play: string; url: string; method: 'direct' | 'transcode'; server: number; title: string; runtime_ticks: number; start_ticks: number; episode?: Episode; next?: Episode | null; tracks?: Tracks };
 /** HolyArrsDev: an audio or subtitle track of a play (index: the server's stream index; text: subtitles the player draws). */
-export type Track = { index: number; language?: string; title: string; codec?: string; channels?: number; default?: boolean; forced?: boolean; hearing_impaired?: boolean; text?: boolean; external?: boolean };
+export type Track = { index: number; language?: string; title: string; name?: string; profile?: string; codec?: string; channels?: number; default?: boolean; forced?: boolean; hearing_impaired?: boolean; text?: boolean; external?: boolean };
 /** A play's tracks and the ones playing (-1: none); burned: the subtitles are in the picture; max_bitrate 0: played as it is. */
 export type Tracks = { audio: Track[]; subtitles: Track[]; audio_index: number; subtitle_index: number; burned: boolean; video: string; source_bitrate: number; max_bitrate: number; remux?: boolean };
 /** A track the episode before played, for the next one's (rel: its place among its kind). */
