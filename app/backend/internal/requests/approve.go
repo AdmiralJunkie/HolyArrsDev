@@ -45,11 +45,30 @@ type ApproveOptions struct {
 	// can ask for (empty: as asked). Going from the main copy to an extra
 	// copy (4K) or back changes which copy is added.
 	Quality string `json:"quality"`
+	// AlsoCopies are further copies of a movie or show the approver adds with
+	// this one, which nobody asked for in an ask of their own.
+	AlsoCopies []AlsoCopy `json:"also_copies"`
 
 	// chosen: the approver picked the quality or the Pick rules, so a copy
 	// already there that cannot take them is said, not passed over.
 	chosen bool
 }
+
+// AlsoCopy is one further copy added with an approval: its line of what
+// people can ask for, and the approver's Pick rules and Library folder (zero
+// values as for an ask of that line).
+type AlsoCopy struct {
+	Quality         string `json:"quality"`
+	PickRulesID     int64  `json:"pick_rules_id"`
+	LibraryFolderID int64  `json:"library_folder_id"`
+
+	// added: put in already, before the ask's own copy.
+	added bool
+}
+
+// AlsoNotAdded is said to an approver whose ask was approved but whose
+// further copy could not be added.
+const AlsoNotAdded = "The request was approved, but the other copy could not be added. Add it from the title's page."
 
 // AlbumSongs are the songs of one album an approver keeps.
 type AlbumSongs struct {
@@ -87,6 +106,9 @@ func (s *Service) decide(ctx context.Context, id int64, by Person, opt ApproveOp
 		}
 	}
 	a, kept, err := s.decideAsk(ctx, id, by, opt, auto)
+	if err == nil && !s.addAlso(ctx, a, opt.AlsoCopies, by) {
+		return a, AlsoNotAdded, nil
+	}
 	if kept {
 		return a, CopyKept, err
 	}
@@ -124,9 +146,10 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 	// The line approved: the one asked for, or the approver's pick (any line
 	// of the kind, shown or not), with its name as it is now.
 	var line QualityLine
+	var lines []QualityLine
 	hasLine := false
 	if a.Kind != "artist" {
-		lines, err := qualityLines(ctx, db, set, a.Kind)
+		lines, err = qualityLines(ctx, db, set, a.Kind)
 		if err != nil {
 			return a, false, err
 		}
@@ -138,6 +161,9 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 			}
 		}
 		line, hasLine = lineByID(lines, want)
+		if err := checkAlso(ctx, db, lines, a.Kind, want, opt.AlsoCopies); err != nil {
+			return a, false, err
+		}
 	}
 	opt.chosen = opt.chosen || opt.PickRulesID != 0
 	// Claim the ask first: only one decision wins, and only the winner adds
@@ -221,6 +247,23 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 			opt.AudioLanguages = nil
 		}
 	}
+	// A 4K ask approved with the main copy too: the main copy goes in first,
+	// so the title is added as it would be had both been asked for (main
+	// copy, 4K beside it). addAlso finds it there afterwards.
+	if a.FourK {
+		early, cancel := context.WithTimeout(context.WithoutCancel(ctx), approveAddLimit)
+		for i, c := range opt.AlsoCopies {
+			if l, ok := lineByID(lines, c.Quality); ok && c.Quality != QualityFourK {
+				if err := s.addOneCopy(early, a, set, l, c, by); err != nil {
+					log.Printf("asks: main copy %s of ask %d: %v", c.Quality, a.ID, err)
+				} else {
+					// Shared with the caller's slice: addAlso skips it.
+					opt.AlsoCopies[i].added = true
+				}
+			}
+		}
+		cancel()
+	}
 	var tid int64
 	var kept bool
 	switch a.Kind {
@@ -293,6 +336,76 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 	}
 	got, err := get(ctx, s.Store.Read(), a.ID)
 	return got, kept, err
+}
+
+// checkAlso refuses further copies that could not be added, before the ask is
+// decided.
+func checkAlso(ctx context.Context, db querier, lines []QualityLine, kind, approved string, also []AlsoCopy) error {
+	// One copy a line, the approved one included, so no more copies than lines.
+	seen := map[string]bool{approved: true}
+	for _, c := range also {
+		if _, ok := lineByID(lines, c.Quality); !ok || seen[c.Quality] {
+			return ErrQualityNotOffered
+		}
+		seen[c.Quality] = true
+		if c.Quality != QualityFourK {
+			continue
+		}
+		if ok, err := FourKReady(ctx, db, kind); err != nil {
+			return err
+		} else if !ok {
+			return ErrNoFourKRules
+		}
+	}
+	return nil
+}
+
+// addAlso adds the further copies of an approved movie or show the way an ask
+// of each line would. It says false when one could not be added.
+func (s *Service) addAlso(ctx context.Context, a domain.Ask, also []AlsoCopy, by Person) bool {
+	if len(also) == 0 || a.Kind == "artist" || a.State != domain.AskApproved || a.TitleID == nil {
+		return true
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), approveAddLimit)
+	defer cancel()
+	set, err := ReadSettings(ctx, s.Store.Read())
+	if err != nil {
+		log.Printf("asks: further copies of ask %d: %v", a.ID, err)
+		return false
+	}
+	lines, err := qualityLines(ctx, s.Store.Read(), set, a.Kind)
+	if err != nil {
+		log.Printf("asks: further copies of ask %d: %v", a.ID, err)
+		return false
+	}
+	ok := true
+	for _, c := range also {
+		l, found := lineByID(lines, c.Quality)
+		if !found || c.added {
+			continue
+		}
+		if err := s.addOneCopy(ctx, a, set, l, c, by); err != nil {
+			log.Printf("asks: further copy %s of ask %d: %v", c.Quality, a.ID, err)
+			ok = false
+		}
+	}
+	return ok
+}
+
+// addOneCopy adds one further copy of ask a's title the way an ask of line l
+// would. A copy already there is left as it is.
+func (s *Service) addOneCopy(ctx context.Context, a domain.Ask, set Settings, l QualityLine, c AlsoCopy, by Person) error {
+	b := a
+	withQuality(&b, l)
+	b.LibraryFolderID = nil
+	opt := ApproveOptions{PickRulesID: c.PickRulesID, LibraryFolderID: c.LibraryFolderID, chosen: c.PickRulesID != 0}
+	var err error
+	if b.Kind == "show" {
+		_, _, err = s.addShowForAsk(ctx, b, set, opt, by)
+	} else {
+		_, _, err = s.addForAsk(ctx, b, set, opt, by)
+	}
+	return err
 }
 
 // approveAddLimit is how long adding an approved title may take. A lookup the
