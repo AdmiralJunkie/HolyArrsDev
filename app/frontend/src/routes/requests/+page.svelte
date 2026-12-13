@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { createOfferUndo } from '#lib/requests/offer-undo.ts';
+	import { createOfferUndo } from '#lib/requests/index.ts';
 	import PersonText from '#lib/ui/PersonText.svelte';
 	import { createAskChoices, qualityTag } from '#lib/requests/index.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';

@@ -1,7 +1,6 @@
 <script lang="ts">
 	// Sheet that puts the file in the Library beside the held Release that would replace it.
 	import Sheet from '#lib/ui/Sheet.svelte';
-	import { stepLabel } from '#lib/downloads/index.ts';
 	import ReleaseTags from './ReleaseTags.svelte';
 	import { api, message, ApiError } from '#lib/core/api.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -12,7 +11,7 @@
 	import { chosenToast } from './chosen-toast.ts';
 	import { distinct, factOf, factOfFiles, facts, type HeldBetter } from './held-better.ts';
 
-	let { open = $bindable(false), name, held, onchosen }: { open?: boolean; name: string; held: HeldBetter[]; onchosen?: () => void } = $props();
+	let { open = $bindable(false), name, held, stepLabel, onchosen }: { open?: boolean; name: string; held: HeldBetter[]; stepLabel: (q: string) => string; onchosen?: () => void } = $props();
 
 	let busyId = $state(0);
 	// A Release the rules now refuse needs a second click, as in Choose a release.
