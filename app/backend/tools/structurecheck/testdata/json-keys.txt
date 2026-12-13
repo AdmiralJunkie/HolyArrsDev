@@ -2289,6 +2289,7 @@ title_kind
 title_language
 title_layer
 title_name
+title_original
 titles
 tls
 tmdb
