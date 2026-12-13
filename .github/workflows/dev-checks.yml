@@ -87,6 +87,9 @@ jobs:
           - name: webserver
             ref: ''
             run: go test -timeout 40m ./app/backend/internal/core/webserver/...
+          - name: discover
+            ref: ''
+            run: go test -timeout 40m ./app/backend/internal/discover/...
           - name: shows
             ref: ''
             run: go test -timeout 40m ./app/backend/internal/shows/... ./app/backend/internal/mediafiles/...
