@@ -10,7 +10,7 @@ import (
 
 // TestDualNoLanguageNotOriginal: DUAL or MULTi with no language word
 // says the release has more than one audio language, so it is not read as
-// the original language alone (#797). It gets a warning while the original
+// the original language alone. It gets a warning while the original
 // language is acceptable or wanted. A profile that turned the original off
 // and does not want it has nothing that confirms a wanted language (#1789). Bare DUAL keeps the warning: original plus English.
 func TestDualNoLanguageNotOriginal(t *testing.T) {
