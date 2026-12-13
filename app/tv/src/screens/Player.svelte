@@ -261,9 +261,11 @@
 		else video.pause();
 	}
 
+	// Skip from the stub (controls hidden) skips without opening the controls, as in the web player.
 	function skipPart() {
+		const fromStub = !awake;
 		if (part) video.currentTime = part.to;
-		wake(true);
+		if (!fromStub) wake(true);
 	}
 
 	async function leave() {
@@ -479,14 +481,16 @@
 			else if (code === KEY.right) seekBy(SEEK);
 			else if (code === KEY.ok) toggle();
 			else if (code === KEY.down) focus(root.querySelector<HTMLElement>('[data-dock="button"]'));
-			else if (code === KEY.up) {
-				const n = root.querySelector<HTMLElement>('[data-dock="next"]');
-				if (n) focus(n);
-			}
+			else if (code === KEY.up) focus(root.querySelector<HTMLElement>('[data-dock="next"]') || root.querySelector<HTMLElement>('[data-dock="back"]'));
 			return true;
 		}
 		if (where === 'next') {
 			if (code === KEY.down) focus(root.querySelector<HTMLElement>('[data-dock="scrub"]'));
+			else if (code === KEY.up) focus(root.querySelector<HTMLElement>('[data-dock="back"]'));
+			return code !== KEY.ok;
+		}
+		if (where === 'back') {
+			if (code === KEY.down) focus(root.querySelector<HTMLElement>('[data-dock="next"]') || root.querySelector<HTMLElement>('[data-dock="scrub"]'));
 			return code !== KEY.ok;
 		}
 		// The dock's buttons.
@@ -594,7 +598,7 @@
 	{/if}
 
 	<div class="top">
-		<PlayerTitle name={title} ep={nowEp ? epCode(nowEp) + (nowEp.name ? ' · ' + nowEp.name : '') : ''} {logo} known={logoKnown} />
+		<PlayerTitle name={title} ep={nowEp ? epCode(nowEp) + (nowEp.name ? ' · ' + nowEp.name : '') : ''} {logo} known={logoKnown} onclose={() => void leave()} />
 	</div>
 
 	{#if phase === 'playing' && !ending}

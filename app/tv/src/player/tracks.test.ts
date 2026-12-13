@@ -18,6 +18,8 @@ describe('settings words and rules', () => {
 		expect(trackName({ index: 3, language: 'eng', title: '', forced: true })).toBe('English · Forced');
 		expect(trackName({ index: 4, title: '' })).toBe('Track 4');
 		expect(audioLine({ index: 1, title: '', channels: 6, codec: 'eac3' })).toBe('5.1 · EAC3');
+		expect(audioLine({ index: 1, title: '', language: 'eng', name: 'Dolby Atmos 7.1 Mix', profile: 'Dolby TrueHD + Dolby Atmos', channels: 8, codec: 'truehd' })).toBe('Dolby Atmos 7.1 Mix · 7.1 · Dolby TrueHD + Dolby Atmos');
+		expect(audioLine({ index: 2, title: '', language: 'eng', name: 'English', channels: 2, codec: 'ac3' })).toBe('Stereo · AC3');
 	});
 	test('start options by quality', () => {
 		expect(startTracks(10, 50, can, {})).toMatchObject({ transcode: true, maxBitrate: 10e6 });

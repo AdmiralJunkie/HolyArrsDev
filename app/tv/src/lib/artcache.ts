@@ -1,7 +1,7 @@
-// Background pictures in two steps: a quick 780 px copy as soon as focus
-// rests, then a sharp 1920 px copy (made by HolyArrs, the most a TV app's
-// 1920x1080 page can show) once focus has stayed a little longer. The last
-// few sharp ones stay decoded, so coming back to a title is instant.
+// Background pictures at 1920 px, a copy HolyArrs makes once from TMDB's
+// original (the most a TV app's 1920x1080 page can show). The last few stay
+// decoded, so coming back to a title is instant, and the ones beside the
+// focused title are downloaded ahead.
 import { root } from './api.ts';
 
 // TMDB pictures, direct or already through HolyArrs: the file name.
@@ -53,10 +53,10 @@ export async function load(src: string): Promise<void> {
 	while (decoded.size > KEEP) decoded.delete(decoded.keys().next().value as string);
 }
 
-/** Starts downloading the quick copies of titles near the focused one, without decoding them. */
+/** Starts downloading the backgrounds of titles near the focused one, without decoding them. */
 export function warm(srcs: (string | null)[]): void {
 	for (const s of srcs) {
 		const a = artOf(s);
-		if (a) new Image().src = a.quick;
+		if (a && !decoded.has(a.sharp)) new Image().src = a.sharp;
 	}
 }

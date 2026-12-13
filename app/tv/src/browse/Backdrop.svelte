@@ -1,15 +1,14 @@
 <script lang="ts">
 	// The focused title's art across the whole screen, with a light shade on the
-	// left and along the bottom so the words and rows stay readable. In two
-	// steps: a quick 780 px copy once focus rests, then the sharp 1920 px copy
-	// if focus stays. A title seen lately is kept decoded and shows sharp at once.
+	// left and along the bottom so the words and rows stay readable. It is the
+	// 1920 px copy HolyArrs keeps (the most a TV app's page shows), shown once
+	// focus rests; a title seen lately is kept decoded and shows at once.
 	import { onDestroy } from 'svelte';
 	import { artOf, load, ready } from '../lib/artcache.ts';
 
 	// wait: how long focus must rest before the picture changes (0 when a tab changes, so page and art arrive together).
 	let { src, dim = 0, wait = 150 }: { src: string | null; dim?: number; wait?: number } = $props();
 
-	const SHARP_AFTER_MS = 500;
 	type Layer = { id: number; src: string; on: boolean };
 	let layers = $state<Layer[]>([]);
 	let next = 0;
@@ -27,13 +26,7 @@
 			layers = [];
 			return;
 		}
-		const first = layers.length ? wait : 0;
-		if (ready(art.sharp)) {
-			later(() => void show(want, art.sharp), first);
-			return;
-		}
-		later(() => void show(want, art.quick), first);
-		if (art.sharp !== art.quick) later(() => void show(want, art.sharp), first + SHARP_AFTER_MS);
+		later(() => void show(want, art.sharp), layers.length && !ready(art.sharp) ? wait : 0);
 	});
 
 	function later(f: () => void, ms: number) {

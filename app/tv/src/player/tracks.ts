@@ -81,16 +81,24 @@ export function trackName(tr: Track): string {
 	return name;
 }
 
-/** An audio track's line under its name: 5.1 · EAC3. */
+/** The track's own name in the file ("Dolby Atmos 7.1 Mix", "Commentary by the director"), unless it only repeats the language. */
+function ownName(tr: Track): string {
+	const n = (tr.name || '').trim();
+	if (!n) return '';
+	const lang = languageName(tr.language).toLowerCase();
+	return n.toLowerCase() === lang || n.toLowerCase() === (tr.language || '').toLowerCase() ? '' : n;
+}
+
+/** An audio track's line under its language: Dolby Atmos 7.1 Mix · 7.1 · Dolby TrueHD + Dolby Atmos (else the codec: EAC3). */
 export function audioLine(tr: Track): string {
 	const ch = tr.channels || 0;
 	const layout = ch === 1 ? 'Mono' : ch === 2 ? 'Stereo' : ch >= 6 ? `${ch - 1}.1` : ch ? String(ch) : '';
-	return [layout, codecName(tr.codec)].filter(Boolean).join(' · ');
+	return [ownName(tr), layout, tr.profile || codecName(tr.codec)].filter(Boolean).join(' · ');
 }
 
-/** A subtitle track's line: SRT, or PGS · Picture subtitles restart the video. */
+/** A subtitle track's line: Forced PGS · PGS · Picture subtitles restart the video. */
 export function subtitleLine(tr: Track): string {
-	return [codecName(tr.codec), tr.external ? 'Separate file' : '', tr.text ? '' : 'Picture subtitles restart the video'].filter(Boolean).join(' · ');
+	return [ownName(tr), codecName(tr.codec), tr.external ? 'Separate file' : '', tr.text ? '' : 'Picture subtitles restart the video'].filter(Boolean).join(' · ');
 }
 
 /** A quality's name: Auto, Original, 20 Mbps. */

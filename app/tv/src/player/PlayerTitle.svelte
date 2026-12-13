@@ -7,7 +7,7 @@
 	// it shows as a black box.
 	import Icon from './Icon.svelte';
 
-	let { name, ep = '', logo = null, known = false }: { name: string; ep?: string; logo?: string | null; known?: boolean } = $props();
+	let { name, ep = '', logo = null, known = false, onclose }: { name: string; ep?: string; logo?: string | null; known?: boolean; onclose: () => void } = $props();
 
 	let failed = $state(false);
 	let dark = $state(false);
@@ -50,7 +50,8 @@
 </script>
 
 <div class="ptitle">
-	<span class="back" aria-hidden="true"><Icon name="back" size={35} /></span>
+	<!-- Up from the progress bar (or the Next card) reaches it; OK leaves the player. -->
+	<button type="button" class="back" data-dock="back" aria-label="Back" onclick={onclose}><Icon name="back" size={35} /></button>
 	<div class="words">
 		{#if shown}
 			<img class="logo" class:dark src={shown} alt={name} onload={(e) => checkDark(e.currentTarget as HTMLImageElement)} onerror={() => (failed = true)} />
@@ -81,6 +82,13 @@
 		border: 2px solid rgb(255 255 255 / 12%);
 		background: rgb(18 18 26 / 74%);
 		color: #ffffff;
+		transition: transform 0.15s ease;
+	}
+	.back:focus {
+		background: #ffffff;
+		color: #111111;
+		box-shadow: 0 0 0 4px #ffffff;
+		transform: scale(1.08);
 	}
 	.words {
 		display: flex;

@@ -90,11 +90,7 @@
 
 <div class="page" bind:this={page}>
 	{#if art}
-		<!-- the quick copy at once, the sharp 1920 copy fading in over it when it arrives -->
-		<img class="backdrop" src={art.quick} alt="" />
-		{#if art.sharp !== art.quick}
-			<img class="backdrop sharp" class:in={sharpIn} src={art.sharp} alt="" onload={() => (sharpIn = true)} />
-		{/if}
+		<img class="backdrop sharp" class:in={sharpIn} src={art.sharp} alt="" onload={() => (sharpIn = true)} />
 	{/if}
 	<div class="fade"></div>
 
