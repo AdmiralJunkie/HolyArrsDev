@@ -43,3 +43,9 @@ func markArtwork(ctx context.Context, s *database.Store, serverID int64, ratingK
 		return err
 	})
 }
+
+// forgetArtwork drops what was copied.
+func forgetArtwork(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, "DELETE FROM media_artwork")
+	return err
+}

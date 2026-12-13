@@ -573,8 +573,8 @@ department
 description
 desktop
 detail
-details_link
 details
+details_link
 details_source
 dev
 dev_dir
@@ -1070,6 +1070,7 @@ installed_version
 instanceName
 interval
 ip
+ips
 isAlias
 isAvailable
 isDrc
@@ -1141,6 +1142,8 @@ last_air_date
 last_check
 last_checked
 last_error
+last_external_address_v4
+last_external_address_v6
 last_failure
 last_good
 last_grab
@@ -1597,9 +1600,11 @@ overridable
 overrides
 overview
 overviewTranslations
+own
 own_copy
 own_keys_note
 own_only
+own_state
 owned
 owned_on
 owned_titles
@@ -1975,6 +1980,7 @@ runtime_seconds
 s
 sabnzbd
 salt
+same
 same_as
 sample_rate
 savePath
@@ -2088,6 +2094,7 @@ services
 sessionId
 session_down
 session_up
+setting
 settings
 setup_recent
 severity

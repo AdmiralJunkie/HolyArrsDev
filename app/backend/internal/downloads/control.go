@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
@@ -636,8 +635,7 @@ func (s *Sabnzbd) MoveTop(ctx context.Context, id string) error {
 	return nil
 }
 
-// SetSpeedLimit caps the download speed. The value carries a K so SABnzbd reads
-// it as a rate and not a percent. Usenet has no upload.
+// SetSpeedLimit caps the download speed; the K makes SABnzbd read a rate, not a percent.
 func (s *Sabnzbd) SetSpeedLimit(ctx context.Context, down, _ int64) error {
 	v := "0"
 	if down > 0 {
@@ -704,10 +702,6 @@ func (s *Sabnzbd) Retry(ctx context.Context, id string) (string, error) {
 	}
 	return id, nil
 }
-
-// RedactURLs swaps every address in free text for its scheme and host, so a
-// passkey never leaves the client's answer.
-func RedactURLs(msg string) string { return redactURLs(msg) }
 
 // qbitStartStop sends the 5.x action and falls back to the 4.x name.
 func (q *Qbittorrent) qbitStartStop(ctx context.Context, hashes string, start bool) error {

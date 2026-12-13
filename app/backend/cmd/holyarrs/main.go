@@ -40,10 +40,8 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/migrate"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
-
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
-
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/files"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/logs"

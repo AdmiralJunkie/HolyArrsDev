@@ -69,9 +69,7 @@ type IPDownloader struct {
 
 // Setting is the saved choice; unsaved, HOLYARRS_IP_CHECK=off turns it off.
 func (c *IPCheck) Setting(ctx context.Context) string {
-	var v string
-	_ = c.Store.Read().QueryRowContext(ctx, "SELECT value FROM settings WHERE grp = 'this_app' AND key = ?", ipSetting).Scan(&v)
-	switch v {
+	switch v := database.SettingOr(ctx, c.Store.Read(), "this_app", ipSetting, ""); v {
 	case ipShow, ipWarn, ipOff:
 		return v
 	}

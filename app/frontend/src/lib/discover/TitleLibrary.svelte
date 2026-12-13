@@ -516,7 +516,6 @@
 				{:else}<p class="muted">{t('discover.titleLibrary.nothingHasHappenedYet')}</p>{/each}
 			</div>
 			{#if ownedRows.length > 5}<button type="button" class="lib-link" onclick={() => (libAll = !libAll)}>{libAll ? t('discover.titleLibrary.showLess') : t('discover.titleLibrary.showAll', { n: ownedRows.length })}</button>{/if}
-
 			{#if manage}
 				<h3 class="lib-h">{t('discover.titleLibrary.settings')}</h3>
 				<div class="lib-rows">

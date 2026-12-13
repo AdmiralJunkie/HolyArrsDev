@@ -54,7 +54,7 @@ func SaveArtworkMode(ctx context.Context, s *database.Store, mode string, by dom
 		if database.SettingOr(ctx, tx, watchGroup, artworkKey, ArtworkOff) == mode {
 			return nil
 		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM media_artwork"); err != nil {
+		if err := forgetArtwork(ctx, tx); err != nil {
 			return err
 		}
 		return database.PutSetting(tx, watchGroup, artworkKey, mode, by, time.Now().UTC())

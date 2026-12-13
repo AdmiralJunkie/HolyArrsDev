@@ -718,7 +718,6 @@ var routeOwners = map[string]Owner{
 	"POST /api/v1/titles/{id}/seasons/{number}/pack-next": shows,
 	"GET /api/v1/titles/{id}/episodes":                    shows,
 	"PUT /api/v1/episodes/{id}":                           shows,
-
 	// Music.
 	"POST /api/v1/artists":              music,
 	"GET /api/v1/artists/lookup":        music,
@@ -731,7 +730,6 @@ var routeOwners = map[string]Owner{
 	"GET /api/v1/albums/{id}/tracks":    music,
 	"GET /api/v1/albums/{id}/cover":     music,
 	"PUT /api/v1/albums/{id}":           music,
-
 	// Subtitles (4.16).
 	"GET /api/v1/settings/subtitles":            subtitles,
 	"PUT /api/v1/settings/subtitles":            subtitles,
@@ -755,13 +753,11 @@ var routeOwners = map[string]Owner{
 	"PUT /api/v1/subtitle-sites/{id}":           subtitles,
 	"DELETE /api/v1/subtitle-sites/{id}":        subtitles,
 	"POST /api/v1/subtitle-sites/{id}/test":     subtitles,
-
 	// Subtitle translation.
 	"GET /api/v1/settings/subtitles/translator":       subtitles,
 	"PUT /api/v1/settings/subtitles/translator":       subtitles,
 	"POST /api/v1/settings/subtitles/translator/test": subtitles,
 	"POST /api/v1/files/{id}/subtitles/translate":     subtitles,
-
 	// Requests: asks, limits, and the messages about asks. The follows go with the title's part:
 	// they put its dates on the calendar, so they keep working while the Requests are off.
 	"GET /api/v1/asks":                               wishlist,
@@ -796,7 +792,6 @@ var routeOwners = map[string]Owner{
 	"POST /api/v1/settings/asks/streaming-cleanup":   wishlist,
 	"GET /api/v1/messages":                           wishlist,
 	"POST /api/v1/messages/read":                     wishlist,
-
 	// Reports: problems people report with titles in the Library.
 	"GET /api/v1/reports":              Core,
 	"POST /api/v1/reports":             Core,

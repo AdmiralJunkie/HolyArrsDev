@@ -153,3 +153,15 @@ func SetTitleArtwork(ctx context.Context, tx *sql.Tx, titleID int64, art, now, b
 	_, err := tx.ExecContext(ctx, "UPDATE titles SET artwork = ?, updated_at = ?, updated_by = ? WHERE id = ?", art, now, by, titleID)
 	return err
 }
+
+// TitleImageLinks reads a title's stored backdrop and poster address.
+func TitleImageLinks(ctx context.Context, q database.Querier, titleID int64) (backdrop, poster string, err error) {
+	err = q.QueryRowContext(ctx, "SELECT backdrop, poster_url FROM titles WHERE id = ?", titleID).Scan(&backdrop, &poster)
+	return backdrop, poster, err
+}
+
+// SetTitleBackdrop stores a title's backdrop link.
+func SetTitleBackdrop(ctx context.Context, tx *sql.Tx, titleID int64, link, now, actor string) error {
+	_, err := tx.ExecContext(ctx, "UPDATE titles SET backdrop = ?, updated_at = ?, updated_by = ? WHERE id = ?", link, now, actor, titleID)
+	return err
+}

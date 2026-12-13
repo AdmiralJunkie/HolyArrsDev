@@ -696,7 +696,6 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/schedules":             webserver.PermManageLibrary,
 	"POST /api/v1/schedules/{kind}/run": webserver.PermManageLibrary,
 	"PUT /api/v1/schedules/{kind}":      webserver.PermSettings,
-
 	// The arr API: one row per method on each prefix;
 	// every route behind them reads or changes the Library.
 	"GET /sonarr/":    webserver.PermManageLibrary,
@@ -716,7 +715,6 @@ var RoutePerms = map[string]webserver.Perm{
 	"PUT /api/v1/settings/old-app-api":                webserver.PermSettings,
 	"POST /api/v1/settings/old-app-api/keys/{side}":   webserver.PermSettings,
 	"DELETE /api/v1/settings/old-app-api/keys/{side}": webserver.PermSettings,
-
 	// The move tool: reading an old app's setup reaches other
 	// machines with keys the owner types and keeps what it read, so it is
 	// for the owner and admins with a password sign-in and the admin scope.
@@ -740,13 +738,11 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/migrate/moves/{id}/report": webserver.NeedUsers,
 	"POST /api/v1/migrate/moves/{id}/undo":  webserver.NeedUsers,
 	"DELETE /api/v1/migrate/moves/{id}":     webserver.NeedUsers,
-
 	// Subtitle translation with the owner's own translator.
 	"GET /api/v1/settings/subtitles/translator":       webserver.PermSettings,
 	"PUT /api/v1/settings/subtitles/translator":       webserver.PermSettings,
 	"POST /api/v1/settings/subtitles/translator/test": webserver.PermSettings,
 	"POST /api/v1/files/{id}/subtitles/translate":     webserver.PermManageLibrary,
-
 	// Reports: anyone signed in reports a problem and sees their own; fixing and opening again needs manage_library.
 	"GET /api/v1/reports":              webserver.NeedSignedIn,
 	"POST /api/v1/reports":             webserver.NeedSignedIn,

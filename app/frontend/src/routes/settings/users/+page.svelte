@@ -505,7 +505,6 @@
 	<NewPeopleCard people={newPeople} {permWord} {isOwner} onsaved={savedNewPeople} onapplied={load} />
 
 	{#if hasData}<HiddenCard people={names} />{/if}
-
 	<InviteLinks {isOwner} {invites} {roleWord} onchange={load} />
 {/if}
 

@@ -30,7 +30,7 @@ func (s *Service) TitlePicture(ctx context.Context, titleID int64, kind string) 
 	if art, err = mediafiles.TitleArtwork(ctx, s.Store.Read(), titleID); err != nil {
 		return "", nil, err
 	}
-	if err = s.Store.Read().QueryRowContext(ctx, "SELECT backdrop, poster_url FROM titles WHERE id = ?", titleID).Scan(&backdrop, &poster); err != nil {
+	if backdrop, poster, err = mediafiles.TitleImageLinks(ctx, s.Store.Read(), titleID); err != nil {
 		return "", nil, err
 	}
 	name, src := "", backdrop
@@ -95,12 +95,11 @@ func (s *Service) SetServerPicture(ctx context.Context, titleID int64, kind stri
 	now := database.FormatTime(s.now())
 	return name, s.Store.Write(ctx, func(tx *sql.Tx) error {
 		// Unpin the picture this one replaces, or it would be put back.
-		if _, err := tx.ExecContext(ctx, "UPDATE media_artwork SET pinned = 0 WHERE title_id = ? AND kind = ?", titleID, kind); err != nil {
+		if err := unpinArtwork(ctx, tx, titleID, kind); err != nil {
 			return err
 		}
 		if kind == "backdrop" {
-			_, err := tx.ExecContext(ctx, "UPDATE titles SET backdrop = ?, updated_at = ?, updated_by = ? WHERE id = ?", artworkLink+name, now, ActorText(by), titleID)
-			return err
+			return mediafiles.SetTitleBackdrop(ctx, tx, titleID, artworkLink+name, now, ActorText(by))
 		}
 		old, err := mediafiles.TitleArtwork(ctx, tx, titleID)
 		if err != nil {
