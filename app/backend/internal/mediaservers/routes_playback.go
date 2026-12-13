@@ -12,18 +12,27 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
-// changesPlayback reports whether an edit turns monitoring on or off; sending
-// the saved value back (a config file, a settings form) is not a change.
-func (h *Handlers) changesPlayback(r *http.Request, id int64, in Input) bool {
-	if in.MonitorPlayback == nil {
-		return false
+// guardPlayback refuses a change to monitoring from anyone but the owner. A
+// value equal to the saved one (a config file, a settings form) is dropped, so
+// the write keeps whatever is saved by then.
+func (h *Handlers) guardPlayback(w http.ResponseWriter, r *http.Request, id int64, in *Input) bool {
+	if in.MonitorPlayback == nil || playbackOwner(r) {
+		return true
 	}
-	old, err := getServer(r.Context(), h.Store.Read(), id)
-	return err != nil || old.MonitorPlayback != *in.MonitorPlayback
+	if old, err := getServer(r.Context(), h.Store.Read(), id); err == nil && old.MonitorPlayback == *in.MonitorPlayback {
+		in.MonitorPlayback = nil
+		return true
+	}
+	return requirePlaybackOwner(w, r)
+}
+
+func playbackOwner(r *http.Request) bool {
+	c, ok := webserver.From(r.Context())
+	return ok && c.Role == webserver.RoleOwner && c.Via == "session"
 }
 
 func requirePlaybackOwner(w http.ResponseWriter, r *http.Request) bool {
-	if c, ok := webserver.From(r.Context()); ok && c.Role == webserver.RoleOwner && c.Via == "session" {
+	if playbackOwner(r) {
 		return true
 	}
 	webserver.Fail(w, http.StatusForbidden, "sign in as the owner to manage Plex playback")
