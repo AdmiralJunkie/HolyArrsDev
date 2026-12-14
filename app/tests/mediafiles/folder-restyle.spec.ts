@@ -55,7 +55,7 @@ test('Jellyfin style, then Rename files renames the folder with its extras', asy
 	await page.goto('/library/rename');
 	const marble = page.getByTestId('rename-step').filter({ hasText: 'Garnet Sextant' });
 	await expect(marble.locator('.new')).toContainText(/Garnet Sextant \(2013\) \[tmdbid-\d+\]\//);
-	await expect(page.getByTestId('rename-folder-kept').or(page.getByTestId('rename-skip')).filter({ hasText: 'another video' })).toBeVisible();
+	await expect(page.getByTestId('rename-folder-kept').or(page.getByTestId('rename-skip')).filter({ hasText: 'another video' }).filter({ hasText: 'Tamarind Quay' })).toBeVisible();
 	await page.screenshot({ path: join(tmp, '1633-preview.png'), fullPage: true });
 
 	const n = await page.getByTestId('rename-step').count();
@@ -72,12 +72,12 @@ test('Jellyfin style, then Rename files renames the folder with its extras', asy
 	expect(readdirSync(join(lib, 'Tamarind Quay (2013)', 'Old copy'))).toEqual(['Tamarind.Quay.2013.480p.DVDRip.mkv']);
 	expect(readdirSync(lib).filter((d) => d.startsWith('Tamarind Quay (2013) ['))).toEqual([]);
 
-	// The folder-extras run before this one left Marble Comet in a {quality}
+	// The folder-extras run before this one left Opal Weathercock in a {quality}
 	// folder whose Extras video a scan has since noted: it moves too, whole.
 	const extras = join(tmp, 'extras-library');
-	if (existsSync(join(extras, 'Marble Comet (2014) 1080p WEB'))) {
-		await expect.poll(() => existsSync(join(extras, 'Marble Comet (2014) 1080p WEB')), { timeout: 30_000 }).toBe(false);
-		const m = readdirSync(extras).find((d) => d.startsWith('Marble Comet (2014) [tmdbid-'))!;
+	if (existsSync(join(extras, 'Opal Weathercock (2014) 1080p WEB'))) {
+		await expect.poll(() => existsSync(join(extras, 'Opal Weathercock (2014) 1080p WEB')), { timeout: 30_000 }).toBe(false);
+		const m = readdirSync(extras).find((d) => d.startsWith('Opal Weathercock (2014) [tmdbid-'))!;
 		expect(existsSync(join(extras, m, 'Extras', 'making of.mkv'))).toBe(true);
 	}
 

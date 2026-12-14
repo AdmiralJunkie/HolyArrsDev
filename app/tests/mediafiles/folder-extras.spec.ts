@@ -22,13 +22,13 @@ function put(folder: string, name: string, size = 64) {
 
 test.beforeAll(async ({ browser }) => {
 	rmSync(lib, { recursive: true, force: true });
-	put('Marble Comet (2014)', 'Marble.Comet.2014.1080p.WEB-DL.H264-HOLYARRS.mkv');
-	put('Marble Comet (2014)', 'movie.nfo');
-	put('Marble Comet (2014)', 'poster.jpg');
-	put('Marble Comet (2014)', 'Extras/making of.mkv');
-	put('Marble Comet (2014)', 'notes.txt');
-	put('Cinder Waltz (2012)', 'Cinder.Waltz.2012.720p.BluRay.x264-OLD.mkv', 128);
-	put('Cinder Waltz (2012)', 'Old copy/Cinder.Waltz.2012.480p.DVDRip.mkv');
+	put('Opal Weathercock (2014)', 'Opal.Weathercock.2014.1080p.WEB-DL.H264-HOLYARRS.mkv');
+	put('Opal Weathercock (2014)', 'movie.nfo');
+	put('Opal Weathercock (2014)', 'poster.jpg');
+	put('Opal Weathercock (2014)', 'Extras/making of.mkv');
+	put('Opal Weathercock (2014)', 'notes.txt');
+	put('Linden Carousel (2012)', 'Linden.Carousel.2012.720p.BluRay.x264-OLD.mkv', 128);
+	put('Linden Carousel (2012)', 'Old copy/Linden.Carousel.2012.480p.DVDRip.mkv');
 	page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 	await signIn(page, owner());
 	await page.goto('/settings/library-folders');
@@ -56,20 +56,20 @@ test('import the folders, then the folder pattern with {quality} moves the folde
 	await expect(page.getByText('Naming settings saved')).toBeVisible();
 
 	await page.goto('/library/rename');
-	const marble = page.getByTestId('rename-step').filter({ hasText: 'Marble Comet' });
-	await expect(marble.locator('.new')).toContainText('Marble Comet (2014) 1080p WEB/');
-	await expect(page.getByTestId('rename-folder-kept').or(page.getByTestId('rename-skip')).filter({ hasText: 'another video' })).toBeVisible();
+	const opal = page.getByTestId('rename-step').filter({ hasText: 'Opal Weathercock' });
+	await expect(opal.locator('.new')).toContainText('Opal Weathercock (2014) 1080p WEB/');
+	await expect(page.getByTestId('rename-folder-kept').or(page.getByTestId('rename-skip')).filter({ hasText: 'another video' }).filter({ hasText: 'Linden Carousel' })).toBeVisible();
 	await page.screenshot({ path: join(tmp, '1502-preview.png'), fullPage: true });
 
 	const n = await page.getByTestId('rename-step').count();
 	await page.getByRole('button', { name: n === 1 ? 'Rename 1 file' : `Rename ${n} files` }).click();
 	await expect(page.getByText(/renamed/).first()).toBeVisible({ timeout: 30_000 });
-	await expect.poll(() => existsSync(join(lib, 'Marble Comet (2014) 1080p WEB', 'movie.nfo')), { timeout: 30_000 }).toBe(true);
-	expect(existsSync(join(lib, 'Marble Comet (2014) 1080p WEB', 'poster.jpg'))).toBe(true);
-	expect(existsSync(join(lib, 'Marble Comet (2014) 1080p WEB', 'Extras', 'making of.mkv'))).toBe(true);
-	expect(existsSync(join(lib, 'Marble Comet (2014) 1080p WEB', 'notes.txt'))).toBe(true);
-	expect(existsSync(join(lib, 'Marble Comet (2014)'))).toBe(false);
-	expect(existsSync(join(lib, 'Cinder Waltz (2012)', 'Old copy', 'Cinder.Waltz.2012.480p.DVDRip.mkv'))).toBe(true);
+	await expect.poll(() => existsSync(join(lib, 'Opal Weathercock (2014) 1080p WEB', 'movie.nfo')), { timeout: 30_000 }).toBe(true);
+	expect(existsSync(join(lib, 'Opal Weathercock (2014) 1080p WEB', 'poster.jpg'))).toBe(true);
+	expect(existsSync(join(lib, 'Opal Weathercock (2014) 1080p WEB', 'Extras', 'making of.mkv'))).toBe(true);
+	expect(existsSync(join(lib, 'Opal Weathercock (2014) 1080p WEB', 'notes.txt'))).toBe(true);
+	expect(existsSync(join(lib, 'Opal Weathercock (2014)'))).toBe(false);
+	expect(existsSync(join(lib, 'Linden Carousel (2012)', 'Old copy', 'Linden.Carousel.2012.480p.DVDRip.mkv'))).toBe(true);
 });
 
 test('phone: the kept-folder reason fits at 390 wide', async ({ browser }) => {

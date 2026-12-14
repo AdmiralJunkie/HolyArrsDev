@@ -46,6 +46,9 @@ export const tmdbMovies = [
 	// Import files by hand picks another title (library-import.spec.ts): a file named Tamarind Quay that is really Ochre Bandstand.
 	{ id: 900040, title: 'Tamarind Quay', release_date: '2013-06-06', imdb_id: 'tt9000400', overview: 'A quay where the spice ships never quite dock.', dates: [[3, '2013-06-06'], [4, '2013-08-01']] },
 	{ id: 900041, title: 'Ochre Bandstand', release_date: '2012-08-08', imdb_id: 'tt9000410', overview: 'A park bandstand that plays the weather.', dates: [[3, '2012-08-08'], [4, '2012-10-01']] },
+	// Folder extras (folder-extras.spec.ts) only: movies no other spec adds, so the import brings them in fresh.
+	{ id: 900046, title: 'Opal Weathercock', release_date: '2014-03-03', imdb_id: 'tt9000460', overview: 'A weathercock that points to tomorrow.', dates: [[3, '2014-03-03'], [4, '2014-05-01']] },
+	{ id: 900047, title: 'Linden Carousel', release_date: '2012-05-05', imdb_id: 'tt9000470', overview: 'A carousel whose horses remember every rider.', dates: [[3, '2012-05-05'], [4, '2012-07-01']] },
 	// Only the Library select bar tests use these (library-bulk.spec.ts).
 	{ id: 900451, title: 'Bramble Foundry', release_date: '2016-02-12', imdb_id: 'tt9004510', overview: 'A foundry that casts bells out of hedgerow thorns.', dates: [[3, '2016-02-12'], [4, '2016-04-01']] },
 	{ id: 900452, title: 'Lichen Postcard', release_date: '2013-11-03', imdb_id: 'tt9004520', overview: 'A postcard that grows a new picture every spring.', dates: [[3, '2013-11-03'], [4, '2014-01-10']] },

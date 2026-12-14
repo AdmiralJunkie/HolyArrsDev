@@ -137,3 +137,29 @@ test('a list can make Requests instead, without the Library choices', async () =
 	await expect(row.getByTestId('list-result')).toContainText('1 requested', { timeout: 15_000 });
 	if (shots) await page.screenshot({ path: `${shots}/row-desktop.png` });
 });
+
+// The Ask first list asked for Salt Choir and the owner's ask was approved: take
+// the list off and Salt Choir out of the Library, as later specs (requests,
+// settings, kid) need it never added.
+test.afterAll(async () => {
+	const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const headers = { 'X-CSRF-Token': me.csrf };
+	await page.goto('/settings/outside-lists');
+	const row = page.getByTestId('outside-list').filter({ hasText: 'Ask first' });
+	if (await row.count()) {
+		await row.getByRole('button', { name: 'Remove' }).click();
+		await page.getByTestId('ask-yes').click();
+		await expect(row).toHaveCount(0);
+	}
+	const { titles } = (await (await page.request.get('/api/v1/titles')).json()) as { titles: { id: number; name: string; kind: string }[] };
+	for (const t of titles.filter((x) => x.kind === 'movie' && x.name === 'Salt Choir')) {
+		const del = await page.request.post(`/api/v1/titles/${t.id}/delete`, { data: { delete_files: true, never_add: false, apply: true }, headers });
+		expect(del.ok(), await del.text()).toBe(true);
+	}
+	const { asks } = (await (await page.request.get('/api/v1/asks')).json()) as { asks: { id: number; name: string }[] };
+	const ids = asks.filter((a) => a.name === 'Salt Choir').map((a) => a.id);
+	if (ids.length) {
+		const gone = await page.request.post('/api/v1/asks/remove', { data: { ids }, headers });
+		expect(gone.ok(), await gone.text()).toBe(true);
+	}
+});
