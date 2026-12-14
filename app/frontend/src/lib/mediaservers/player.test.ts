@@ -264,8 +264,8 @@ describe('the title top left (U2, U5, U6)', () => {
 		expect(title).toMatch(/\.name \{[^}]*overflow-wrap: anywhere;/);
 		expect(title).not.toMatch(/text-overflow: ellipsis/);
 	});
-	it('gives phones the bare arrow and big screens the frosted round button', () => {
-		expect(title).toMatch(/\.back \{[^}]*border-radius: 50%;[^}]*backdrop-filter: blur\(18px\);/);
+	it('gives phones the bare arrow and big screens the solid round button', () => {
+		expect(title).toMatch(/\.back \{[^}]*border-radius: 50%;[^}]*background: rgb\(18 18 26 \/ 74%\);/);
 		expect(title).toMatch(/@media \(max-width: 640px\), \(max-height: 500px\) \{\s*\.ptitle \{ gap: 4px; \}\s*\.back \{ border: 0; background: transparent;/);
 	});
 });

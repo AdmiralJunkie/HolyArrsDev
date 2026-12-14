@@ -73,7 +73,7 @@ describe('player controls', () => {
 		const order = ['player-toggle', 'player-back', 'player-forward', 'player-time', '<PlayerScrub', 'player-left', 'player-mute', 'player-pip', 'player-full'].map((id) => d.indexOf(id));
 		expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]))).toBe(true);
 		expect(d).toMatch(/\{#if media\.canPip\}/);
-		expect(d).toMatch(/background: rgb\(18 18 26 \/ 58%\); backdrop-filter: blur\(18px\)/);
+		expect(d).toMatch(/\.dock \{[^}]*background: rgb\(18 18 26 \/ 74%\);/);
 	});
 	it('the progress bar seeks once on letting go, and the arrow keys move 10 seconds', () => {
 		const s = read('./PlayerScrub.svelte');
