@@ -54,7 +54,7 @@
 	import { PlayerArt, type EpisodeArt } from './player-art.svelte.ts';
 	import PlayerTitle from './PlayerTitle.svelte';
 	import { tileUrl, trickplay, type Trickplay } from './player-trickplay.ts';
-	import { fadeAway } from './player-fade.ts';
+	import { fadeAway, stillPlayer } from './player-fade.ts';
 	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, skipTimes, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent, type SkipTimes } from './player-api.ts';
 	import { creditsFrom, parts, skippable, type Part } from './player-skip.ts';
 
@@ -92,6 +92,8 @@
 	// The Episodes panel is open (the controls stay while it is).
 	let episodesOpen = $state(false);
 	let detach: (() => void) | null = null;
+	// The test switch (?playerstill=1): no fades or animations anywhere in the player.
+	const still = typeof window !== 'undefined' && stillPlayer();
 	let lastSent = 0;
 	// Picks where to start while asking; null while not asking.
 	let choose: ((ticks: number) => void) | null = null;
@@ -637,7 +639,7 @@
 <svelte:window onkeydown={onkey} onpointermove={moved} onpagehide={() => current && void stopPlay(current, at())} />
 
 {#if player.open}
-	<div bind:this={root} class="player" data-holyarrs-player class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
+	<div bind:this={root} class="player" data-holyarrs-player class:still class:idle={!awake} class:ending={ending === 'next' || ending === 'movie'} class:side={episodesOpen || !!settings.open} role="dialog" aria-modal="true" aria-label={t('mediaservers.player.playTitle', { title: player.open.title })} data-testid="player">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={video}
@@ -714,6 +716,7 @@
 	/* Fades in as it opens, before its stream is attached (closing fades a black layer instead: player-fade.ts). */
 	.player { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: grid; place-items: center; animation: player-in 0.25s ease-out; }
 	@keyframes player-in { from { opacity: 0; } }
+	.still, .still :global(*), .still :global(*::before), .still :global(*::after) { transition: none !important; animation: none !important; }
 	/* The video always fills the player: never moved, resized, transformed or filtered. A hardware-decoded picture
 	   (remuxed HEVC) can go black or freeze under a transform on Windows Chrome and Edge, and on Android leaving full
 	   size swaps the decoder's surface, which froze it. Anything shown at the end of an episode lies over it.

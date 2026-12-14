@@ -8,9 +8,25 @@
 export const FADE_MS = 250;
 export const HOLD_MS = 500;
 
+/**
+ * A test switch: every fade and animation in the player off, and no black on leaving. Any page with ?playerstill=1
+ * turns it on for this browser, ?playerstill=0 off again. It is for telling whether an effect over an HDR video is
+ * what makes a screen flash.
+ */
+export function stillPlayer(): boolean {
+	try {
+		const asked = new URLSearchParams(location.search).get('playerstill');
+		if (asked === '1') localStorage.setItem('holyarrs.playerStill', '1');
+		if (asked === '0') localStorage.removeItem('holyarrs.playerStill');
+		return localStorage.getItem('holyarrs.playerStill') === '1';
+	} catch {
+		return false;
+	}
+}
+
 /** The player has closed: black over the page, fading away. */
 export function fadeAway(): void {
-	if (typeof document === 'undefined') return;
+	if (typeof document === 'undefined' || stillPlayer()) return;
 	const layer = document.createElement('div');
 	layer.setAttribute('aria-hidden', 'true');
 	layer.dataset.playerFade = '';

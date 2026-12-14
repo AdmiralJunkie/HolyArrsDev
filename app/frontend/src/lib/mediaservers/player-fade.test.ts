@@ -23,3 +23,12 @@ describe('the player fades in and out', () => {
 		expect(player).not.toMatch(/player-open|listenForLaunch|class:opening/);
 	});
 });
+
+describe('the still test switch', () => {
+	it('turns every fade and animation in the player off, and the black on leaving', () => {
+		const p = readFileSync(new URL('./Player.svelte', import.meta.url), 'utf8');
+		expect(p).toMatch(/class="player" data-holyarrs-player class:still/);
+		expect(p).toMatch(/\.still, \.still :global\(\*\), \.still :global\(\*::before\), \.still :global\(\*::after\) \{ transition: none !important; animation: none !important; \}/);
+		expect(readFileSync(new URL('./player-fade.ts', import.meta.url), 'utf8')).toMatch(/if \(typeof document === 'undefined' \|\| stillPlayer\(\)\) return;/);
+	});
+});
