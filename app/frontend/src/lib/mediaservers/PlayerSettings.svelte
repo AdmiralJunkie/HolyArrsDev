@@ -52,7 +52,8 @@
 				return SPEEDS.map((x) => ({ key: String(x), name: x === 1 ? t('mediaservers.player.speedNormal') : `${x}×`, line: '', on: s.speed === x, pick: () => s.pickSpeed(x) }));
 		}
 	});
-	const heading = $derived(tab === 'subs' || tab === 'audio' ? t('mediaservers.player.subsAndAudio') : t('mediaservers.player.settings'));
+	// One title on every tab: the panel is the same one whichever dock button opened it.
+	const heading = $derived(t('mediaservers.player.settings'));
 	const note = $derived(
 		tab === 'audio' && rows.length > 1
 			? t('mediaservers.player.audioNote', { time: fmt(time) })
@@ -118,8 +119,9 @@
 </aside>
 
 <style>
-	/* Design D's side panel, as the Episodes panel: frosted, on the right, the dock narrows beside it. */
-	.panel { position: absolute; z-index: 3; top: 16px; right: 16px; bottom: 16px; width: min(376px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; border-radius: 18px; background: rgb(14 14 20 / 80%); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; animation: in 0.22s cubic-bezier(.2, .8, .2, 1) both; }
+	/* Design D's side panel, as the Episodes panel: on the right, the dock narrows beside it. Solid, not frosted: a
+	   blur over an HDR video (drawn by the graphics hardware on its own layer) made parts of the panel flicker away. */
+	.panel { position: absolute; z-index: 3; top: 16px; right: 16px; bottom: 16px; width: min(376px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; border-radius: 18px; background: rgb(14 14 20 / 92%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; animation: in 0.22s cubic-bezier(.2, .8, .2, 1) both; }
 	@keyframes in { from { opacity: 0; transform: translateX(24px); } }
 	header { display: flex; align-items: center; gap: 6px; padding: 12px 10px 0 18px; }
 	h2 { flex: 1; min-width: 0; margin: 0; font: 600 17px/1.3 var(--font-ui); outline: none; }

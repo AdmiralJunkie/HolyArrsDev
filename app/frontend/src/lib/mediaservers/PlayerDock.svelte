@@ -47,10 +47,25 @@
 	const markWords = { intro: 'mediaservers.player.markIntro', recap: 'mediaservers.player.markRecap', credits: 'mediaservers.player.markCredits' } as const;
 	let preview = $state<Preview | null>(null);
 	const frame = $derived(preview && frames ? frameAt(frames.info, preview.seconds) : null);
+	// A side panel opening or closing: the player eases --side (the panel's width) and the dock's width and middle
+	// follow it frame by frame. The dock's own easing stays off meanwhile, or it would trail behind and clip the row.
+	let sliding = $state(false);
+	let sideWas: boolean | undefined;
+	$effect(() => {
+		const side = episodesOpen || !!panel;
+		if (sideWas === undefined || side === sideWas) {
+			sideWas = side;
+			return;
+		}
+		sideWas = side;
+		sliding = true;
+		const t = setTimeout(() => (sliding = false), 650);
+		return () => clearTimeout(t);
+	});
 </script>
 
 <div class="dockbox">
-<div class="dock" class:stub class:quiet role="group" aria-label={t('mediaservers.player.controls')} style:--stub-w="{stubW}px" data-testid="player-dock">
+<div class="dock" class:stub class:quiet class:sliding role="group" aria-label={t('mediaservers.player.controls')} style:--stub-w="{stubW}px" data-testid="player-dock">
 	<div class="row" class:skipping={!!skip} inert={stub} bind:clientWidth={rowW} style:--slot-w="{skip ? btnW + 12 : 0}px">
 		<span class="lead" bind:clientWidth={leadW}>
 			<button type="button" class="b main" aria-label={t(media.playing ? 'mediaservers.player.pause' : 'mediaservers.player.play')} title={t(media.playing ? 'mediaservers.player.pause' : 'mediaservers.player.play')} onclick={() => media.toggle()} data-testid="player-toggle"><PlayerIcon name={media.playing ? 'pause' : 'play'} /></button>
@@ -101,9 +116,10 @@
 	   width inside it, centred, so nothing reflows while the frame narrows. */
 	/* Where the dock sits and how tall it is, shared with the bubble over the bar, which lies just above it. */
 	.dockbox { display: contents; --dock-b: calc(env(safe-area-inset-bottom, 0px) + 28px); --dock-h: 62px; }
-	.dock { --w: min(1000px, calc(100cqw - 32px)); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: 50%; bottom: var(--dock-b); transform: translateX(-50%); width: var(--w); height: var(--dock-h); box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease); }
+	.dock { --w: min(1000px, calc(100cqw - 32px - var(--side, 0px))); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: calc(50% - var(--side, 0px) / 2); bottom: var(--dock-b); transform: translateX(-50%); width: var(--w); height: var(--dock-h); box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease); }
 	.dock.stub { width: var(--stub-w); }
 	.dock.quiet, .dock.quiet .row, .dock.quiet .skipb, .dock.quiet .lab { transition: none; }
+	.dock.sliding, .dock.sliding .skipb { transition: none; }
 	.row { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: calc(var(--w) - 2px); box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; transition: opacity 0.18s 0.12s; }
 	.stub .row { opacity: 0; transition: opacity 0.18s; }
 	.lead { flex: none; display: flex; align-items: center; gap: 6px; }
@@ -152,7 +168,7 @@
 	/* H4, a phone turned sideways: one smaller row, close to the bottom edge. */
 	@media (max-height: 500px) and (min-width: 641px) {
 		.dockbox { --dock-b: calc(env(safe-area-inset-bottom, 0px) + 16px); --dock-h: 56px; }
-		.dock { --w: calc(100cqw - 32px); }
+		.dock { --w: calc(100cqw - 32px - var(--side, 0px)); }
 		.row { gap: 2px; padding: 5px 8px 5px 5px; }
 		.lead { gap: 2px; }
 		.time { margin: 0 6px; font-size: 12px; }

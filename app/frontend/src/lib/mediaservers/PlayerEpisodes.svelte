@@ -138,8 +138,8 @@
 </aside>
 
 <style>
-	/* Design D's side panel: frosted, on the right, the dock narrows beside it. */
-	.panel { position: absolute; z-index: 3; top: 16px; right: 16px; bottom: 16px; width: min(376px, calc(100vw - 32px)); display: flex; flex-direction: column; border-radius: 18px; background: rgb(14 14 20 / 80%); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; animation: in 0.22s cubic-bezier(.2, .8, .2, 1) both; }
+	/* Design D's side panel: on the right, the dock narrows beside it. Solid, not frosted (as the Settings panel). */
+	.panel { position: absolute; z-index: 3; top: 16px; right: 16px; bottom: 16px; width: min(376px, calc(100vw - 32px)); display: flex; flex-direction: column; border-radius: 18px; background: rgb(14 14 20 / 92%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; animation: in 0.22s cubic-bezier(.2, .8, .2, 1) both; }
 	@keyframes in { from { opacity: 0; transform: translateX(24px); } }
 	header { display: flex; align-items: center; gap: 6px; padding: 12px 10px 10px 16px; }
 	h2 { flex: 1; min-width: 0; margin: 0; font: 600 17px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; outline: none; }
