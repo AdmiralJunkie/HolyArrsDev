@@ -103,11 +103,12 @@ test('the episode list shows points and filters to below good enough', async ({ 
 });
 
 test('a pack whose files cannot be placed waits on Needs a decision as one card', async () => {
-	// The pack reports two files that are not on the disk: neither can be
-	// placed, so both episodes need a decision.
+	// The pack reports a folder that is not here (a wrong path pair or mount):
+	// neither file can be placed, so both episodes need a decision. Files missing
+	// from a folder that is here only wait to arrive (#1330).
 	const name = 'Moss.Parade.S01.1080p.WEB-DL.H264-HOLYARRS';
 	const files = ['S01E01', 'S01E02'].map((e) => `${name}/Moss.Parade.${e}.1080p.WEB-DL.H264-HOLYARRS.mkv`).join('|');
-	await fetch(`${qbit}/set?hash=${hashOf(name)}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(files)}`);
+	await fetch(`${qbit}/set?hash=${hashOf(name)}&progress=1&state=stalledUP&save_path=${encodeURIComponent(join(tmp, 'not-mounted'))}&files=${encodeURIComponent(files)}`);
 	// The last test left the Done tab open: a pack that needs a decision is under Problems › Review.
 	await page.goto('/downloads?show=problems.decide');
 	const pack = row('Moss.Parade.S01.1080p');
