@@ -91,7 +91,7 @@
 					<span class="own">{i.name}</span>
 					<span class="c kinds">{#each kinds as k (k.id)}{@const on = (i.site.kinds as readonly string[]).includes(k.id)}<span class:off={!on} aria-hidden="true" title={k.label}><Icon name={k.icon} size={16} /></span>{#if on}<span class="sr">{k.label}</span>{/if}{/each}</span>
 					<span class="c langs">{#each spoken[i.key] ?? ['en'] as c (c)}<span class="lg"><svg viewBox="0 0 30 20" aria-hidden="true">{@html flagOf(c)}</svg>{c.toUpperCase()}</span>{/each}</span>
-					<span class="c muted"><Icon name={i.site.key ? 'lock' : 'globe'} size={14} />{t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}</span>
+					<span class="c muted"><Icon name={i.site.key ? 'key' : 'globe'} size={14} />{t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}</span>
 					<span class="c muted addr">{i.fact}</span>
 					<span class="st">{@render action(i)}</span>
 				</li>
