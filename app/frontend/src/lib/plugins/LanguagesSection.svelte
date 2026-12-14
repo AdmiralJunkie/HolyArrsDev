@@ -1,7 +1,7 @@
 <!-- The Languages tab of Add-ons: every language with its own Install or Remove. Any number
      of packs can be installed or removed at any time, and installed ones show in the language picker. -->
 <script lang="ts">
-	import { t, type Locale } from '#lib/core/i18n/i18n.svelte.ts';
+	import { lang, t, type Locale } from '#lib/core/i18n/i18n.svelte.ts';
 	import { listLanguages, installLanguage, removeLanguage, packs, type LanguageRow } from '#lib/core/i18n/language-packs.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -12,7 +12,8 @@
 	import { onMount, tick } from 'svelte';
 	import { topLanguages } from '#lib/accounts/index.ts';
 	import AddOnHub from './AddOnHub.svelte';
-	import { englishName, languageAction, matchLanguage, ownName, sortLanguageRows } from './languages.ts';
+	import { englishName, languageAction, matchLanguage, nameIn, ownName, sortLanguageRows } from './languages.ts';
+	import { flagSvg } from './flags.ts';
 
 
 	let rows = $state<LanguageRow[]>([]);
@@ -22,6 +23,8 @@
 	const owner = $derived(session.s.role === 'owner');
 	// The order is set when the page opens, so a card doesn't jump away from the button just pressed.
 	let order = $state<Locale[]>([]);
+	// How many of them were installed then (they come first in the order).
+	let placed = $state(0);
 	const byCode = $derived(new Map(rows.map((r) => [r.code, r])));
 	const sizeOf = (r: LanguageRow) => (r.size ? t('plugins.languageSize', { n: Math.max(1, Math.round(r.size / 1024)) }) : '');
 	const stateOf = (r: LanguageRow) => t(r.state === 'built_in' ? 'plugins.languageBuiltIn' : r.state === 'installed' ? 'plugins.languageInstalled' : r.state === 'failed' ? 'plugins.languageFailed' : 'plugins.stateNotInstalled');
@@ -31,6 +34,18 @@
 			.filter((r): r is LanguageRow => !!r)
 			.map((r) => ({ key: r.code, name: ownName(r.code), about: englishName(r.code), mark: r.code.split('-')[0].toUpperCase(), group: stateOf(r), fact: sizeOf(r), installed: r.state === 'built_in' || r.state === 'installed', lang: r.code, row: r }))
 	);
+	// Installed first, then what can be added; each A to Z by the name in the language on screen.
+	function groups(list: typeof items) {
+		const by = new Intl.Collator(lang.value);
+		const named = list.map((i) => ({ ...i, local: nameIn(i.key, lang.value) })).sort((a, b) => by.compare(a.local, b.local));
+		const have = new Set(order.slice(0, placed));
+		const top = named.filter((i) => have.has(i.row.code));
+		return [
+			{ id: 'installed', title: t('plugins.languagesInstalled', { n: top.length }), rows: top },
+			{ id: 'available', title: t('plugins.languagesAvailable'), rows: named.filter((i) => !have.has(i.row.code)) }
+		].filter((g) => g.rows.length);
+	}
+	const usedBy = (r: LanguageRow) => (r.users ? t('plugins.languageUsedBy', { n: r.users }) : r.code === lang.value ? t('plugins.languageUsedByYou') : t('plugins.languageNotUsed'));
 	// The row's button is swapped (Install <-> Remove) when its state changes; put focus back on the new one.
 	// Busy buttons stay focusable (aria-disabled), so focus never falls to the page meanwhile.
 	async function refocus(code: Locale) {
@@ -50,6 +65,7 @@
 			const has = (r: LanguageRow) => r.state === 'built_in' || r.state === 'installed';
 			const rank = (r: LanguageRow) => (has(r) ? 0 : topLanguages.includes(r.code) ? 1 : 2);
 			order = sortLanguageRows(rows).sort((a, b) => rank(a) - rank(b)).map((r) => r.code);
+			placed = rows.filter(has).length;
 		}
 		loaded = true;
 	}
@@ -96,6 +112,26 @@
 	{:else}<button type="button" class="get" aria-label={r.state === 'failed' ? t('accounts.language.retry') : t('plugins.installName', { name: i.name })} aria-disabled={wait} onclick={() => add(r.code)} data-testid="language-install">{#if wait}<span class="spin" aria-hidden="true"></span>{:else}<Icon name={r.state === 'failed' ? 'refresh' : 'plus'} size={14} />{/if}{t(r.state === 'failed' ? 'accounts.language.retry' : 'plugins.install')}</button>{/if}
 {/snippet}
 
+{#snippet list(shown: typeof items, show: (i: (typeof items)[number]) => void)}
+	<div class="langs" data-testid="languages-list">
+		{#each groups(shown) as g (g.id)}
+			<h3>{g.title}</h3>
+			<ul>
+				{#each g.rows as i (i.key)}
+					<li data-testid="language-row" data-id={i.key}>
+						<button type="button" class="open" aria-label={t('plugins.openDetails', { name: i.name })} onclick={() => show(i)}></button>
+						<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">{@html flagSvg(i.key)}</svg>
+						<span class="names"><bdi class="own" lang={i.lang}>{i.name}</bdi><span class="local">{i.local}</span></span>
+						{#if i.installed}<span class="use" class:none={!i.row.users && i.key !== lang.value}>{usedBy(i.row)}</span>{/if}
+						<span class="size">{i.fact}</span>
+						<span class="st">{@render action(i)}</span>
+					</li>
+				{/each}
+			</ul>
+		{/each}
+	</div>
+{/snippet}
+
 {#if !loaded}
 	<SkSettings rows={2} />
 {:else if !rows.length}
@@ -104,6 +140,8 @@
 	<AddOnHub
 		{items}
 		{action}
+		{list}
+		art={flagSvg}
 		chips={[{ id: 'top', label: t('accounts.language.top') }]}
 		fits={(i) => topLanguages.includes(i.key)}
 		match={(i, term) => matchLanguage(i.key, term)}
@@ -116,3 +154,23 @@
 		onrefresh={refresh}
 	/>
 {/if}
+
+<style>
+	.langs { display: grid; gap: 4px; padding: 4px; }
+	h3 { margin: 10px 4px 2px; color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
+	ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+	li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 3px 4px 3px 12px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+	li:hover, li:has(.open:focus-visible) { background: var(--surface-2); }
+	li:has(.open:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+	.open { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; outline: none; }
+	li > :not(.open) { position: relative; pointer-events: none; }
+	li > .st { pointer-events: auto; display: inline-flex; justify-content: flex-end; min-width: 92px; }
+	.flag { flex: none; width: 24px; height: 16px; border-radius: 3px; box-shadow: 0 0 0 1px var(--line-strong); }
+	.names { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; overflow: hidden; white-space: nowrap; }
+	.own { font: var(--t-headline); font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+	.local { color: var(--text-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+	.use { color: var(--ok-text, var(--ok)); font-size: 12px; font-weight: 600; white-space: nowrap; }
+	.use.none { color: var(--wait); }
+	.size { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	@media (max-width: 599px) { .local, .size { display: none; } li { min-height: 48px; } .names { display: block; } .own { display: block; } }
+</style>

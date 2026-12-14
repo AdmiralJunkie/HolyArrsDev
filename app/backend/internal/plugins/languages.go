@@ -47,6 +47,8 @@ type Languages struct {
 	// Upgraded says whether this install existed before packs did; it is
 	// read once, when the state file is first written, and kept there.
 	Upgraded func() bool
+	// Users counts the accounts that picked each language; nil counts none.
+	Users func() map[string]int
 
 	mu    sync.Mutex
 	st    *langState
@@ -88,7 +90,12 @@ type LanguageRow struct {
 	Version string `json:"version,omitempty"`
 	Size    int64  `json:"size,omitempty"`
 	Error   string `json:"error,omitempty"`
+	// Users is how many accounts picked this language.
+	Users int `json:"users"`
 }
+
+// englishSize is about what the built-in English text weighs.
+const englishSize = 225 * 1024
 
 const langStateFile = "state.json"
 
@@ -204,12 +211,16 @@ func (l *Languages) Current(code string) bool {
 
 // List shows English, then every pack language with its state.
 func (l *Languages) List() []LanguageRow {
+	var users map[string]int
+	if l.Users != nil {
+		users = l.Users()
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	st := l.load()
-	rows := []LanguageRow{{Code: "en", State: "built_in"}}
+	rows := []LanguageRow{{Code: "en", State: "built_in", Size: englishSize, Users: users["en"]}}
 	for _, c := range LanguageCodes {
-		r := LanguageRow{Code: c, State: "available"}
+		r := LanguageRow{Code: c, State: "available", Users: users[c]}
 		if p, ok := st.Packs[c]; ok {
 			r.State, r.Version, r.Size = "installed", p.Version, p.Size
 		} else {

@@ -30,8 +30,14 @@
 		testid,
 		onrefresh,
 		add,
-		action
+		action,
+		art,
+		list
 	}: {
+		/** Picture for the icon square instead of the letters (inner SVG, viewBox 0 0 30 20). */
+		art?: (key: string) => string;
+		/** The page's own list view. */
+		list?: Snippet<[T[], (i: T) => void]>;
 		/** In their first order; Sort by Name reorders them. */
 		items: T[];
 		chips: { id: string; label: string }[];
@@ -135,7 +141,7 @@
 	<span class="cap" data-testid="{testid}-filter"><Menu label={t('plugins.filter')} variant="icon" icon="sliders" items={filterItems} width={220} align="end" /></span>
 {/snippet}
 
-{#snippet mark(i: T, size: number)}<span class="pic" aria-hidden="true" style:--pic="{size}px">{i.mark}</span>{/snippet}
+{#snippet mark(i: T, size: number)}<span class="pic" aria-hidden="true" style:--pic="{size}px">{#if art}<svg class="art" viewBox="0 0 30 20">{@html art(i.key)}</svg>{:else}{i.mark}{/if}</span>{/snippet}
 {#snippet own(i: T)}<span lang={i.lang}>{i.name}</span>{/snippet}
 
 <div class="settings-content hub" bind:clientWidth={width} data-testid={testid}>
@@ -150,6 +156,8 @@
 	<div class="plist">
 		{#if !shown.length}
 			<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} action={{ label: t('plugins.resetFilters'), onclick: () => ((pluginScope.term = ''), (chip = 'all'), (showOnly = 'all')) }} />
+		{:else if view === 'list' && list}
+			{@render list(shown, show)}
 		{:else if view === 'list'}
 			<ul class="lrows" data-testid="{testid}-list" use:arrowKeys>
 				<li class="lhead xs muted" aria-hidden="true"><span></span><span>{t('plugins.sortName')}</span><span></span><span>{groupLabel}</span><span>{factLabel}</span><span></span></li>
@@ -169,7 +177,7 @@
 				{#each shown as i (i.key)}
 					{#if view === 'large'}
 						<LargeCard label={t('plugins.openDetails', { name: i.name })} onopen={() => show(i)} picked={open && openKey === i.key} testid={rowid} id={i.key}>
-							{#snippet media()}<span class="big" aria-hidden="true">{i.mark}</span>{/snippet}
+							{#snippet media()}<span class="big" aria-hidden="true">{#if art}<svg class="art" viewBox="0 0 30 20">{@html art(i.key)}</svg>{:else}{i.mark}{/if}</span>{/snippet}
 							{#snippet name()}{@render own(i)}{/snippet}
 							{#snippet about()}{i.about}{/snippet}
 							{#snippet by()}{i.group}{/snippet}
@@ -227,6 +235,8 @@
 	.lhead { display: grid; gap: var(--s-3); padding: 0 14px; grid-template-columns: 32px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(150px, 1fr) 96px; }
 	@container (max-width: 560px) { .lhead { display: none; } }
 	.pic { flex: none; display: grid; place-items: center; width: var(--pic); height: var(--pic); border-radius: calc(var(--pic) * 0.23); background: var(--surface-2); color: var(--text-muted); font-size: calc(var(--pic) * 0.34); font-weight: 600; letter-spacing: normal; }
+	.art { width: 72%; aspect-ratio: 3 / 2; border-radius: 3px; }
+	.big .art { width: 96px; border-radius: 8px; }
 	.big { font-size: clamp(40px, 12cqi, 72px); font-weight: 650; color: var(--text); letter-spacing: normal; }
 	.chips { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
 	.chips .chip { flex: none; padding: 0 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-muted); white-space: nowrap; }

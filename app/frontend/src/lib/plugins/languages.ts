@@ -22,6 +22,17 @@ export function englishName(code: string): string {
 	}
 }
 
+/** A language's name in the language on screen (English when the browser doesn't know it). */
+export function nameIn(code: string, locale: string): string {
+	try {
+		const [a, b] = code.split('-');
+		const tag = b ? `${a}-${b.toUpperCase()}` : a;
+		return new Intl.DisplayNames([locale, 'en'], { type: 'language' }).of(tag) ?? englishName(code);
+	} catch {
+		return englishName(code);
+	}
+}
+
 export { installedCodes } from '#lib/core/i18n/language-packs.svelte.ts';
 
 /** Whether a language matches the search text: its own name, English name or code. */

@@ -11,6 +11,8 @@ export interface LanguageRow {
 	version?: string;
 	size?: number;
 	error?: string;
+	/** Accounts that picked this language. */
+	users?: number;
 }
 export interface LanguageList {
 	languages: LanguageRow[];

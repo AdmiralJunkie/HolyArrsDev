@@ -68,7 +68,7 @@
 	.st :global(.get) { font-size: 13px; font-weight: 600; color: var(--text); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent); white-space: nowrap; }
 	.lrow > :global(.nolock) { grid-column: 1 / -1; }
 	.picked { box-shadow: 0 0 0 2px var(--line-strong); }
-	.lrow:is(:hover, :has(.open:focus-visible)) { z-index: 2; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tint, var(--accent)) 70%, transparent), 0 0 28px -4px color-mix(in srgb, var(--tint, var(--accent)) 45%, transparent); }
+	.lrow:is(:hover, :has(.open:focus-visible)) { z-index: 2; background: var(--surface-2); }
 	.lrow:has(.open:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 3px; }
 	@container (max-width: 560px) {
 		.lrow { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'lg nm st' 'lg ds st'; }
