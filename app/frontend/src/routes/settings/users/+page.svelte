@@ -642,7 +642,7 @@
 <Sheet bind:open={inviteOpen} title={t('settings.users.invite')} size="md">
 	<div id="invite-card">
 		{#if uses === 1 && days !== 0}<p class="small muted" style="margin-bottom: var(--s-4)">{t('settings.users.oneTime')}</p>{/if}
-		<form class="invite" onsubmit={makeInvite}>
+		<form class="invite" id="invite-form" onsubmit={makeInvite}>
 			<div class="field">
 				{#if roleOptions.length > 1}
 					<span class="label" aria-hidden="true">{t('settings.users.role')}</span>
@@ -680,9 +680,10 @@
 					{#if isOwner}<InviteMediaPicker bind:pick={mediaPick} bind:blocked={mediaBlocked} />{/if}
 				</MoreOptions>
 			{/if}
-			<Button icon="plus" variant="primary" type="submit" disabled={making || (role === 'member' && mediaBlocked)} aria-busy={making}>{t('settings.users.makeInvite')}</Button>
 		</form>
 	</div>
+	<!-- In the footer, so the main button stays on screen however long the form grows. -->
+	{#snippet footer()}<Button icon="plus" variant="primary" type="submit" form="invite-form" disabled={making || (role === 'member' && mediaBlocked)} aria-busy={making}>{t('settings.users.makeInvite')}</Button>{/snippet}
 </Sheet>
 
 <style>
@@ -719,9 +720,6 @@
 	/* A legend starts where the plain labels of the bars above it start. */
 	legend {
 		padding: 0;
-	}
-	.invite :global(button[type='submit']) {
-		margin-top: var(--s-3);
 	}
 	/* The fold starts beside the hint under the days box, not below it, so the main button stays on a phone's screen. */
 	.invite :global(.more-options) {
