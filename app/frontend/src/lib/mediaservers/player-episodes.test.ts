@@ -56,3 +56,14 @@ describe('player episodes panel', () => {
 		expect(read('./PlayerEpisodes.svelte')).toMatch(/\.list::-webkit-scrollbar-thumb \{ border: 3px solid transparent; border-radius: 12px;/);
 	});
 });
+
+describe('the dock beside a panel on a narrower screen', () => {
+	it('takes two rows when one has no room, until it has grown back', () => {
+		const d = readFileSync(new URL('./PlayerDock.svelte', import.meta.url), 'utf8');
+		expect(d).toMatch(/const tight = \$derived\(vw > 640 && Math\.min\(1000, vw - 32 - PANEL_W\) < \(onepisodes \? 740 : 700\) && \(episodesOpen \|\| !!panel \|\| sliding\)\);/);
+		expect(d).toMatch(/\.dockbox\.tight \{ --dock-h: 118px; \}/);
+		expect(d).toMatch(/\.tight \.seekbar \{ order: 1; flex: 0 0 100%;/);
+		expect(d).toMatch(/\.tight \.vol, \.tight \.pip \{ display: none; \}/);
+		expect(readFileSync(new URL('./PlayerSubtitles.svelte', import.meta.url), 'utf8')).toMatch(/:global\(\[data-holyarrs-player\]:has\(\[data-dock-tight\]\)\) \.subs\.lifted \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 156px\); \}/);
+	});
+});
