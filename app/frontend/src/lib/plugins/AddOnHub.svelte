@@ -33,8 +33,13 @@
 		action,
 		art,
 		list,
-		startByName = false
+		startByName = false,
+		drops,
+		dropFits
 	}: {
+		/** Labelled dropdowns shown instead of the chips; each starts at 'all'. */
+		drops?: { id: string; label: string; options: { id: string; label: string }[] }[];
+		dropFits?: (item: T, picked: Record<string, string>) => boolean;
 		/** Open sorted by name, not in the first order. */
 		startByName?: boolean;
 		/** Picture for the icon square instead of the letters (inner SVG, viewBox 0 0 30 20). */
@@ -65,6 +70,7 @@
 	let sortBy = $state<'first' | 'name'>(startByName ? 'name' : 'first');
 	let showOnly = $state<'all' | 'installed'>('all');
 	let chip = $state('all');
+	let picked = $state<Record<string, string>>({});
 	let vw = $state(1200);
 	let width = $state(1200);
 	const phone = $derived(width < 640);
@@ -73,7 +79,7 @@
 	let openKey = $state('');
 	const sel = $derived(items.find((i) => i.key === openKey));
 	const shown = $derived.by(() => {
-		const out = items.filter((i) => (chip === 'all' || fits(i, chip)) && (showOnly === 'all' || i.installed) && match(i, pluginScope.term.trim()));
+		const out = items.filter((i) => (chip === 'all' || fits(i, chip)) && (!dropFits || dropFits(i, picked)) && (showOnly === 'all' || i.installed) && match(i, pluginScope.term.trim()));
 		return sortBy === 'name' ? out.sort((a, b) => a.name.localeCompare(b.name)) : out;
 	});
 
@@ -153,7 +159,14 @@
 		<DlFind bind:term={pluginScope.term} shown={shown.length} total={items.length} searchKey="" placeholder={search} testid="{testid}-find" />
 		{#if vw < 768}{@render addBtn()}{@render tools()}{/if}
 	</div>
-	{#if chips.length}
+	{#if drops}
+		<div class="drops" data-testid="{testid}-drops">
+			{#each drops as d (d.id)}
+				{@const now = picked[d.id] ?? 'all'}
+				<span class="drop"><span class="dlabel" aria-hidden="true">{d.label}</span><Menu label={d.label} variant="button" align="start" width={200} text={[{ id: 'all', label: t('plugins.tabAll') }, ...d.options].find((o) => o.id === now)?.label} items={[{ id: 'all', label: t('plugins.tabAll') }, ...d.options].map((o) => ({ label: o.label, checked: now === o.id, onselect: () => (picked = { ...picked, [d.id]: o.id }) }))} /></span>
+			{/each}
+		</div>
+	{:else if chips.length}
 		<ScrollRow class="tabs" label={t('plugins.filter')} testid="{testid}-tabs">
 			<Chip label={t('plugins.tabAll')} selected={chip === 'all'} onclick={() => (chip = 'all')} />
 			{#each chips as c (c.id)}<Chip label={c.label} selected={chip === c.id} onclick={() => (chip = c.id)} />{/each}
@@ -161,7 +174,7 @@
 	{/if}
 	<div class="plist">
 		{#if !shown.length}
-			<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} action={{ label: t('plugins.resetFilters'), onclick: () => ((pluginScope.term = ''), (chip = 'all'), (showOnly = 'all')) }} />
+			<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} action={{ label: t('plugins.resetFilters'), onclick: () => ((pluginScope.term = ''), (chip = 'all'), (picked = {}), (showOnly = 'all')) }} />
 		{:else if view === 'list' && list}
 			{@render list(shown, show, sortBy)}
 		{:else if view === 'list'}
@@ -225,14 +238,22 @@
 	.hub { container-type: inline-size; }
 	.ptools { position: relative; z-index: 2; grid-column: 1 / -1; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 	.ptools :global(.dlfind) { flex: 1 1 260px; min-width: 0; }
-	.ptools.phone { flex-wrap: wrap; }
-	.ptools.phone :global(.dlfind) { flex: 1 1 100%; }
+	/* On a phone the search and its buttons share one row. */
+	.ptools.phone { gap: 6px; }
+	.ptools.phone :global(.dlfind) { flex: 1 1 0; min-width: 0; }
+	.ptools.phone .cap { height: 52px; padding: 3px; }
+	.ptools.phone .cap :global(.ui-ibtn), .ptools.phone .cap :global(.trigger) { width: 38px; }
+	.ptools.phone :global(.kb), .ptools.phone :global(.note) { display: none; }
 	@media (min-width: 768px) { .ptools { display: none; } }
 	.cap { display: flex; flex: none; align-items: center; height: 52px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px rgb(0 0 0 / 0.35); }
 	.cap :global(.ui-ibtn), .cap :global(.trigger) { width: 44px; height: 44px; border-radius: var(--r-btn); }
 	:global(:is(.btools, .blead)) .cap { height: 44px; padding: 0; border: 1px solid transparent; border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
 	:global(:is(.btools, .blead)) .cap :global(.ui-ibtn), :global(:is(.btools, .blead)) .cap :global(.trigger) { border-radius: var(--r-pill); }
 	:global(.ui-srow.tabs) { grid-column: 1 / -1; margin-block: calc(var(--s-1) * -1); }
+	.drops { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
+	.drop { display: grid; gap: 4px; min-width: 0; }
+	.dlabel { color: var(--text-muted); font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
+	@container (max-width: 480px) { .drops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); } .drop :global(.trigger) { width: 100%; justify-content: space-between; } }
 	.plist { grid-column: 1 / -1; container-type: inline-size; }
 	.tiles { list-style: none; margin: 0 -8px; padding: 12px 8px 16px; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); align-items: stretch; }
 	.tiles.large { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
