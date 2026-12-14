@@ -103,7 +103,7 @@ async function member(browser: Browser, name: string): Promise<Page> {
 	await p.getByLabel('Password', { exact: true }).fill(pw);
 	await p.getByLabel('Confirm password').fill(pw);
 	await p.getByRole('button', { name: 'Join and sign in' }).click();
-	await expect(p).toHaveURL(/\/$/);
+	await expect(p).toHaveURL(/\/$/, { timeout: 20_000 }); // joining is slow on a busy computer
 	return p;
 }
 

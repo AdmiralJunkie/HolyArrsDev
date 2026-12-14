@@ -142,6 +142,7 @@ test('Subtitle sites: the lab site is added and tested; a site that needs your a
 });
 
 test('Missing subtitles: every movie missing Spanish, by show too, and Search all with its progress', async () => {
+	test.setTimeout(180_000); // its own waits add up to more than the default
 	await adopt(moviesDir, 'Quill Atlas', 'Adopt 1 movie', '1 movie is now in the Library');
 	await adopt(showsDir, 'Fennel Clock', 'Adopt 1 show', '1 show is now in the Library');
 	await page.goto('/library');
