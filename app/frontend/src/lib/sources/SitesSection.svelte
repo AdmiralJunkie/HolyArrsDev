@@ -35,12 +35,26 @@
 			return { key: s.id, name: s.name, about: siteFacts(s), mark: s.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), group: t(mine ? 'migrate.added' : 'sources.suggest.notAdded'), fact: host(s.url), installed: !!mine, site: s, mine };
 		})
 	);
-	const filters = $derived<{ id: SiteFilter; label: string }[]>([
-		{ id: 'movie', label: t('settings.sources.movies') },
-		{ id: 'tv', label: t('settings.sources.tvShows') },
-		{ id: 'music', label: t('settings.sources.music') },
-		{ id: 'anime', label: t('sources.suggest.anime') }
+	const langName = (c: string) => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(c) ?? c.toUpperCase(); } catch { return c.toUpperCase(); } };
+	const langsOf = (id: string) => spoken[id] ?? ['en'];
+	// Category, Language and Access as on the indexers website; Books and Games only when a site has them.
+	const drops = $derived([
+		{ id: 'cat', label: t('sources.sites.category'), options: [
+			{ id: 'movie', label: t('settings.sources.movies') },
+			{ id: 'tv', label: t('settings.sources.tvShows') },
+			{ id: 'music', label: t('settings.sources.music') },
+			{ id: 'anime', label: t('sources.suggest.anime') },
+			...(['book', 'game'] as const).filter((k) => sites.some((s) => (s.kinds as readonly string[]).includes(k))).map((k) => ({ id: k, label: t(k === 'book' ? 'sources.sites.books' : 'sources.sites.games') }))
+		] },
+		{ id: 'lang', label: t('sources.sites.language'), options: [...new Set(sites.flatMap((s) => langsOf(s.id)))].map((c) => ({ id: c, label: langName(c) })).sort((a, b) => a.label.localeCompare(b.label)) },
+		{ id: 'access', label: t('sources.sites.access'), options: [{ id: 'open', label: t('sources.sites.open') }, { id: 'private', label: t('sources.sites.private') }] }
 	]);
+	function dropFits(i: (typeof items)[number], p: Record<string, string>) {
+		const cat = p.cat ?? 'all', lang = p.lang ?? 'all', access = p.access ?? 'all';
+		if (cat !== 'all' && !(cat === 'book' || cat === 'game' ? (i.site.kinds as readonly string[]).includes(cat) : siteFits(i.site, cat as SiteFilter))) return false;
+		if (lang !== 'all' && !langsOf(i.key).includes(lang)) return false;
+		return access === 'all' || (access === 'private') === !!i.site.key;
+	}
 	function host(url: string) {
 		return url ? new URL(url).hostname.replace(/^www\d*\./, '') : '';
 	}
@@ -90,7 +104,7 @@
 					<span class="pic" aria-hidden="true">{i.mark}</span>
 					<span class="own">{i.name}</span>
 					<span class="c kinds">{#each kinds as k (k.id)}{@const on = (i.site.kinds as readonly string[]).includes(k.id)}<span class:off={!on} aria-hidden="true" title={k.label}><Icon name={k.icon} size={16} /></span>{#if on}<span class="sr">{k.label}</span>{/if}{/each}</span>
-					<span class="c langs">{#each spoken[i.key] ?? ['en'] as c (c)}<span class="lg"><svg viewBox="0 0 30 20" aria-hidden="true">{@html flagOf(c)}</svg>{c.toUpperCase()}</span>{/each}</span>
+					<span class="c langs">{#each langsOf(i.key) as c (c)}<span class="lg"><svg viewBox="0 0 30 20" aria-hidden="true">{@html flagOf(c)}</svg>{c.toUpperCase()}</span>{/each}</span>
 					<span class="c muted"><Icon name={i.site.key ? 'key' : 'globe'} size={14} />{t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}</span>
 					<span class="c muted addr">{i.fact}</span>
 					<span class="st">{@render action(i)}</span>
@@ -105,8 +119,10 @@
 		{items}
 		{action}
 		{list}
-		chips={filters}
-		fits={(i, f) => siteFits(i.site, f as SiteFilter)}
+		chips={[]}
+		fits={() => true}
+		{drops}
+		{dropFits}
 		match={(i, term) => `${i.name} ${i.site.url}`.toLowerCase().includes(term.toLowerCase())}
 		firstSort={t('sources.suggest.title')}
 		groupLabel={t('downloads.fact.status')}
