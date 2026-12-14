@@ -726,16 +726,19 @@
 	.video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 	/* The title (PlayerTitle) top left; it and the dock fade together while playing untouched. A soft shade from
 	   the top keeps the logo and words readable over a bright picture. */
-	.top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 24px); left: 24px; right: 24px; display: flex; align-items: flex-start; pointer-events: none; transition: opacity 0.25s; }
+	.top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 24px); left: 24px; right: 24px; display: flex; align-items: flex-start; pointer-events: none; transition: opacity 0.25s; will-change: opacity; }
 	.top::before { content: ''; position: absolute; z-index: -1; left: -24px; right: -24px; top: calc(-24px - env(safe-area-inset-top, 0px)); height: 220px; background: linear-gradient(rgb(0 0 0 / 58%), rgb(0 0 0 / 0%)); pointer-events: none; }
 	@media (max-width: 640px), (max-height: 500px) { .top { top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; right: 10px; } .top::before { left: -10px; right: -10px; top: calc(-10px - env(safe-area-inset-top, 0px)); height: 140px; } }
 	/* Out of the flow: in the player's centring grid it would take a row and push the video up (seen on phones). */
-	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s, --side 0.6s cubic-bezier(.2, .8, .2, 1); container-type: inline-size; }
+	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s, --side 0.6s cubic-bezier(.2, .8, .2, 1); will-change: opacity; container-type: inline-size; }
 	/* A side panel takes the right: the dock narrows into the rest and grows back when it closes (phones: the panel
 	   covers it). --side is the panel's width, eased so the dock's width and middle move together (PlayerDock). */
 	@property --side { syntax: '<length>'; inherits: true; initial-value: 0px; }
 	@media (min-width: 641px) { .side .dock-wrap { --side: 392px; } }
 	.idle { cursor: none; }
+	/* What fades over the video stays on its own layer (will-change), as in Jellyfin's web player: otherwise Chrome
+	   makes a layer as each fade starts and drops it as it ends, and over an HDR video on Android each change made
+	   it combine the page and the picture afresh, which flashed a foldable's inner screen. */
 	.idle .top, .idle .dock-wrap:not(.keep) { opacity: 0; pointer-events: none; }
 	.idle .top :global(button) { pointer-events: none; }
 	/* The end of an episode: the end screen lies over the video, which keeps its size and place. */

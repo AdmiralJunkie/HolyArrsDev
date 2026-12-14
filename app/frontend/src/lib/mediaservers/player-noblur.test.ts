@@ -15,3 +15,16 @@ describe('the player over its video', () => {
 		}
 	});
 });
+
+// As Jellyfin's web player: what fades over the video stays on its own layer, so a fade adds or drops no layer.
+describe('the fading parts over the video', () => {
+	it('keep their own layers', () => {
+		const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+		const p = read('./Player.svelte');
+		expect(p).toMatch(/\t\.top \{[^}]*transition: opacity 0\.25s; will-change: opacity;/);
+		expect(p).toMatch(/\.dock-wrap \{[^}]*will-change: opacity;/);
+		expect(read('./PlayerNextCard.svelte')).toMatch(/\.next-card \{ transition: opacity 0\.25s; will-change: opacity; \}/);
+		expect(read('./PlayerDock.svelte')).toMatch(/\.row, \.lab \{ will-change: opacity; \}/);
+		for (const f of ['./PlayerSettings.svelte', './PlayerEpisodes.svelte']) expect(read(f), f).toMatch(/\.panel \{[^}]*will-change: opacity, transform;/);
+	});
+});

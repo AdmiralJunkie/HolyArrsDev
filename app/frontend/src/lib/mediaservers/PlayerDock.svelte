@@ -121,6 +121,7 @@
 	.dock.quiet, .dock.quiet .row, .dock.quiet .skipb, .dock.quiet .lab { transition: none; }
 	.dock.sliding, .dock.sliding .skipb { transition: none; }
 	.row { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: calc(var(--w) - 2px); box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; transition: opacity 0.18s 0.12s; }
+	.row, .lab { will-change: opacity; }
 	.stub .row { opacity: 0; transition: opacity 0.18s; }
 	.lead { flex: none; display: flex; align-items: center; gap: 6px; }
 	.slot { flex: none; height: 36px; }
