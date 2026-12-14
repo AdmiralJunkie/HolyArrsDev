@@ -58,7 +58,7 @@ func TestPlayerProfilesRemux(t *testing.T) {
 	}
 	cp := profileJSON(t, codecProfiles(c))
 	for _, want := range []string{
-		`{"Codec":"hevc","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"10"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR|HDR10|HDR10Plus|HLG"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"2160"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoProfile","Value":"main|main 10"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoLevel","Value":"153"}],"Type":"Video"}`,
+		`{"Codec":"hevc","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"10"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithHLG"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"2160"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoProfile","Value":"main|main 10"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoLevel","Value":"153"}],"Type":"Video"}`,
 		`{"Codec":"av1","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"8"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"1080"}],"Type":"Video"}`,
 	} {
 		if !strings.Contains(cp, want) {
@@ -138,5 +138,30 @@ func TestPlayerProfilesHEVCLevel(t *testing.T) {
 		if !strings.Contains(cp, c.want) {
 			t.Errorf("%+v: %s", c.limit, cp)
 		}
+	}
+}
+
+func TestPlayerProfilesBaseLayer(t *testing.T) {
+	ranges := func(c browserCan) string {
+		for _, p := range codecProfiles(c) {
+			m := p.(map[string]any)
+			if m["Codec"] != "hevc" {
+				continue
+			}
+			for _, c := range m["Conditions"].([]any) {
+				if c := c.(map[string]any); c["Property"] == "VideoRangeType" {
+					return c["Value"].(string)
+				}
+			}
+		}
+		return ""
+	}
+	hdr := browserCan{Video: "h264,hevc", Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10, HDR: true}}}
+	if got := ranges(hdr); !strings.Contains(got, "|DOVIWithHDR10|") || strings.Contains(got, "|DOVI|") || strings.Contains(got, "DOVIWithEL") {
+		t.Errorf("HDR browser ranges = %q, want the base-layer Dolby Vision kinds only", got)
+	}
+	sdr := browserCan{Video: "h264,hevc", Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10}}}
+	if got := ranges(sdr); got != "SDR" {
+		t.Errorf("SDR browser ranges = %q, want SDR", got)
 	}
 }
