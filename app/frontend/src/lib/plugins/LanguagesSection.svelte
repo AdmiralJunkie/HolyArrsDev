@@ -1,4 +1,4 @@
-<!-- The Language packs card's sheet: one row per language with its own Install or Remove. English is built in; any
+<!-- The Languages tab of Add-ons: one tile per language with its own Install or Remove. English is built in; any
      number of packs can be installed or removed at any time, and installed ones show in the language picker. -->
 <script lang="ts">
 	import { t, type Locale } from '#lib/core/i18n/i18n.svelte.ts';
@@ -6,19 +6,29 @@
 	import { session } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { message } from '#lib/core/api.ts';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import LoadError from '#lib/ui/LoadError.svelte';
+	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import { onMount } from 'svelte';
-	import { englishName, languageAction, ownName, sortLanguageRows } from './languages.ts';
+	import { englishName, languageAction, matchLanguage, ownName, sortLanguageRows } from './languages.ts';
 	import { tick } from 'svelte';
+
+	let { term = '', count = $bindable({ shown: 0, total: 0 }) }: { term?: string; count?: { shown: number; total: number } } = $props();
 
 	let rows = $state<LanguageRow[]>([]);
 	let loaded = $state(false);
+	let error = $state('');
 	let removing = $state<Locale | null>(null);
 	const owner = $derived(session.s.role === 'owner');
-	// The order is set when the sheet opens, so a card doesn't jump away from the button just pressed.
+	// The order is set when the page opens, so a card doesn't jump away from the button just pressed.
 	let order = $state<Locale[]>([]);
 	const byCode = $derived(new Map(rows.map((r) => [r.code, r])));
-	const shown = $derived(order.map((c) => byCode.get(c)).filter((r): r is LanguageRow => !!r));
+	const shown = $derived(order.map((c) => byCode.get(c)).filter((r): r is LanguageRow => !!r && matchLanguage(r.code, term)));
+	const packRows = $derived(rows.filter((r) => r.code !== 'en'));
+	$effect(() => {
+		count = { shown: shown.length, total: rows.length };
+	});
 	// The row's button is swapped (Install <-> Remove) when its state changes; put focus back on the new one.
 	// Busy buttons stay focusable (aria-disabled), so focus never falls to the page meanwhile.
 	async function refocus(code: Locale) {
@@ -29,8 +39,9 @@
 	async function load() {
 		try {
 			rows = (await listLanguages()).languages;
-		} catch {
-			rows = [];
+			error = '';
+		} catch (err) {
+			error = message(err);
 		}
 		if (!order.length) order = sortLanguageRows(rows).map((r) => r.code);
 		loaded = true;
@@ -58,7 +69,14 @@
 </script>
 
 <div class="langs" data-testid="plugins-languages">
-	{#if loaded && shown.length}
+	{#if !loaded}
+		<SkSettings rows={2} />
+	{:else if !rows.length}
+		<LoadError hasData={false} message={error} onretry={load} />
+	{:else if !shown.length}
+		<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} />
+	{:else}
+		<p class="lead small muted">{t('plugins.languagesIntro')} {t('plugins.languagePacksAbout', { n: packRows.length, i: packRows.filter((r) => r.state === 'installed').length })}</p>
 		<ul class="ltiles">
 			{#each shown as r (r.code)}
 				{@const name = ownName(r.code)}
@@ -87,8 +105,9 @@
 
 <style>
 	.langs { container-type: inline-size; }
-	/* Compact rows so all languages fit one desktop window: 4 across from about 1000px, 3, 2, then 1 on a phone. */
-	.ltiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 6px; }
+	.lead { margin: 0 0 var(--s-4); }
+	/* As many across as fit, 1 on a phone. */
+	.ltiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 6px; }
 	.ltile { display: flex; align-items: center; gap: var(--s-2); min-width: 0; min-height: 40px; padding: 3px 4px 3px 12px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
 	.nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 	/* Names are never cut short: a long one wraps inside its cell. */
@@ -108,14 +127,5 @@
 	@media (pointer: coarse), (max-width: 600px) { .get.ic { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } }
 	.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: lspin 0.8s linear infinite; }
 	@keyframes lspin { to { transform: rotate(1turn); } }
-	/* 75 languages still fit one short desktop window: tighter tiles with a mouse. */
-	@media (pointer: fine) and (min-width: 901px) and (max-height: 920px) {
-		.ltiles { gap: 4px; }
-		.ltile { min-height: 36px; padding-block: 2px; }
-		.nm { gap: 0; }
-		.own { font-size: 13px; line-height: 1.15; }
-		.en { font-size: 10.5px; line-height: 1.2; }
-		.get.ic { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
-	}
 	@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s; } }
 </style>
