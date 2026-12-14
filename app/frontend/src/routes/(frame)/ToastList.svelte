@@ -207,5 +207,5 @@
 	.more { pointer-events: auto; align-self: center; padding: 6px 14px; border-radius: var(--r-pill); font: var(--t-footnote); font-weight: 600; color: var(--inverse-text); background: color-mix(in srgb, var(--inverse) 86%, transparent); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 8px 24px rgb(0 0 0 / 32%), inset 0 0 0 0.5px rgb(255 255 255 / 12%); }
 	.more:hover { background: rgb(44 44 50 / 86%); }
 	.more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.toasts.in-win .slot { align-items: center; }
+	/* Cards keep the stack's full width inside a window too: centred, a card shrank to its narrowest word and stood as a tall strip over the window's buttons. */
 </style>
