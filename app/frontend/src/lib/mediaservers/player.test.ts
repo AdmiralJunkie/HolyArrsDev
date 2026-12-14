@@ -257,7 +257,7 @@ describe('the title top left (U2, U5, U6)', () => {
 	it("shows the title's logo from the title page's metadata, through the picture cache", () => {
 		expect(art).toMatch(/api\.get<\{ logo\?: string \| null \}>\(`\/metadata\/\$\{v\.kind\}\/\$\{encodeURIComponent\(tmdb\)\}`\)/);
 		expect(art).toMatch(/this\.logo = typeof logo === 'string' && logo\.trim\(\) \? proxied\(logo\) : null;/);
-		expect(title).toMatch(/<img class="logo" class:dark src=\{shown\} alt=\{name\}/);
+		expect(title).toMatch(/<img class="logo" class:dark src=\{white \?\? shown\} alt=\{name\}/);
 	});
 	it('shows the whole name, never cut off, when there is no logo or it fails', () => {
 		expect(title).toMatch(/const showName = \$derived\(!shown && \(known \|\| waited \|\| failed\)\);/);
