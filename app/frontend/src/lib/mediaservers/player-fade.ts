@@ -30,7 +30,7 @@ export function fadeAway(): void {
 	const layer = document.createElement('div');
 	layer.setAttribute('aria-hidden', 'true');
 	layer.dataset.playerFade = '';
-	Object.assign(layer.style, { position: 'fixed', inset: '0', zIndex: '95', background: '#000', pointerEvents: 'none' });
+	Object.assign(layer.style, { position: 'fixed', inset: '0', zIndex: '95', background: '#000', pointerEvents: 'none', willChange: 'opacity' });
 	document.body.append(layer);
 	const done = () => layer.remove();
 	if (typeof layer.animate !== 'function') return done();
