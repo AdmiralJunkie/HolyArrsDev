@@ -11,7 +11,7 @@
 	import { plainMessage } from '../core/settings.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { addSite, siteFacts } from './add-site.ts';
-	import { allSites, siteFits, siteTaken, type SiteFilter } from './api.ts';
+	import { allSites, siteTaken } from './api.ts';
 	import type { SourceView } from './types.ts';
 
 	// null until the Sources are read, so an added site never shows Add first.
@@ -19,8 +19,10 @@
 	let error = $state('');
 	let adding = $state('');
 	const sites = allSites();
-	// The languages each site's releases are in, as on the website; flags use the app's own set.
-	const spoken: Record<string, string[]> = { acgrip: ['zh', 'ja'], mikan: ['zh', 'ja'], bangumimoe: ['zh', 'ja'], tokyotoshokan: ['ja', 'en'], nyaa: ['en', 'ja'], subsplease: ['en', 'ja'], torrent9: ['fr'], bigfangroup: ['ru'], unit3d: [] };
+	// What the indexers website shows beside each site: its line, its languages and its last check there.
+	type Check = { ok: boolean; code: number; at: string };
+	let facts = $state<Record<string, { about: string; languages: string[] }>>({});
+	let checks = $state<Record<string, Check>>({});
 	const flagOf = (c: string) => flagSvg(c === 'zh' ? 'zh-cn' : c);
 	const kinds = $derived([
 		{ id: 'movie', icon: 'film', label: t('settings.sources.movies') },
@@ -29,31 +31,57 @@
 		{ id: 'book', icon: 'book', label: t('sources.sites.books') },
 		{ id: 'game', icon: 'gamepad', label: t('sources.sites.games') }
 	] as const);
-	const items = $derived(
-		sites.map((s) => {
-			const mine = have ? siteTaken(s, have) : undefined;
-			return { key: s.id, name: s.name, about: siteFacts(s), mark: s.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), group: t(mine ? 'migrate.added' : 'sources.suggest.notAdded'), fact: host(s.url), installed: !!mine, site: s, mine };
-		})
-	);
+	// As on the website: a site that turned the check away (401, 403, 429) is up but limited.
+	type Now = 'up' | 'limited' | 'down' | 'unknown';
+	const nowOf = (c?: Check): Now => (!c ? 'unknown' : !c.ok ? 'down' : [401, 403, 429].includes(c.code) ? 'limited' : 'up');
+	const nowWord = (n: Now) => t(`sources.sites.now.${n}`);
+	const accessOf = (s: (typeof sites)[number]) => (s.key ? 'private' : 'open');
+	const langsOf = (id: string) => facts[id]?.languages ?? ['en'];
 	const langName = (c: string) => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(c) ?? c.toUpperCase(); } catch { return c.toUpperCase(); } };
-	const langsOf = (id: string) => spoken[id] ?? ['en'];
-	// Category, Language and Access as on the indexers website; Books and Games only when a site has them.
+	const has = (s: (typeof sites)[number], k: string) => (s.kinds as readonly string[]).includes(k);
+	// Click a heading to sort by it, again to turn the order round; the Sort menu's Name and first order still work.
+	let sortBy = $state('name');
+	let dir = $state(1);
+	const items = $derived.by(() => {
+		const out = sites.map((s) => {
+			const mine = have ? siteTaken(s, have) : undefined;
+			return { key: s.id, name: s.name, about: facts[s.id]?.about || siteFacts(s), mark: s.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), group: t(mine ? 'migrate.added' : 'sources.suggest.notAdded'), fact: host(s.url), installed: !!mine, site: s, mine, now: nowOf(checks[s.id]), check: checks[s.id] };
+		});
+		if (sortBy === 'first') return out;
+		const order: Record<string, number> = { up: 0, limited: 1, unknown: 2, down: 3, open: 0, signup: 1, private: 2 };
+		const val = (i: (typeof out)[number]): string | number =>
+			sortBy === 'has' ? kinds.map((k) => (has(i.site, k.id) ? '0' : '1')).join('') : sortBy === 'lang' ? langsOf(i.key).join(' ') : sortBy === 'proto' ? 'torrent' : sortBy === 'access' ? order[accessOf(i.site)] : sortBy === 'now' ? order[i.now] : i.name.toLowerCase();
+		return out.sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : a.name.localeCompare(b.name)) * dir; });
+	});
+	function sortOn(k: string) {
+		dir = sortBy === k ? -dir : 1;
+		sortBy = k;
+	}
+	const cols = $derived([
+		{ id: 'name', label: t('sources.sites.site') },
+		{ id: 'has', label: t('sources.sites.category') },
+		{ id: 'lang', label: t('sources.sites.languages') },
+		{ id: 'proto', label: t('sources.sites.protocol') },
+		{ id: 'access', label: t('sources.sites.access') },
+		{ id: 'now', label: t('sources.sites.status') }
+	]);
+	// The website's fields and choices: Category, Language, Protocol, Access, Status.
 	const drops = $derived([
-		{ id: 'cat', label: t('sources.sites.category'), options: [
-			{ id: 'movie', label: t('settings.sources.movies') },
-			{ id: 'tv', label: t('settings.sources.tvShows') },
-			{ id: 'music', label: t('settings.sources.music') },
-			{ id: 'anime', label: t('sources.suggest.anime') },
-			...(['book', 'game'] as const).filter((k) => sites.some((s) => (s.kinds as readonly string[]).includes(k))).map((k) => ({ id: k, label: t(k === 'book' ? 'sources.sites.books' : 'sources.sites.games') }))
-		] },
+		{ id: 'cat', label: t('sources.sites.category'), options: kinds.map((k) => ({ id: k.id, label: k.label })) },
 		{ id: 'lang', label: t('sources.sites.language'), options: [...new Set(sites.flatMap((s) => langsOf(s.id)))].map((c) => ({ id: c, label: langName(c) })).sort((a, b) => a.label.localeCompare(b.label)) },
-		{ id: 'access', label: t('sources.sites.access'), options: [{ id: 'open', label: t('sources.sites.open') }, { id: 'private', label: t('sources.sites.private') }] }
+		{ id: 'proto', label: t('sources.sites.protocol'), options: (['torrent', 'usenet', 'direct'] as const).map((k) => ({ id: k, label: t(`sources.sites.proto.${k}`) })) },
+		{ id: 'access', label: t('sources.sites.access'), options: [{ id: 'open', label: t('sources.sites.open') }, { id: 'signup', label: t('sources.sites.signup') }, { id: 'private', label: t('sources.sites.private') }] },
+		{ id: 'now', label: t('sources.sites.status'), options: (['up', 'limited', 'down', 'unknown'] as const).map((k) => ({ id: k, label: nowWord(k) })) }
 	]);
 	function dropFits(i: (typeof items)[number], p: Record<string, string>) {
-		const cat = p.cat ?? 'all', lang = p.lang ?? 'all', access = p.access ?? 'all';
-		if (cat !== 'all' && !(cat === 'book' || cat === 'game' ? (i.site.kinds as readonly string[]).includes(cat) : siteFits(i.site, cat as SiteFilter))) return false;
-		if (lang !== 'all' && !langsOf(i.key).includes(lang)) return false;
-		return access === 'all' || (access === 'private') === !!i.site.key;
+		const on = (k: string) => (p[k] ?? 'all') === 'all';
+		return (on('cat') || has(i.site, p.cat)) && (on('lang') || langsOf(i.key).includes(p.lang)) && (on('proto') || p.proto === 'torrent') && (on('access') || accessOf(i.site) === p.access) && (on('now') || i.now === p.now);
+	}
+	function checkTip(i: (typeof items)[number]) {
+		const c = i.check;
+		if (!c) return t('sources.sites.nowTip.unknown');
+		const h = Math.max(0, Math.round((Date.now() - Date.parse(c.at)) / 36e5));
+		return `${nowWord(i.now)} · ${c.code || t('sources.sites.noAnswer')}\n${t('sources.sites.checked', { n: h })}`;
 	}
 	function host(url: string) {
 		return url ? new URL(url).hostname.replace(/^www\d*\./, '') : '';
@@ -68,7 +96,10 @@
 
 	async function load() {
 		try {
-			have = (await api.get<{ sources: SourceView[] }>('/sources')).sources;
+			const [mine, known] = await Promise.all([api.get<{ sources: SourceView[] }>('/sources'), api.get<{ facts?: typeof facts; status?: typeof checks }>('/sources/sites').catch(() => ({}) as { facts?: typeof facts; status?: typeof checks })]);
+			have = mine.sources;
+			facts = known.facts ?? {};
+			checks = known.status ?? {};
 			error = '';
 		} catch (err) {
 			error = plainMessage(err);
@@ -96,17 +127,17 @@
 
 {#snippet list(shown: typeof items, show: (i: (typeof items)[number]) => void)}
 	<div class="sites" data-testid="indexers-list">
-		<div class="cols head" aria-hidden="true"><span></span><span>{t('plugins.sortName')}</span><span class="c">{t('sources.sites.category')}</span><span class="c">{t('sources.sites.languages')}</span><span class="c">{t('sources.sites.access')}</span><span class="c addr">{t('settings.sources.address')}</span><span></span></div>
+		<div class="cols head">{#each cols as c (c.id)}<button type="button" class={c.id === 'name' ? 'own' : 'c'} class:on={sortBy === c.id} aria-pressed={sortBy === c.id} onclick={() => sortOn(c.id)}>{c.label}<span class="arrow" aria-hidden="true">{sortBy === c.id ? (dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button>{/each}<span></span></div>
 		<ul>
 			{#each shown as i (i.key)}
 				<li class="cols" data-testid="site-row" data-id={i.key}>
 					<button type="button" class="open" aria-label={t('plugins.openDetails', { name: i.name })} onclick={() => show(i)}></button>
-					<span class="pic" aria-hidden="true">{i.mark}</span>
-					<span class="own">{i.name}</span>
-					<span class="c kinds">{#each kinds as k (k.id)}{@const on = (i.site.kinds as readonly string[]).includes(k.id)}<span class:off={!on} aria-hidden="true" title={k.label}><Icon name={k.icon} size={16} /></span>{#if on}<span class="sr">{k.label}</span>{/if}{/each}</span>
-					<span class="c langs">{#each langsOf(i.key) as c (c)}<span class="lg"><svg viewBox="0 0 30 20" aria-hidden="true">{@html flagOf(c)}</svg>{c.toUpperCase()}</span>{/each}</span>
-					<span class="c muted"><Icon name={i.site.key ? 'key' : 'globe'} size={14} />{t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}</span>
-					<span class="c muted addr">{i.fact}</span>
+					<span class="own"><b>{i.name}</b><span class="about" title={i.about}>{i.about}</span></span>
+					<span class="c kinds">{#each kinds as k (k.id)}{@const on = has(i.site, k.id)}<span class:off={!on} aria-hidden="true" title={k.label}><Icon name={k.icon} size={16} /></span>{#if on}<span class="sr">{k.label}</span>{/if}{/each}</span>
+					<span class="c langs">{#each langsOf(i.key) as c (c)}<span class="lg" title={langName(c)}><svg viewBox="0 0 30 20" aria-hidden="true">{@html flagOf(c)}</svg>{c.toUpperCase()}</span>{:else}<span class="lg">{t('sources.sites.anyLanguage')}</span>{/each}</span>
+					<span class="c mid" title={t('sources.sites.proto.torrent')}><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0z" /><path d="M5 8h4M15 8h4" /></svg><span class="sr">{t('sources.sites.proto.torrent')}</span></span>
+					<span class="c mid" title={t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}><Icon name={i.site.key ? 'key' : 'globe'} size={16} /><span class="sr">{t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}</span></span>
+					<span class="c mid" title={checkTip(i)}><span class="sq {i.now}" aria-hidden="true"></span><span class="sr">{nowWord(i.now)}</span></span>
 					<span class="st">{@render action(i)}</span>
 				</li>
 			{/each}
@@ -123,7 +154,10 @@
 		fits={() => true}
 		{drops}
 		{dropFits}
-		match={(i, term) => `${i.name} ${i.site.url}`.toLowerCase().includes(term.toLowerCase())}
+		bind:sortBy
+		presorted
+		fields={{ search: t('sources.sites.search'), hint: t('sources.sites.searchHint'), count: (n, all) => (n === all ? t('sources.sites.count', { n: all }) : t('sources.sites.countOf', { n, all })) }}
+		match={(i, term) => `${i.name} ${i.about} ${i.site.url}`.toLowerCase().includes(term.toLowerCase())}
 		firstSort={t('sources.suggest.title')}
 		groupLabel={t('downloads.fact.status')}
 		factLabel={t('settings.sources.address')}
@@ -140,25 +174,48 @@
 {/if}
 
 <style>
-	.sites { display: grid; gap: 4px; padding: 4px; }
-	ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-	.cols { display: grid; grid-template-columns: 32px minmax(0, 1.6fr) 150px minmax(150px, 1fr) minmax(0, 1fr) minmax(0, 1fr) 96px; align-items: center; gap: var(--s-3); padding: 0 12px 0 14px; }
-	.head { color: var(--text-muted); font: var(--t-footnote); }
-	li { position: relative; min-height: 50px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+	.sites { border: 1px solid var(--line); border-radius: var(--r-card, 12px); background: var(--surface-1); overflow: hidden; }
+	ul { margin: 0; padding: 0; list-style: none; }
+	.cols { display: grid; grid-template-columns: minmax(0, 1fr) 128px 128px 72px 60px 56px 96px; align-items: center; gap: var(--s-3); padding: 10px 16px; }
+	.head { padding-block: 12px; color: var(--text-muted); font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
+	.head button { display: inline-flex; gap: 6px; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
+	.head button.c { justify-self: start; }
+	.head button:nth-child(n + 4) { justify-self: center; }
+	.head button:hover, .head button.on { color: var(--text); }
+	.head button:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 3px; border-radius: 2px; }
+	.arrow { opacity: 0.4; }
+	.on .arrow { opacity: 1; }
+	li { position: relative; min-height: 56px; border-top: 1px solid var(--line); }
 	li:hover { background: var(--surface-2); }
-	li:has(.open:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
-	.open { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; outline: none; }
+	li:has(.open:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
+	.open { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; outline: none; }
 	li > :not(.open) { position: relative; pointer-events: none; }
-	li > .st { pointer-events: auto; display: inline-flex; justify-content: flex-end; }
-	.pic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--surface-2); color: var(--text-muted); font-size: 11px; font-weight: 600; }
-	.own { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-headline); font-size: 15px; }
+	li > .st, li > .mid, li > .langs { pointer-events: auto; }
+	li > .st { display: inline-flex; justify-content: flex-end; }
+	.own { min-width: 0; }
+	.own b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-headline); font-size: 15px; }
+	.about { display: block; overflow: hidden; margin-top: 2px; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 	.kinds { display: flex; gap: 8px; }
 	.kinds .off { opacity: 0.2; }
 	.langs { display: flex; gap: 6px; }
 	.lg { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 11px; font-weight: 600; }
 	.lg svg { width: 18px; height: 12px; border-radius: 2px; }
-	.muted { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); font-size: 13px; }
+	.mid { display: flex; justify-content: center; color: var(--text-muted); }
+	.pi { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+	.sq { width: 12px; height: 12px; border-radius: 2px; background: #b7b0a2; }
+	.sq.up { background: #2fbf71; }
+	.sq.limited { background: #e0a91b; }
+	.sq.down { background: var(--red, #d22f25); }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-	@container (max-width: 800px) { .cols { grid-template-columns: 32px minmax(0, 1fr) 150px 96px; } .c:not(.kinds), .addr { display: none; } }
-	@container (max-width: 480px) { .cols { grid-template-columns: 32px minmax(0, 1fr) auto; } .kinds, .head { display: none; } }
+	/* A phone, as on the website: the name across, then category, languages and the marks below. */
+	@container (max-width: 760px) {
+		.head { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+		.head > span { display: none; }
+		li.cols { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px 12px; padding: 12px 14px; }
+		li .own { grid-column: 1 / -1; }
+		li .kinds { grid-column: 1; grid-row: 2; }
+		li .langs { grid-column: 1; grid-row: 3; }
+		li .mid { grid-row: 2; }
+		li .st { grid-column: 2 / -1; grid-row: 3; }
+	}
 </style>

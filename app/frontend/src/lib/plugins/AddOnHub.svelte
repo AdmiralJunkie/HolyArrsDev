@@ -37,8 +37,14 @@
 		presorted = false,
 		showMenu = true,
 		drops,
-		dropFits
+		dropFits,
+		fields,
+		details = true
 	}: {
+		/** False: items open no details window; only their button acts. */
+		details?: boolean;
+		/** Draw the search and the dropdowns as one full-width row of labelled fields, with a count line, and always show the page's own list (as the indexers website does). */
+		fields?: { search: string; hint: string; count: (shown: number, total: number) => string };
 		/** Labelled dropdowns shown instead of the chips; each starts at 'all'. `seg` draws it as a row of buttons. */
 		drops?: { id: string; label: string; seg?: boolean; options: { id: string; label: string }[] }[];
 		dropFits?: (item: T, picked: Record<string, string>) => boolean;
@@ -120,6 +126,7 @@
 		}
 	}
 	function show(i: T) {
+		if (!details) return;
 		openKey = i.key;
 		open = true;
 	}
@@ -129,7 +136,8 @@
 	}
 
 	onMount(() => {
-		pluginScope.on = true;
+		// With its own search field the page leaves the top-bar box to the app's search, so there is one box for each.
+		pluginScope.on = !fields;
 		pluginScope.term = '';
 		return () => {
 			barTools.snippet = null;
@@ -164,10 +172,18 @@
 
 <div class="settings-content hub" bind:clientWidth={width} data-testid={testid}>
 	<div class="ptools" class:phone role="toolbar" aria-label={t('plugins.filter')}>
-		<DlFind bind:term={pluginScope.term} shown={shown.length} total={items.length} searchKey="" placeholder={search} testid="{testid}-find" />
+		{#if !fields}<DlFind bind:term={pluginScope.term} shown={shown.length} total={items.length} searchKey="" placeholder={search} testid="{testid}-find" />{/if}
 		{#if vw < 768}{@render addBtn()}{@render tools()}{/if}
 	</div>
-	{#if drops}
+	{#if fields && drops}
+		<div class="fields" role="search" data-testid="{testid}-drops">
+			<label class="field wide"><span class="dlabel">{fields.search}</span><input type="search" bind:value={pluginScope.term} placeholder={fields.hint} autocomplete="off" data-testid="{testid}-find" /></label>
+			{#each drops as d (d.id)}
+				<label class="field"><span class="dlabel">{d.label}</span><span class="pick"><select value={picked[d.id] ?? 'all'} onchange={(e) => (picked = { ...picked, [d.id]: e.currentTarget.value })}>{#each [{ id: 'all', label: t('plugins.tabAll') }, ...d.options] as o (o.id)}<option value={o.id}>{o.label}</option>{/each}</select></span></label>
+			{/each}
+		</div>
+		<p class="fcount" aria-live="polite" data-testid="{testid}-count">{fields.count(shown.length, items.length)}</p>
+	{:else if drops}
 		<div class="drops" data-testid="{testid}-drops">
 			{#each drops as d (d.id)}
 				{@const now = picked[d.id] ?? 'all'}
@@ -187,7 +203,7 @@
 	<div class="plist">
 		{#if !shown.length}
 			<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} action={{ label: t('plugins.resetFilters'), onclick: () => ((pluginScope.term = ''), (chip = 'all'), (picked = {}), (showOnly = 'all')) }} />
-		{:else if view === 'list' && list}
+		{:else if (fields || view === 'list') && list}
 			{@render list(shown, show, sortBy)}
 		{:else if view === 'list'}
 			<ul class="lrows" data-testid="{testid}-list" use:arrowKeys>
@@ -269,8 +285,21 @@
 	.seg button { padding: 0 10px; border: 0; border-radius: calc(var(--r-btn) - 2px); background: none; color: var(--text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 	.seg button.on { background: var(--surface-3, var(--surface-2)); color: var(--text); }
 	.seg button:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; }
-	@container (max-width: 480px) { .drops .seg-drop { grid-column: 1 / -1; } .seg { display: flex; } .seg button { flex: 1 1 0; } }
+	@container (max-width: 480px) { .drops .seg-drop { grid-column: 1 / -1; } .seg { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .seg button { flex: 1 0 auto; } }
 	@container (max-width: 480px) { .drops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); } .drop :global(.trigger) { width: 100%; justify-content: space-between; } }
+	/* The indexers website's filter row: equal-height bordered fields, a wide search first, two columns on a phone. */
+	.fields { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(180px, 2.4fr) repeat(5, minmax(0, 1fr)); gap: var(--s-3); align-items: end; }
+	.field { display: grid; gap: 6px; min-width: 0; margin: 0; }
+	.field :is(input, select) { margin: 0; min-height: 0; }
+	.field :is(input, select) { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong, var(--line)); border-radius: var(--r-btn); background: var(--surface-1); color: var(--text); font: inherit; font-size: 14px; }
+	.field select { appearance: none; padding-right: 34px; cursor: pointer; text-overflow: ellipsis; }
+	.pick { position: relative; display: block; }
+	.pick::after { content: ''; position: absolute; top: 50%; right: 15px; width: 7px; height: 7px; border: solid var(--text-muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+	.field select option { background: var(--surface-1); color: var(--text); }
+	.field :is(input, select):hover { border-color: var(--text-muted); }
+	.field :is(input, select):focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; }
+	.fcount { grid-column: 1 / -1; margin: calc(var(--s-1) * -1) 0 0; color: var(--text-muted); font-size: 14px; }
+	@container (max-width: 760px) { .fields { grid-template-columns: 1fr 1fr; } .field.wide { grid-column: 1 / -1; } }
 	.plist { grid-column: 1 / -1; container-type: inline-size; }
 	.tiles { list-style: none; margin: 0 -8px; padding: 12px 8px 16px; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); align-items: stretch; }
 	.tiles.large { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
