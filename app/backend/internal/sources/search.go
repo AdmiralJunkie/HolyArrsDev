@@ -630,7 +630,16 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 			if from == mediafiles.SlotNeedsADecision && blocked == "" {
 				reason = "searched again and no Release passed the Pick rules (" + strconv.Itoa(len(all)) + " found, " + strconv.Itoa(refused) + " refused)"
 			}
-			if err := mediafiles.MoveSlot(ctx, s.Store, slotID, to, reason, by); err != nil {
+			// A failed download that leads to a decision is over: the Slot lets
+			// it go, so the clean-up of Review rows whose download ended (#1070)
+			// does not take this decision away again on the next sync.
+			untie := from == mediafiles.SlotFailed && to == mediafiles.SlotNeedsADecision
+			if err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+				if err := mediafiles.MoveSlotTx(tx, slotID, to, reason, by); err != nil || !untie {
+					return err
+				}
+				return mediafiles.ClearSlotDownloadTx(tx, slotID)
+			}); err != nil {
 				return err
 			}
 			s.publish("slot", map[string]any{"id": slotID, "state": to, "reason": reason})
