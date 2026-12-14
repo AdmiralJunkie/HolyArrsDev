@@ -128,6 +128,26 @@ func TestFolderThereSkipsRemovedTitles(t *testing.T) {
 	if err := FolderThere(ctx, w.s.Read(), lf); err != nil {
 		t.Fatalf("removed title: %v", err)
 	}
+	// Held files on disk in the holding folder (the last title deleted with
+	// its files) show the folder is mounted; the same folder without them is not.
+	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE titles SET state = 'active' WHERE id = (SELECT v.title_id FROM versions v JOIN files f ON f.version_id = v.id WHERE f.id = ?)", oldID)
+		if err == nil {
+			_, err = tx.Exec("UPDATE files SET state = 'gone', relative_path = ? WHERE id = ?", HoldingDir+"/2026-01-01/old.mkv", oldID)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := FolderThere(ctx, w.s.Read(), lf); !errors.Is(err, ErrFolderNotThere) {
+		t.Fatalf("held file, empty folder: want ErrFolderNotThere, got %v", err)
+	}
+	if err := os.MkdirAll(filepath.Join(lf.Path, HoldingDir, "2026-01-01"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := FolderThere(ctx, w.s.Read(), lf); err != nil {
+		t.Fatalf("held file in the holding folder: %v", err)
+	}
 }
 
 // #1849: when the replacement is not placed and the old copy cannot be put

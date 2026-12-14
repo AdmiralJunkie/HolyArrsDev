@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -30,7 +31,9 @@ func FolderThere(ctx context.Context, db database.Querier, lf mediafiles.Library
 	if err != nil || !st.IsDir() {
 		return &NotThereError{Reason: "the folder is not there", Path: lf.Path}
 	}
-	if !onlyOwnEntries(lf.Path) {
+	if !onlyOwnEntries(lf.Path) || hasEntries(filepath.Join(lf.Path, HoldingDir)) {
+		// Files kept in the holding folder (a deleted title's) show the
+		// share is mounted too: the last title's delete leaves only those.
 		return nil
 	}
 	n, err := mediafiles.KnownFilesIn(ctx, db, lf.ID, HoldingDir+"/")
@@ -55,6 +58,17 @@ func (e *NotThereError) Error() string {
 }
 
 func (e *NotThereError) Unwrap() error { return ErrFolderNotThere }
+
+// hasEntries reports whether dir holds anything at all.
+func hasEntries(dir string) bool {
+	f, err := os.Open(dir)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	names, _ := f.Readdirnames(1)
+	return len(names) > 0
+}
 
 // onlyOwnEntries reports whether dir holds nothing but what HolyArrs itself
 // makes there (the holding folder, check probes). It reads a few entries at a
