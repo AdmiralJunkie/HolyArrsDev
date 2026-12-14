@@ -62,9 +62,17 @@
 		const t = setTimeout(() => (sliding = false), 650);
 		return () => clearTimeout(t);
 	});
+	// Beside a panel on a narrower screen (a tablet, a foldable's inner screen) one row has no room: everything but the
+	// bar takes about 580px (a show's Episodes button 40 more), and the bar should keep 160px. There the dock takes the
+	// upright phone's two rows (H1). It stays so until the dock has grown back after the panel closes, so the one row
+	// never squeezes into a dock still narrow.
+	const PANEL_W = 392;
+	let vw = $state(typeof window === 'undefined' ? 0 : window.innerWidth);
+	const tight = $derived(vw > 640 && Math.min(1000, vw - 32 - PANEL_W) < (onepisodes ? 740 : 700) && (episodesOpen || !!panel || sliding));
 </script>
 
-<div class="dockbox">
+<svelte:window bind:innerWidth={vw} />
+<div class="dockbox" class:tight data-dock-tight={tight || undefined}>
 <div class="dock" class:stub class:quiet class:sliding role="group" aria-label={t('mediaservers.player.controls')} style:--stub-w="{stubW}px" data-testid="player-dock">
 	<div class="row" class:skipping={!!skip} inert={stub} bind:clientWidth={rowW} style:--slot-w="{skip ? btnW + 12 : 0}px">
 		<span class="lead" bind:clientWidth={leadW}>
@@ -116,7 +124,7 @@
 	   width inside it, centred, so nothing reflows while the frame narrows. */
 	/* Where the dock sits and how tall it is, shared with the bubble over the bar, which lies just above it. */
 	.dockbox { display: contents; --dock-b: calc(env(safe-area-inset-bottom, 0px) + 28px); --dock-h: 62px; }
-	.dock { --w: min(1000px, calc(100cqw - 32px - var(--side, 0px))); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: calc(50% - var(--side, 0px) / 2); bottom: var(--dock-b); transform: translateX(-50%); width: var(--w); height: var(--dock-h); box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 74%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease); }
+	.dock { --w: min(1000px, calc(100cqw - 32px - var(--side, 0px))); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: calc(50% - var(--side, 0px) / 2); bottom: var(--dock-b); transform: translateX(-50%); width: var(--w); height: var(--dock-h); box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 74%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease), height 0.3s var(--ease), border-radius 0.3s var(--ease); }
 	.dock.stub { width: var(--stub-w); }
 	.dock.quiet, .dock.quiet .row, .dock.quiet .skipb, .dock.quiet .lab { transition: none; }
 	.dock.sliding, .dock.sliding .skipb { transition: none; }
@@ -176,6 +184,20 @@
 		.skipb { top: 9px; }
 		.vol, .pip { display: none; }
 	}
+	/* Tight (beside a panel with no room for one row): H1's two rows. The frame's height eases quickly (0.3s) as it
+	   narrows, and back down once it has grown back after the panel closes. */
+	.dockbox.tight { --dock-h: 118px; }
+	.tight .dock { border-radius: 26px; }
+	.tight .dock.sliding { transition: height 0.3s var(--ease), border-radius 0.3s var(--ease); }
+	.tight .row { flex-wrap: wrap; align-content: center; justify-content: space-between; row-gap: 0; column-gap: 0; padding: 10px 10px 8px; }
+	.tight .lead { display: contents; }
+	.tight .b { order: 3; }
+	.tight .seekbar { order: 1; flex: 0 0 100%; padding: 0 6px; box-sizing: border-box; }
+	.tight .time { order: 2; flex: 0 0 calc((100% - var(--slot-w)) / 2); margin: 2px 0 6px; padding: 0 6px; box-sizing: border-box; font-size: 12px; color: rgb(255 255 255 / 80%); }
+	.tight .left { text-align: right; }
+	.tight .slot { order: 2; height: 36px; margin: 0 6px 6px; }
+	.tight .vol, .tight .pip { display: none; }
+	.tight .dock:not(.stub) .skipb { left: 50% !important; top: 31px !important; translate: -50% 0; }
 	/* The bubble: above the dock, outside its frame (the frame clips), over the pointer or the knob. */
 	.peek { position: absolute; z-index: 1; bottom: calc(var(--dock-b) + var(--dock-h) + 10px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
 	.pic { display: block; border-radius: 8px; border: 1px solid rgb(255 255 255 / 30%); background-color: #000; background-repeat: no-repeat; box-shadow: 0 6px 24px rgb(0 0 0 / 55%); }
