@@ -304,6 +304,8 @@
 	"plugins.languagesAvailable": "Available · A to Z",
 	"plugins.languagesAvailableUsed": "Available · most popular first",
 	"plugins.sortPopular": "Most popular",
+	"plugins.languageEnglishName": "English name",
+	"plugins.languageUsers": "Used by",
 	"plugins.languageDownloads": "{n} downloads",
 	"plugins.languageRemoveFailed": "Couldn't remove the language",
 	"plugins.tabLanguagePacks": "Language Packs",

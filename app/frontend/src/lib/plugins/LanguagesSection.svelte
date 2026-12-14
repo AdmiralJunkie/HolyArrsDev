@@ -117,17 +117,18 @@
 
 {#snippet list(shown: typeof items, show: (i: (typeof items)[number]) => void, sort: 'first' | 'name')}
 	<div class="langs" data-testid="languages-list">
+		<div class="cols head" aria-hidden="true"><span></span><span>{t('plugins.sortName')}</span><span class="c">{t('plugins.languageEnglishName')}</span><span class="c">{t('plugins.languageUsers')}</span><span class="c">{t('downloads.fact.size')}</span><span></span></div>
 		{#each groups(shown, sort) as g (g.id)}
 			<h3>{g.title}</h3>
 			<ul>
 				{#each g.rows as i (i.key)}
-					<li data-testid="language-row" data-id={i.key}>
+					<li class="cols" data-testid="language-row" data-id={i.key}>
 						<button type="button" class="open" aria-label={t('plugins.openDetails', { name: i.name })} onclick={() => show(i)}></button>
 						<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">{@html flagSvg(i.key)}</svg>
-						<span class="names"><bdi class="own" lang={i.lang}>{i.name}</bdi><span class="local">{i.local}</span></span>
-						{#if i.installed}<span class="use" class:none={!i.row.users && i.key !== lang.value}>{usedBy(i.row)}</span>{/if}
-						{#if i.row.downloads != null}<span class="size">{t('plugins.languageDownloads', { n: i.row.downloads.toLocaleString(lang.value) })}</span>{/if}
-						<span class="size">{i.fact}</span>
+						<span class="names"><bdi class="own" lang={i.lang}>{i.name}</bdi></span>
+						<span class="c local">{i.local}</span>
+						<span class="c use" class:none={!i.row.users && i.key !== lang.value}>{i.installed ? usedBy(i.row) : ''}</span>
+						<span class="c size">{i.fact}{#if i.row.downloads != null}{' · ' + t('plugins.languageDownloads', { n: i.row.downloads.toLocaleString(lang.value) })}{/if}</span>
 						<span class="st">{@render action(i)}</span>
 					</li>
 				{/each}
@@ -164,18 +165,21 @@
 	.langs { display: grid; gap: 4px; padding: 4px; }
 	h3 { margin: 10px 4px 2px; color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
 	ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
-	li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 3px 4px 3px 12px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+	.cols { display: grid; grid-template-columns: 32px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(150px, 1fr) 96px; align-items: center; gap: var(--s-3); padding: 0 12px 0 14px; }
+	.head { margin-top: 4px; color: var(--text-muted); font: var(--t-footnote); }
+	li { position: relative; min-height: 50px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+	li > .st { pointer-events: auto; display: inline-flex; justify-content: flex-end; }
+	.flag { width: 32px; height: 22px; border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); }
+	.names { min-width: 0; overflow: hidden; white-space: nowrap; }
+	.local, .size { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 13px; }
+	.size { font-variant-numeric: tabular-nums; }
 	li:hover, li:has(.open:focus-visible) { background: var(--surface-2); }
 	li:has(.open:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
 	.open { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; outline: none; }
 	li > :not(.open) { position: relative; pointer-events: none; }
-	li > .st { pointer-events: auto; display: inline-flex; justify-content: flex-end; min-width: 92px; }
-	.flag { flex: none; width: 24px; height: 16px; border-radius: 3px; box-shadow: 0 0 0 1px var(--line-strong); }
-	.names { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; overflow: hidden; white-space: nowrap; }
 	.own { font: var(--t-headline); font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
-	.local { color: var(--text-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 	.use { color: var(--ok-text, var(--ok)); font-size: 12px; font-weight: 600; white-space: nowrap; }
 	.use.none { color: var(--wait); }
-	.size { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-	@media (max-width: 599px) { .local, .size { display: none; } li { min-height: 48px; } .names { display: block; } .own { display: block; } }
+	.own { display: block; font-size: 15px; }
+	@container (max-width: 560px) { .cols { grid-template-columns: 32px minmax(0, 1fr) auto; } .c, .head { display: none; } }
 </style>
