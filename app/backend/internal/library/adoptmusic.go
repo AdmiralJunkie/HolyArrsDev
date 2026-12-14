@@ -412,7 +412,14 @@ func planMusicAdopt(ctx context.Context, db Reader, artists metadata.ArtistProvi
 			}
 			ms = append(ms, AdoptMatch{ID: "mbid:" + a.MBID, Name: a.Name, Score: score, Disambiguation: a.Disambiguation})
 		}
-		sort.SliceStable(ms, func(i, j int) bool { return ms[i].Score > ms[j].Score })
+		// The artist the files' tags name goes before one that only shares its name.
+		tagged := func(m AdoptMatch) bool { return cands.tagged[strings.TrimPrefix(m.ID, "mbid:")] }
+		sort.SliceStable(ms, func(i, j int) bool {
+			if ms[i].Score != ms[j].Score {
+				return ms[i].Score > ms[j].Score
+			}
+			return tagged(ms[i]) && !tagged(ms[j])
+		})
 		if len(ms) > 4 {
 			ms = ms[:4]
 		}
