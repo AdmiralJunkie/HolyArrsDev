@@ -33,19 +33,25 @@
 		action,
 		art,
 		list,
-		startByName = false,
+		sortBy = $bindable('first'),
+		presorted = false,
+		showMenu = true,
 		drops,
 		dropFits
 	}: {
-		/** Labelled dropdowns shown instead of the chips; each starts at 'all'. */
-		drops?: { id: string; label: string; options: { id: string; label: string }[] }[];
+		/** Labelled dropdowns shown instead of the chips; each starts at 'all'. `seg` draws it as a row of buttons. */
+		drops?: { id: string; label: string; seg?: boolean; options: { id: string; label: string }[] }[];
 		dropFits?: (item: T, picked: Record<string, string>) => boolean;
-		/** Open sorted by name, not in the first order. */
-		startByName?: boolean;
+		/** The Sort menu's pick: 'first', 'name', or anything else when the page sorts some other way. */
+		sortBy?: string;
+		/** The items already come in the order to show; the hub never reorders them. */
+		presorted?: boolean;
+		/** Whether the filter menu has its Show (All / Installed) part. */
+		showMenu?: boolean;
 		/** Picture for the icon square instead of the letters (inner SVG, viewBox 0 0 30 20). */
 		art?: (key: string) => string;
 		/** The page's own list view. */
-		list?: Snippet<[T[], (i: T) => void, 'first' | 'name']>;
+		list?: Snippet<[T[], (i: T) => void, string]>;
 		/** In their first order; Sort by Name reorders them. */
 		items: T[];
 		chips: { id: string; label: string }[];
@@ -66,8 +72,6 @@
 	} = $props();
 
 	let view = $state<PluginsLook>(readPluginsLook());
-	// svelte-ignore state_referenced_locally
-	let sortBy = $state<'first' | 'name'>(startByName ? 'name' : 'first');
 	let showOnly = $state<'all' | 'installed'>('all');
 	let chip = $state('all');
 	let picked = $state<Record<string, string>>({});
@@ -80,7 +84,7 @@
 	const sel = $derived(items.find((i) => i.key === openKey));
 	const shown = $derived.by(() => {
 		const out = items.filter((i) => (chip === 'all' || fits(i, chip)) && (!dropFits || dropFits(i, picked)) && (showOnly === 'all' || i.installed) && match(i, pluginScope.term.trim()));
-		return sortBy === 'name' ? out.sort((a, b) => a.name.localeCompare(b.name)) : out;
+		return sortBy === 'name' && !presorted ? out.sort((a, b) => a.name.localeCompare(b.name)) : out;
 	});
 
 	function setView(v: PluginsLook) {
@@ -96,10 +100,14 @@
 		{ kind: 'heading', label: t('plugins.sortBy') },
 		{ label: firstSort, checked: sortBy === 'first', onselect: () => (sortBy = 'first') },
 		{ label: t('plugins.sortName'), checked: sortBy === 'name', onselect: () => (sortBy = 'name') },
-		{ kind: 'separator' },
-		{ kind: 'heading', label: t('plugins.show') },
-		{ label: t('plugins.showAll'), checked: showOnly === 'all', onselect: () => (showOnly = 'all') },
-		{ label: t('plugins.showInstalled'), checked: showOnly === 'installed', onselect: () => (showOnly = 'installed') }
+		...(showMenu
+			? ([
+					{ kind: 'separator' },
+					{ kind: 'heading', label: t('plugins.show') },
+					{ label: t('plugins.showAll'), checked: showOnly === 'all', onselect: () => (showOnly = 'all') },
+					{ label: t('plugins.showInstalled'), checked: showOnly === 'installed', onselect: () => (showOnly = 'installed') }
+				] satisfies MenuItem[])
+			: [])
 	]);
 
 	async function refresh() {
@@ -163,7 +171,11 @@
 		<div class="drops" data-testid="{testid}-drops">
 			{#each drops as d (d.id)}
 				{@const now = picked[d.id] ?? 'all'}
+				{#if d.seg}
+					<span class="drop seg-drop"><span class="dlabel" aria-hidden="true">{d.label}</span><span class="seg" role="group" aria-label={d.label}>{#each [{ id: 'all', label: t('plugins.tabAll') }, ...d.options] as o (o.id)}<button type="button" class:on={now === o.id} aria-pressed={now === o.id} onclick={() => (picked = { ...picked, [d.id]: o.id })}>{o.label}</button>{/each}</span></span>
+				{:else}
 				<span class="drop"><span class="dlabel" aria-hidden="true">{d.label}</span><Menu label={d.label} variant="button" align="start" width={200} text={[{ id: 'all', label: t('plugins.tabAll') }, ...d.options].find((o) => o.id === now)?.label} items={[{ id: 'all', label: t('plugins.tabAll') }, ...d.options].map((o) => ({ label: o.label, checked: now === o.id, onselect: () => (picked = { ...picked, [d.id]: o.id }) }))} /></span>
+				{/if}
 			{/each}
 		</div>
 	{:else if chips.length}
@@ -253,6 +265,11 @@
 	.drops { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
 	.drop { display: grid; gap: 4px; min-width: 0; }
 	.dlabel { color: var(--text-muted); font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
+	.seg { display: inline-flex; height: 36px; padding: 2px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+	.seg button { padding: 0 10px; border: 0; border-radius: calc(var(--r-btn) - 2px); background: none; color: var(--text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+	.seg button.on { background: var(--surface-3, var(--surface-2)); color: var(--text); }
+	.seg button:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; }
+	@container (max-width: 480px) { .drops .seg-drop { grid-column: 1 / -1; } .seg { display: flex; } .seg button { flex: 1 1 0; } }
 	@container (max-width: 480px) { .drops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); } .drop :global(.trigger) { width: 100%; justify-content: space-between; } }
 	.plist { grid-column: 1 / -1; container-type: inline-size; }
 	.tiles { list-style: none; margin: 0 -8px; padding: 12px 8px 16px; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); align-items: stretch; }
