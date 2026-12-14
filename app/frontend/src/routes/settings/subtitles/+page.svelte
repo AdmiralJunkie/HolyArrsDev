@@ -442,6 +442,23 @@
 						{/each}
 					</fieldset>
 				{/if}
+				<details class="more" data-testid="site-limits">
+					<summary>{t('settings.subtitles.limits')}</summary>
+					<div class="two">
+						<Field id="st-gap" label={t('settings.subtitles.gap')}>
+							<input id="st-gap" class="input narrow" type="number" min="0" max="60000" bind:value={form.limits.gap_ms} />
+						</Field>
+						<Field id="st-per" label={t('settings.subtitles.perWindow')}>
+							<input id="st-per" class="input narrow" type="number" min="1" max="10000" bind:value={form.limits.per_window} />
+						</Field>
+						<Field id="st-win" label={t('settings.subtitles.window')}>
+							<input id="st-win" class="input narrow" type="number" min="60" max="86400" bind:value={form.limits.window_seconds} />
+						</Field>
+						<Field id="st-day" label={t('settings.subtitles.perDay')}>
+							<input id="st-day" class="input narrow" type="number" min="0" max="100000" bind:value={form.limits.downloads_per_day} />
+						</Field>
+					</div>
+				</details>
 				<label class="checkline">
 					<input type="checkbox" bind:checked={form.allow_local_network} />
 					<span><b>{t('settings.subtitles.local')}</b><br /><span class="hint">{t('settings.subtitles.localHint')}</span></span>

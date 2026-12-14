@@ -92,11 +92,18 @@ test('Subtitle sites: the lab site is added and tested; a site that needs your a
 	await page.getByRole('button', { name: 'Add a Subtitle site' }).click();
 	await page.getByRole('radio', { name: /^Lab subtitle site \(/ }).check();
 	await page.getByRole('textbox', { name: 'Address' }).fill(siteURL);
-	// Its call limits are not on the form since 1.4.0; the site keeps the defaults.
+	// Its call limits start at the defaults and can be changed.
+	await page.getByTestId('site-limits').locator('summary').click();
+	await expect(page.getByLabel('Calls per window, at most')).toHaveValue('60');
+	await expect(page.getByLabel('Window (seconds)')).toHaveValue('3600');
+	await page.getByLabel('Wait between calls (ms)').fill('10');
+	await page.getByLabel('Calls per window, at most').fill('5000');
+	await page.getByLabel('Downloads a day (0 for no limit)').fill('500');
 	await page.getByLabel(/Reach the local network/).check();
 	await page.locator('form[aria-labelledby="h-site-form"]').getByRole('button', { name: 'Save', exact: true }).click();
 	const lab = page.getByTestId('subtitle-site').filter({ hasText: 'Lab subtitle site' }).first();
 	await expect(lab.getByTestId('subtitle-site-state')).toHaveText('On');
+	await expect(lab).toContainText(/of 500/);
 	await expect(lab.getByTestId('subtitle-site-test')).toHaveText(/· \d+ subtitles?$/, { timeout: 15_000 });
 
 	// A site that needs your account: refused until the key is there; the key field is masked.
