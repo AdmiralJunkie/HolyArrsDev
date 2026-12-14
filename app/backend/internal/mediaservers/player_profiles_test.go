@@ -58,7 +58,7 @@ func TestPlayerProfilesRemux(t *testing.T) {
 	}
 	cp := profileJSON(t, codecProfiles(c))
 	for _, want := range []string{
-		`{"Codec":"hevc","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"10"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR|HDR10|HDR10Plus|HLG"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"2160"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoProfile","Value":"main|main 10"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoLevel","Value":"153"}],"Type":"Video"}`,
+		`{"Codec":"hevc","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"10"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithHLG"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"2160"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoProfile","Value":"main|main 10"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoLevel","Value":"153"}],"Type":"Video"}`,
 		`{"Codec":"av1","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"8"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"1080"}],"Type":"Video"}`,
 	} {
 		if !strings.Contains(cp, want) {
@@ -142,8 +142,8 @@ func TestPlayerProfilesDolbyVision(t *testing.T) {
 	if !strings.Contains(fb, `"Value":"SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid|DOVIWithHLG"`) || strings.Contains(fb, "|DOVI|") {
 		t.Fatalf("an HDR TV without it takes the HDR10 and HLG layers, not profile 5: %s", fb)
 	}
-	if strings.Contains(tv(""), "DOVI") {
-		t.Fatal("a browser takes no Dolby Vision")
+	if b := tv(""); strings.Contains(b, "|DOVI|") || strings.Contains(b, "DOVIWithEL") || !strings.Contains(b, "DOVIWithHDR10") {
+		t.Fatalf("a browser takes the base-layer kinds only: %s", b)
 	}
 	// No HDR limit (an SDR screen): no Dolby Vision either, whatever it says.
 	sdr := browserCan{Video: []string{"h264", "hevc"}, Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10}}, DV: "full"}
@@ -156,8 +156,8 @@ func TestPlayerProfilesDolbyVision(t *testing.T) {
 	}
 }
 
-// A 4K Blu-ray's HEVC is level 5.1 (153): without the browser's level Jellyfin
-// caps the stream at 5.0 (150) when it starts and transcodes instead of copying.
+// The browser's HEVC level goes with its size: 5.1 (153) for 4K, 4 (120) for
+// 1080p, as Jellyfin's web app sends it.
 func TestPlayerProfilesHEVCLevel(t *testing.T) {
 	for _, c := range []struct {
 		limit codecLimit
@@ -170,5 +170,24 @@ func TestPlayerProfilesHEVCLevel(t *testing.T) {
 		if !strings.Contains(cp, c.want) {
 			t.Errorf("%+v: %s", c.limit, cp)
 		}
+	}
+}
+
+func TestPlayerProfilesBaseLayer(t *testing.T) {
+	can := func(hdr bool) string {
+		c := browserCan{Video: []string{"h264", "hevc", "av1"}, Audio: []string{"aac"},
+			Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10, HDR: hdr}, "av1": {Height: 2160, Bits: 10, HDR: hdr}}}
+		return profileJSON(t, codecProfiles(c))
+	}
+	hdr := can(true)
+	if !strings.Contains(hdr, `"Value":"SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithHLG"`) ||
+		!strings.Contains(hdr, `"Value":"SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus"`) {
+		t.Fatalf("an HDR browser takes Dolby Vision with an HDR base layer in HEVC and AV1: %s", hdr)
+	}
+	if strings.Contains(hdr, "|DOVI|") || strings.Contains(hdr, "DOVIWithEL") || strings.Contains(hdr, "DOVIInvalid") {
+		t.Fatalf("profiles 5 and 7 stay a transcode in a browser: %s", hdr)
+	}
+	if strings.Contains(can(false), "DOVI") {
+		t.Fatal("no HDR limit, no Dolby Vision")
 	}
 }

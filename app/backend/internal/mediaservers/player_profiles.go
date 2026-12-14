@@ -9,10 +9,12 @@ package mediaservers
 // the browser said how far it plays them smoothly and power-efficiently (in
 // hardware: navigator.mediaCapabilities), up to that height, bit depth and
 // HDR; anything beyond is transcoded as before, so a browser never ends up
-// decoding a heavy film in software. In a browser Dolby Vision stays a
-// transcode, as in Jellyfin's own web app (browsers show no Dolby Vision).
-// The TV app says what its TV shows of it (browserCan.DV), and its HDR
-// codecs then take Dolby Vision as Jellyfin's own LG app does (dvRanges).
+// decoding a heavy film in software. A browser that takes HDR also takes Dolby
+// Vision films with an HDR10, HDR10+ or HLG base layer (profiles 8.1, 8.4 and
+// AV1's 10.1): it shows that base layer and passes over the Dolby Vision data
+// (baseLayerRanges). The TV app says what its TV shows of it (browserCan.DV),
+// and its HDR codecs then take Dolby Vision as Jellyfin's own LG app does
+// (dvRanges).
 //
 // A remux needs fMP4 segments (browsers play HEVC and AV1 in HLS only in
 // fMP4); when the browser takes neither, the stream stays the MPEG-TS
@@ -167,7 +169,7 @@ func codecProfiles(c browserCan) []any {
 //     HDR10 or HLG instead of being transcoded to SDR. Profile 5 (Dolby Vision
 //     alone) is still transcoded.
 //
-// Browsers send no DV and get none: they show the base layer at best.
+// Browsers send no DV and get the base-layer kinds (baseLayerRanges).
 func dvRanges(dv, codec string) string {
 	switch {
 	case dv == "full" && (codec == "hevc" || codec == "av1"):
@@ -177,19 +179,33 @@ func dvRanges(dv, codec string) string {
 	case dv == "fallback" && codec == "av1":
 		return "|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid"
 	}
-	return ""
+	return baseLayerRanges(codec)
 }
 
 // hevcLevel is the highest HEVC level the browser decodes, from the size it
 // passed (player-caps.ts asks for 4K as level 5.1, L153, and 1080p as level
-// 4, L120, as Jellyfin's web app does). Without it Jellyfin plans a copy but
-// its stream start caps HEVC at level 5.0 (150) and refuses to copy a 4K
-// Blu-ray (level 5.1), encoding the whole picture again instead.
+// 4, L120), as Jellyfin's web app sends it.
 func hevcLevel(l codecLimit) string {
 	if l.Height >= 2160 {
 		return "153"
 	}
 	return "120"
+}
+
+// baseLayerRanges are the Dolby Vision kinds a browser that shows HDR still
+// plays: those whose base layer is plain HDR10, HDR10+ or HLG. Without them
+// Jellyfin 12.4's stream start refuses to copy such a film to a browser that
+// lists HDR10 alone and encodes it again, tone-mapped to SDR, although its
+// plan said copy; Jellyfin's own web app lists them and gets the copy. Profile
+// 5 (no base layer to fall back on) and 7 (two layers) stay a transcode.
+func baseLayerRanges(codec string) string {
+	switch codec {
+	case "hevc":
+		return "|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithHLG"
+	case "av1":
+		return "|DOVIWithHDR10|DOVIWithHDR10Plus"
+	}
+	return ""
 }
 
 // videoReasons are Jellyfin's transcode reasons that mean the picture itself
