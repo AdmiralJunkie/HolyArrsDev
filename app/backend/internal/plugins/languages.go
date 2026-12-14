@@ -92,6 +92,8 @@ type LanguageRow struct {
 	Error   string `json:"error,omitempty"`
 	// Users is how many accounts picked this language.
 	Users int `json:"users"`
+	// Downloads is how often the pack was downloaded, from stats.json, when known.
+	Downloads *int64 `json:"downloads,omitempty"`
 }
 
 // englishSize is about what the built-in English text weighs.
@@ -215,6 +217,10 @@ func (l *Languages) List() []LanguageRow {
 	if l.Users != nil {
 		users = l.Users()
 	}
+	var stats map[string]Stat
+	if l.Engine != nil && l.Engine.ListURL != "" {
+		stats = l.Engine.stats() // the same public file the Plugins page reads
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	st := l.load()
@@ -231,6 +237,7 @@ func (l *Languages) List() []LanguageRow {
 		} else if f, ok := l.fails[c]; ok && r.State != "installed" {
 			r.State, r.Error = "failed", f.reason
 		}
+		r.Downloads = stats["language-"+c].Downloads
 		rows = append(rows, r)
 	}
 	return rows

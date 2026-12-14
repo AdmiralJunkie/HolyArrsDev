@@ -153,10 +153,12 @@
 		<DlFind bind:term={pluginScope.term} shown={shown.length} total={items.length} searchKey="" placeholder={search} testid="{testid}-find" />
 		{#if vw < 768}{@render addBtn()}{@render tools()}{/if}
 	</div>
-	<ScrollRow class="tabs" label={t('plugins.filter')} testid="{testid}-tabs">
-		<Chip label={t('plugins.tabAll')} selected={chip === 'all'} onclick={() => (chip = 'all')} />
-		{#each chips as c (c.id)}<Chip label={c.label} selected={chip === c.id} onclick={() => (chip = c.id)} />{/each}
-	</ScrollRow>
+	{#if chips.length}
+		<ScrollRow class="tabs" label={t('plugins.filter')} testid="{testid}-tabs">
+			<Chip label={t('plugins.tabAll')} selected={chip === 'all'} onclick={() => (chip = 'all')} />
+			{#each chips as c (c.id)}<Chip label={c.label} selected={chip === c.id} onclick={() => (chip = c.id)} />{/each}
+		</ScrollRow>
+	{/if}
 	<div class="plist">
 		{#if !shown.length}
 			<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} action={{ label: t('plugins.resetFilters'), onclick: () => ((pluginScope.term = ''), (chip = 'all'), (showOnly = 'all')) }} />

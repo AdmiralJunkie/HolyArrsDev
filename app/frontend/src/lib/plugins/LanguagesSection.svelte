@@ -38,7 +38,7 @@
 	function groups(list: typeof items, sort: 'first' | 'name') {
 		const by = new Intl.Collator(lang.value);
 		const named = list.map((i) => ({ ...i, local: nameIn(i.key, lang.value) }))
-			.sort((a, b) => (sort === 'first' ? (b.row.users ?? 0) - (a.row.users ?? 0) || common(a.row.code) - common(b.row.code) : 0) || by.compare(a.local, b.local));
+			.sort((a, b) => (sort === 'first' ? (b.row.downloads ?? 0) - (a.row.downloads ?? 0) || common(a.row.code) - common(b.row.code) : 0) || by.compare(a.local, b.local));
 		const have = new Set(order.slice(0, placed));
 		const top = named.filter((i) => have.has(i.row.code));
 		return [
@@ -126,6 +126,7 @@
 						<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">{@html flagSvg(i.key)}</svg>
 						<span class="names"><bdi class="own" lang={i.lang}>{i.name}</bdi><span class="local">{i.local}</span></span>
 						{#if i.installed}<span class="use" class:none={!i.row.users && i.key !== lang.value}>{usedBy(i.row)}</span>{/if}
+						{#if i.row.downloads != null}<span class="size">{t('plugins.languageDownloads', { n: i.row.downloads.toLocaleString(lang.value) })}</span>{/if}
 						<span class="size">{i.fact}</span>
 						<span class="st">{@render action(i)}</span>
 					</li>
@@ -146,10 +147,10 @@
 		{list}
 		startByName
 		art={flagSvg}
-		chips={[{ id: 'top', label: t('accounts.language.top') }]}
-		fits={(i) => topLanguages.includes(i.key)}
+		chips={[]}
+		fits={() => true}
 		match={(i, term) => matchLanguage(i.key, term)}
-		firstSort={t('accounts.language.top')}
+		firstSort={t('plugins.sortPopular')}
 		groupLabel={t('downloads.fact.status')}
 		factLabel={t('downloads.fact.size')}
 		search={t('plugins.searchLanguages')}
