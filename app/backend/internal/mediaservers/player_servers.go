@@ -84,13 +84,13 @@ func (o playOption) id() int64 { return o.tg.server.ID }
 // says why: kind (not a movie or a show), no_server (no server the player knows is
 // connected), sign_in (none keeps the person's sign-in), not_found (none
 // has it) or server (a server did not answer). A title above a Kid
-// account's age limit (maxRating) is not there at all, as on its page.
-func (h *Handlers) playableOn(ctx context.Context, titleID int64, maxRating string, userID int64) ([]playOption, string, error) {
+// account's age limit, or in a Library part hidden from them (view), is not there at all, as on its page.
+func (h *Handlers) playableOn(ctx context.Context, titleID int64, view metadata.View, userID int64) ([]playOption, string, error) {
 	l, err := h.newPlayLookup(ctx, userID)
 	if err != nil {
 		return nil, "", err
 	}
-	return l.options(ctx, titleID, maxRating)
+	return l.options(ctx, titleID, view)
 }
 
 // playLookup answers playableOn for one person, title after title, loading
@@ -116,13 +116,14 @@ func (h *Handlers) newPlayLookup(ctx context.Context, userID int64) (*playLookup
 	return &playLookup{h: h, user: userID, servers: ms, signIns: map[string]playSignIn{}}, nil
 }
 
-func (l *playLookup) options(ctx context.Context, titleID int64, maxRating string) ([]playOption, string, error) {
+func (l *playLookup) options(ctx context.Context, titleID int64, view metadata.View) ([]playOption, string, error) {
 	h, userID := l.h, l.user
 	var t mediafiles.Title
 	if err := mediafiles.LoadTitle(ctx, h.Store.Read(), titleID, &t); err != nil {
 		return nil, "", err
 	}
-	if !metadata.RatingAllows(maxRating, t.Kind, t.Rating) {
+	// A Kid's rating cap and the Library parts hidden from the person (accounts.KidMax).
+	if !view.Allows(t.Kind, t.Rating) {
 		return nil, "", database.ErrNotFound
 	}
 	if t.Kind != "movie" && t.Kind != "show" {
