@@ -57,7 +57,8 @@ test('the Downloads screen names the show and the episodes each download covers'
 test('a finished episode is imported into its episode and the row says so', async () => {
 	const name = 'Harbour.Lights.S02E01.720p.WEB.H264-HOLYARRS';
 	mkdirSync(join(dl, name), { recursive: true });
-	writeFileSync(join(dl, name, `${name}.mkv`), 'episode');
+	// At the size the Downloader lists (1000), so it does not read as still being copied.
+	writeFileSync(join(dl, name, `${name}.mkv`), 'episode'.padEnd(1000, '.'));
 	await fetch(`${qbit}/set?hash=${hashOf(name)}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(`${name}/${name}.mkv`)}`);
 	const r = row('Harbour.Lights.S02E01.720p');
 	// A finished download leaves the Active tab for Done.

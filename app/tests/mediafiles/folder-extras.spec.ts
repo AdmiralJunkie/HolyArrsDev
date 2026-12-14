@@ -12,6 +12,7 @@ test.describe.configure({ mode: 'serial' });
 
 const lib = join(tmp, 'extras-library');
 let page: Page;
+let namingBefore: unknown;
 
 // size: a bigger stand-in, so a folder's main video is the biggest, as on a real disk
 // (the biggest video becomes the File; equal sizes would leave it to name order).
@@ -31,6 +32,7 @@ test.beforeAll(async ({ browser }) => {
 	put('Linden Carousel (2012)', 'Old copy/Linden.Carousel.2012.480p.DVDRip.mkv');
 	page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 	await signIn(page, owner());
+	namingBefore = await (await page.request.get('/api/v1/settings/naming')).json();
 	await page.goto('/settings/library-folders');
 	await page.getByRole('button', { name: 'Add a folder' }).click();
 	await page.getByLabel('Folder path').fill(lib);
@@ -82,4 +84,11 @@ test('phone: the kept-folder reason fits at 390 wide', async ({ browser }) => {
 	await expect(why.first()).toBeVisible();
 	expect(await ph.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 	await ph.screenshot({ path: join(tmp, '1502-phone.png'), fullPage: true });
+});
+
+// The naming settings go back to how they were: later specs expect the default names.
+test.afterAll(async () => {
+	const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const put = await page.request.put('/api/v1/settings/naming', { data: namingBefore, headers: { 'X-CSRF-Token': me.csrf } });
+	expect(put.ok(), await put.text()).toBe(true);
 });

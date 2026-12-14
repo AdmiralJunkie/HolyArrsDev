@@ -304,11 +304,11 @@ test('4K: a member asks for a 4K copy of a movie and of one in the Library; the 
 
 test('approving picks the copies and the Library folder; an unticked 4K request is declined', async ({ browser }) => {
 	test.setTimeout(120_000);
-	const gus = await member(browser, 'ivy');
+	const gus = await member(browser, 'wren');
 	// New members start without the 4K permission.
 	const admin = await api(own);
 	const { users } = (await (await admin('GET', '/users')).json()) as { users: { id: number; name: string }[] };
-	const allowed = await admin('PUT', `/users/${users.find((u) => u.name === 'ivy')!.id}`, { perms: ['ask', 'ask_four_k'] });
+	const allowed = await admin('PUT', `/users/${users.find((u) => u.name === 'wren')!.id}`, { perms: ['ask', 'ask_four_k'] });
 	expect(allowed.ok(), await allowed.text()).toBe(true);
 	const ask = await askButton(gus, 'heron', 'Heron Clockwork');
 	await ask.click();

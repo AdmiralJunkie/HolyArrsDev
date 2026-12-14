@@ -11,6 +11,7 @@ test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
 const lib = join(tmp, 'restyle-library');
 let page: Page;
+let namingBefore: unknown;
 
 // size: a bigger stand-in, so a folder's main video is the biggest, as on a real disk
 // (the biggest video becomes the File; equal sizes would leave it to name order).
@@ -28,6 +29,7 @@ test.beforeAll(async ({ browser }) => {
 	put('Tamarind Quay (2013)', 'Old copy/Tamarind.Quay.2013.480p.DVDRip.mkv');
 	page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 	await signIn(page, owner());
+	namingBefore = await (await page.request.get('/api/v1/settings/naming')).json();
 	await page.goto('/settings/library-folders');
 	await page.getByRole('button', { name: 'Add a folder' }).click();
 	await page.getByLabel('Folder path').fill(lib);
@@ -93,4 +95,11 @@ test('phone: the preview with a new folder fits at 390 wide', async ({ browser }
 	await expect(ph.getByTestId('rename-skip').or(ph.getByTestId('rename-folder-kept')).first()).toBeAttached();
 	expect(await ph.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 	await ph.screenshot({ path: join(tmp, '1633-phone.png'), fullPage: true });
+});
+
+// The naming settings go back to how they were: later specs expect the default names.
+test.afterAll(async () => {
+	const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const put = await page.request.put('/api/v1/settings/naming', { data: namingBefore, headers: { 'X-CSRF-Token': me.csrf } });
+	expect(put.ok(), await put.text()).toBe(true);
 });

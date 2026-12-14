@@ -41,7 +41,7 @@ test('account preference opens Library titles at management and keeps the filter
 		await route.fulfill(path in answers ? { json: answers[path] } : { status: 404, json: { error: 'not used by this test' } });
 	});
 	await page.route(/\/live(?:\?|$)/, (route) => route.abort());
-	await page.goto('/settings/account');
+	await page.goto('/settings/home-explore');
 	const preference = page.getByRole('radiogroup', { name: 'Library titles open at', exact: true });
 	const other = page.getByRole('radiogroup', { name: 'Other titles open at', exact: true });
 	await expect(preference).toBeVisible({ timeout: 60_000 });
@@ -101,7 +101,7 @@ test('account preference opens Library titles at management and keeps the filter
 		await expect(section).toBeVisible();
 		await expect.poll(() => section.evaluate((el) => el.getBoundingClientRect().top < 180 || window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2)).toBe(true);
 	}
-	await page.goto('/settings/account');
+	await page.goto('/settings/home-explore');
 	await preference.getByRole('radio', { name: 'Overview', exact: true }).click();
 	await expect.poll(() => saved['library.title.open']).toBe('overview');
 	await page.goto('/library?kind=movie');
@@ -109,7 +109,7 @@ test('account preference opens Library titles at management and keeps the filter
 	await expect(page).not.toHaveURL(/tab=library/);
 	await expect(page.getByRole('tab', { name: 'Overview', exact: true })).toHaveAttribute('aria-selected', 'true');
 	// Other pages on the Library tab: a title opened without a tab in the address lands on its Library tab.
-	await page.goto('/settings/account');
+	await page.goto('/settings/home-explore');
 	await other.getByRole('radio', { name: 'Library', exact: true }).click();
 	await expect.poll(() => saved['title.open']).toBe('library');
 	await page.goto('/library/1');
