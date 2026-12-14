@@ -19,13 +19,16 @@ const (
 	// can take an hour (transcribing a film), so translations never wait
 	// behind one either.
 	PoolMake Pool = "make"
+	// PoolRescan runs full Library rescans, so per-title scans and imports
+	// never wait behind a multi-folder rescan.
+	PoolRescan Pool = "rescan"
 )
 
 // DefaultPools are the worker counts the app starts with.
-var DefaultPools = map[Pool]int{PoolCore: 1, PoolIO: 2, PoolHeavy: 1, PoolMigrate: 1, PoolTranslate: 1, PoolMake: 1}
+var DefaultPools = map[Pool]int{PoolCore: 1, PoolIO: 2, PoolHeavy: 1, PoolMigrate: 1, PoolTranslate: 1, PoolMake: 1, PoolRescan: 1}
 
 // AllPools lists every pool in start order.
-var AllPools = []Pool{PoolCore, PoolIO, PoolHeavy, PoolMigrate, PoolTranslate, PoolMake}
+var AllPools = []Pool{PoolCore, PoolIO, PoolHeavy, PoolMigrate, PoolTranslate, PoolMake, PoolRescan}
 
 // kindPools assigns every Job kind to a pool. A kind not listed runs in
 // the I/O pool; a test in cmd/holyarrs fails for a registered kind that
@@ -37,27 +40,29 @@ var kindPools = map[string]Pool{
 	"clean_history":         PoolCore,
 	"clean_releases":        PoolCore,
 	// outside input and output
-	"search_slot":          PoolIO,
-	"search_season":        PoolIO,
-	"search_album":         PoolIO,
-	"search_missing":       PoolIO,
-	"release_check":        PoolIO,
-	"feed_check":           PoolIO,
-	"grab_held":            PoolIO,
-	"grab":                 PoolIO,
-	"subtitle_search":      PoolIO,
-	"subtitle_missing":     PoolIO,
-	"subtitle_better":      PoolIO,
-	"subtitle_translate":   PoolTranslate,
-	"subtitle_make":        PoolMake,
-	"sync_outside_lists":   PoolIO,
-	"sync_plex_watchlists": PoolIO,
-	"check_bridges":        PoolIO,
-	"refresh_title":        PoolIO,
-	"refresh_titles":       PoolIO,
-	"refresh_shows":        PoolIO,
-	"refresh_artists":      PoolIO,
-	"artist_pictures":      PoolIO,
+	"search_slot":             PoolIO,
+	"search_season":           PoolIO,
+	"search_album":            PoolIO,
+	"search_missing":          PoolIO,
+	"release_check":           PoolIO,
+	"feed_check":              PoolIO,
+	"grab_held":               PoolIO,
+	"grab":                    PoolIO,
+	"subtitle_search":         PoolIO,
+	"subtitle_missing":        PoolIO,
+	"subtitle_better":         PoolIO,
+	"subtitle_translate":      PoolTranslate,
+	"subtitle_make":           PoolMake,
+	"sync_outside_lists":      PoolIO,
+	"sync_plex_watchlists":    PoolIO,
+	"sync_wetrakr_watchlists": PoolIO,
+	"check_bridges":           PoolIO,
+	"save_trailer":            PoolIO,
+	"refresh_title":           PoolIO,
+	"refresh_titles":          PoolIO,
+	"refresh_shows":           PoolIO,
+	"refresh_artists":         PoolIO,
+	"artist_pictures":         PoolIO,
 	// heavy disk work
 	"import_download":     PoolHeavy,
 	"scan_title":          PoolHeavy,
@@ -71,7 +76,7 @@ var kindPools = map[string]Pool{
 	"adopt_library":       PoolHeavy,
 	"migrate_move":        PoolMigrate,
 	"migrate_undo":        PoolMigrate,
-	"rescan_library":      PoolHeavy,
+	"rescan_library":      PoolRescan,
 	"subtitle_look":       PoolHeavy,
 	"subtitle_clean":      PoolHeavy,
 	"recheck_pick_rules":  PoolHeavy,

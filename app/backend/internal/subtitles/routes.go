@@ -1,12 +1,14 @@
 package subtitles
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
@@ -22,6 +24,8 @@ type Handlers struct {
 	store   *database.Store
 	secrets *secrets.Vault
 	svc     *Service
+	// Metadata, when set, gives the missing list its titles' names in the page's language.
+	Metadata metadata.Provider
 }
 
 // NewHandlers builds the subtitle routes on top of a store, the key vault and
@@ -94,7 +98,7 @@ func (a *Handlers) putSubtitleSettings(w http.ResponseWriter, r *http.Request) {
 	// A sent clean map replaces the old one whole, so a removed language goes.
 	oldClean := st.Clean
 	st.Clean = nil
-	if !webserver.Decode(w, r, &st, `send any of languages, pass_mark_movie, pass_mark_episode, use_built_in, ignore_picture_tracks, hi_suffix, search_hours, better, better_hours, better_days, batch, adaptive, sync_from_fps, sync_to_fps, sync_step_ms, clean`) {
+	if !webserver.Decode(w, r, &st, `send any of languages, show_languages, search_movies, search_shows, pass_mark_movie, pass_mark_episode, use_built_in, ignore_picture_tracks, hi_suffix, search_hours, better, better_hours, better_days, batch, adaptive, sync_from_fps, sync_to_fps, sync_step_ms, clean`) {
 		return
 	}
 	if st.Clean == nil {
@@ -278,6 +282,18 @@ func (a *Handlers) missingSubtitles(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
+	}
+	// titles holds every title the rows can name.
+	ids := make([]int64, 0, len(titles))
+	for _, t := range titles {
+		ids = append(ids, t.ID)
+	}
+	names := mediafiles.LocalNames(r, a.Metadata, db, ids)
+	for i := range titles {
+		titles[i].Name = cmp.Or(names[titles[i].ID], titles[i].Name)
+	}
+	for i := range rows {
+		rows[i].Title = cmp.Or(names[rows[i].TitleID], rows[i].Title)
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"missing": rows, "total": total, "titles": titles})
 }

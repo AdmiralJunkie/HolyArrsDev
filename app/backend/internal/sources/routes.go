@@ -11,6 +11,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // Handlers serves the Source, search and bridge routes.
@@ -28,6 +29,8 @@ type Handlers struct {
 	Live    Publisher
 	Catalog Catalog
 	OldApps OldApps
+	// Metadata, when set, gives listed titles' names in the page's language.
+	Metadata metadata.Provider
 	// PartOn says whether a part of the app (Shows, Movies) is switched on.
 	PartOn func(parts.Part) bool
 
@@ -41,6 +44,7 @@ func (h *Handlers) Routes(m *webserver.Router) {
 	h.sourceRoutes(m)
 	h.searchRoutes(m)
 	h.bridgeRoutes(m)
+	h.followedGroupRoutes(m)
 }
 
 func (h *Handlers) sourceRoutes(m *webserver.Router) {
@@ -60,6 +64,7 @@ func (h *Handlers) sourceRoutes(m *webserver.Router) {
 
 func (h *Handlers) searchRoutes(m *webserver.Router) {
 	m.Handle("GET /api/v1/titles/{id}/releases", webserver.PermManageLibrary, http.HandlerFunc(h.titleReleases))
+	m.Handle("GET /api/v1/titles/{id}/held-better", webserver.PermManageLibrary, http.HandlerFunc(h.heldBetterCopies))
 	m.Handle("POST /api/v1/releases/{id}/choose", webserver.PermManageLibrary, http.HandlerFunc(h.chooseRelease))
 	m.Handle("POST /api/v1/releases/{id}/turn-down", webserver.PermManageLibrary, http.HandlerFunc(h.turnDownRelease))
 	m.Handle("POST /api/v1/releases/name-check", webserver.PermManageLibrary, http.HandlerFunc(h.nameCheck))

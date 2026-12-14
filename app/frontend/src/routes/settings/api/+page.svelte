@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Words from '#lib/ui/Words.svelte';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import Field from '#lib/ui/Field.svelte';
@@ -36,7 +37,7 @@
 
 	async function copy(text: string) {
 		try {
-			await navigator.clipboard.writeText(text);
+			if (!(await copyText(text))) throw new Error('copy');
 			toasts.push(t('settings.api.copied'), 'ok');
 		} catch {
 			toasts.push(t('settings.api.copyFailed'), 'fail', { body: t('settings.api.copyFailedBody') });
@@ -59,9 +60,9 @@
 	onMount(load);
 </script>
 
-<svelte:head><title>{t('settings.api.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.api.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.api.title')}>
+<PageHeader title={t('core.settings.api.label')}>
 	{#snippet actions()}
 		<AdminLinkButton href={to(`/api/v1/openapi.json`)} target="_blank" rel="noopener">{t('settings.api.openapi')}</AdminLinkButton>
 	{/snippet}
@@ -128,7 +129,7 @@
 			</Field>
 			<p class="xs muted" role="status">{t('settings.api.count', { shown: filterOps(ops, q).length, total: ops.length })}</p>
 			{#each shown as g (g.tag)}
-				<h3 class="tag">{g.tag}</h3>
+				<h3>{g.tag}</h3>
 				<ul class="ops">
 					{#each g.ops as o (o.method + o.path)}
 						{@const id = o.method + ' ' + o.path}
@@ -184,10 +185,6 @@
 	}
 	.address { align-items: center; margin-top: var(--s-2); }
 	.cmd :global(button) { flex: none; min-width: var(--tap); min-height: var(--tap); }
-	.tag {
-		font-size: 0.9375rem;
-		margin: var(--s-4) 0 var(--s-2);
-	}
 	.ops {
 		list-style: none;
 		padding: 0;
