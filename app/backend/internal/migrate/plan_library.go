@@ -561,18 +561,6 @@ func idFor(k Kind, t Title) (kind, id string) {
 	return "", ""
 }
 
-func isDigits(s string) bool {
-	if s == "" || s == "0" {
-		return false
-	}
-	for _, r := range s {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 func isMBID(s string) bool {
 	if len(s) != 36 {
 		return false
@@ -659,7 +647,12 @@ func (b *builder) titleList(s *Snapshot) {
 		tp.hasFiles = len(t.Files) > 0 || num(t.Extra["track_files"]) > 0
 		tp.History, tp.App = t.History, string(s.Kind)
 		for _, se := range t.Seasons {
-			if !se.Monitored && se.Number >= 0 && se.Number < 10000 {
+			if se.Number < 0 || se.Number >= 10000 {
+				continue
+			}
+			if se.Monitored {
+				tp.seasonsOn = append(tp.seasonsOn, se.Number)
+			} else {
 				tp.SeasonsOff = append(tp.SeasonsOff, se.Number)
 			}
 		}
@@ -760,7 +753,7 @@ func (b *builder) titleList(s *Snapshot) {
 		}
 		for k := range t.Extra {
 			if s.Kind == Lidarr && (k == "new_albums" || k == "metadata_profile_id") || s.Kind == Radarr && k == "minimum_availability" ||
-				s.Kind == Sonarr && (k == "show_type" || k == "new_seasons") {
+				s.Kind == Sonarr && (k == "show_type" || k == "new_seasons" || k == "season_folder") {
 				continue
 			}
 			extras[k]++

@@ -272,6 +272,7 @@ func LanguageCode(v string) string {
 
 // better applies pick-rules.md section 4. A fix of the same step counts
 // first under take_any, with no time limit, so a proper replaces a copy that is already good enough.
+// One from another group repairs that group's copy, not this one, so it may not lose points.
 func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, idx, points, runtime int) {
 	if sameRelease(rel.Name, cur.Download) {
 		// The same release from another Source or protocol: its points can
@@ -298,7 +299,7 @@ func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, id
 		}
 	}
 	for _, r := range v.Reasons[n:] {
-		if r.Effect == "fail" && (r.Rule == "french_version" || r.Rule == "preferred_protocol") {
+		if r.Effect == "fail" && (r.Rule == "french_version" || r.Rule == "spanish_version" || r.Rule == "preferred_protocol") {
 			return
 		}
 	}
@@ -331,9 +332,12 @@ func (v *Verdict) betterStock(rel ReleaseFacts, rules PickRulesBody, cur *Curren
 	p := rel.Parse
 	pol := rules.ProperPolicy
 	fixCounts := p.Fix > cur.Fix && idx == curIdx
+	sameGroup := p.Group.Value != "" && strings.EqualFold(p.Group.Value, cur.Group)
 	switch pol.Mode {
+	case "take_any":
+		fixCounts = fixCounts && (sameGroup || points >= cur.Points)
 	case "same_group_only":
-		fixCounts = fixCounts && p.Group.Value != "" && strings.EqualFold(p.Group.Value, cur.Group) && points >= cur.Points
+		fixCounts = fixCounts && sameGroup && points >= cur.Points
 	case "prefer_only", "ignore":
 		fixCounts = false
 	}
@@ -355,6 +359,16 @@ func (v *Verdict) betterStock(rel ReleaseFacts, rules PickRulesBody, cur *Curren
 		}
 	case -1:
 		v.add("better", "french_version", "fail", "the current file has a wanted French version; this one does not", 0)
+		return
+	}
+	switch spanishBetter(p, rules, cur) {
+	case 1:
+		if idx >= curIdx {
+			v.add("better", "spanish_version", "pass", "a wanted Spanish version; the current file is not", 0)
+			return
+		}
+	case -1:
+		v.add("better", "spanish_version", "fail", "the current file has a wanted Spanish version; this one does not", 0)
 		return
 	}
 	// Preferred protocol first: a file that came on the preferred protocol

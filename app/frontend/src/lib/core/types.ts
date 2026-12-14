@@ -11,6 +11,8 @@ export interface SlotView {
 	state: string;
 	state_label: string;
 	reason?: string;
+	/** The file plays far from the movie's runtime, in the server's words. */
+	length_off?: string;
 	active_download_id?: number;
 	download?: DownloadView;
 	file?: Omit<CopyFile, "ID" | "VersionID"> & Partial<Pick<CopyFile, "ID" | "VersionID">> | null;
@@ -20,6 +22,9 @@ export interface TitleView {
 	id: number;
 	kind: string;
 	name: string;
+	/** The details source's name; custom_name says name is the user's own title. */
+	provider_name?: string;
+	custom_name?: boolean;
 	year?: number;
 	overview?: string;
 	original_language?: string;
@@ -67,6 +72,10 @@ export interface TitleView {
 	last_activity?: string;
 	versions: VersionView[];
 	slots: SlotView[];
+	// Resolutions a show's episode files are at (Library list only).
+	resolutions?: number[];
+	// Extra copies of the title found on disk (Library list only).
+	extra_copies?: number;
 	asks?: Ask[];
 	show?: ShowInfo;
 	artist?: ArtistInfo;
@@ -143,6 +152,8 @@ export interface SeasonSummary {
 	next_air_date?: string;
 	next_air_day?: string;
 	dropped?: boolean;
+	// Each Version's own counts by Version id; only on one show's page, for a show with more than one.
+	by_version?: Record<string, Pick<SeasonSummary, 'in_library' | 'missing' | 'better_wanted' | 'downloading' | 'failed'>>;
 }
 
 export interface ShowInfo {
@@ -154,6 +165,10 @@ export interface ShowInfo {
 	new_seasons: string;
 	// Episodes ahead a season pack fetches; 0 or missing gets the whole season.
 	pack_window?: number;
+	// The show's own season folder choice ('' follows the naming setting), that setting, and season 1's folder name.
+	season_folders?: '' | 'on' | 'off';
+	naming_season_folders?: boolean;
+	season_folder_name?: string;
 	status: string;
 	network?: string;
 	air_time?: string;
@@ -294,6 +309,8 @@ export interface Ask extends ServerOwned {
 	title_id?: number;
 	// via_plugin is the plugin that made the request for the person.
 	via_plugin?: string;
+	// library_folder_id is the Library folder chosen when asking, used when approved unless the approver picks another.
+	library_folder_id?: number;
 	asked_by: Who;
 	asked_at: string;
 	people: (Who & { asked_at: string; from_watchlist?: boolean })[];
@@ -340,7 +357,8 @@ export type Moment =
 	| 'artwork'
 	| 'health'
 	| 'needs_decision'
-	| 'plugin_message';
+	| 'plugin_message'
+	| 'daily_summary';
 
 export interface AlertView {
 	id: number;
@@ -428,6 +446,7 @@ export interface ReleaseView {
 	source_id: number;
 	source_name: string;
 	info_url?: string;
+	freeleech?: boolean;
 	slot_id?: number;
 	version?: string;
 	title_id?: number;
@@ -526,18 +545,6 @@ export interface EventPage {
 	total: number;
 	limit: number;
 	offset: number;
-}
-
-export interface HealthCheck {
-	id: number;
-	key: string;
-	kind: 'library_folder' | 'disk_space' | 'source' | 'downloader' | 'backups' | 'update' | 'config_disk' | 'config_folder' | 'waiting_downloads' | 'clear_waiting' | 'save_folder' | 'no_downloader' | 'same_downloader' | 'people_check' | 'plugin_import_check';
-	subject: string;
-	state: 'ok' | 'warning' | 'error';
-	message: string;
-	since: string;
-	checked_at: string;
-	confirmed?: 'ok' | 'warning' | 'error';
 }
 
 export interface CalendarEntry {
@@ -683,16 +690,16 @@ export interface DownloadRow extends DownloadView {
 	downloader_id?: number;
 	hash?: string;
 	category?: string;
+	tags?: string[];
+	/** HolyArrs started this download itself. */
+	automatic?: boolean;
 	live_key?: string;
+	/** Torrents of one Downloader seeding the same data (cross-seeds) share a group. */
+	group?: string;
+	/** A grouped row: every torrent in its group, this one included. */
+	members?: DownloadRow[];
 	// A season pack taken a few episodes at a time: the episodes switched on and how many of the pack's episodes that is.
-	pack?: PackRange;
-}
-
-export interface PackRange {
-	from: number;
-	to: number;
-	taken: number;
-	total: number;
+	pack?: { from: number; to: number; taken: number; total: number };
 }
 
 export interface EpisodeLine {
@@ -704,6 +711,8 @@ export interface EpisodeLine {
 	state: string;
 	track?: boolean;
 }
+
+export type DecisionCopy = { name?: string; size?: number; read?: ReleaseRead; runtime?: number };
 
 export interface Decision {
 	slot_id: number;
@@ -717,6 +726,8 @@ export interface Decision {
 	release_id?: number;
 	release_name?: string;
 	has_copy: boolean;
+	copy?: DecisionCopy;
+	incoming?: DecisionCopy;
 	since: string;
 	// When the import is tried again on its own; absent when the card waits for a person.
 	retry_at?: string;
@@ -731,6 +742,8 @@ export interface Decision {
 	import_file?: string;
 	// The finished download's folder; Import files by hand opens there.
 	import_folder?: string;
+	/** A file HolyArrs did not place sits where this one goes: Replace it or Keep the one there. */
+	in_the_way?: boolean;
 	// Import again reads the download's folder right now.
 	reading?: boolean;
 }
@@ -778,5 +791,5 @@ export interface LookupShow extends ServerOwned {
 	hidden?: boolean; // hidden from browsing; managers still find it to add it
 }
 
-// API keys, update check and hides live in types-system.ts; re-exported here so imports stay the same.
-export type { ApiKey, UpdateInfo, Hide } from './types-system.ts';
+// API keys, update check, hides and health checks live in types-system.ts; re-exported here so imports stay the same.
+export type { ApiKey, UpdateInfo, Hide, HealthCheck } from './types-system.ts';

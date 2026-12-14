@@ -3,11 +3,16 @@
 	// only by postMessage; each call runs as the plugin and needs both its scope and your own permission.
 	// Video is the app's own: the page says play({file_id}) and HolyArrs shows its player over the page with
 	// your own sign-in, sending back events (time, ended, error). The page never gets a stream address.
+	import { goto } from '$app/navigation';
+	// The page learns the theme picked in HolyArrs from ?theme= in its address and a { theme } message on each change.
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
+	import { theme } from '#lib/accounts/index.ts';
 	import { api } from '#lib/core/api.ts';
+	import { to } from '#lib/core/paths.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import IconButton from '#lib/ui/IconButton.svelte';
-	import { bridgeCall, playerCall, pluginPages, type PlayerCall } from '#lib/ui/plugin-cards.ts';
+	import { bridgeCall, openCall, playerCall, pluginPages, themedPage, type PlayerCall } from '#lib/ui/plugin-cards.ts';
 
 	const plugin = $derived(page.params.plugin ?? '');
 	const pageId = $derived(page.params.page ?? '');
@@ -28,7 +33,7 @@
 		streamUrl = '';
 		void pluginPages().then((ps) => (title = ps.find((p) => p.plugin === pl && p.id === pg)?.title ?? pg));
 		api.post<{ url: string }>(`/plugin-pages/${encodeURIComponent(pl)}/${encodeURIComponent(pg)}/open`)
-			.then((r) => (src = r.url))
+			.then((r) => (src = themedPage(r.url, theme.value)))
 			.catch(() => (failed = true));
 	});
 
@@ -66,11 +71,25 @@
 		reply(200);
 	}
 
+	// The page hears the theme again when it loads and whenever it changes; changing src would reload it.
+	$effect(() => {
+		const value = theme.value;
+		untrack(() => tell({ theme: value }));
+	});
+
 	$effect(() => {
 		const on = (e: MessageEvent) => {
 			const win = frame?.contentWindow;
 			const play = playerCall(e, win);
 			if (play) return void runPlayer(play);
+			const open = openCall(e, win);
+			if (open) {
+				// Only right after a click or key press, so a page can't send you elsewhere on its own.
+				const ok = !!open.path && navigator.userActivation?.isActive !== false;
+				tell({ id: open.id, status: ok ? 200 : 400, body: null });
+				if (ok) void goto(to(open.path!));
+				return;
+			}
 			const call = bridgeCall(e, win);
 			if (!call || !win) return;
 			api.post<{ status: number; body: unknown }>(`/plugin-pages/${encodeURIComponent(plugin)}/call`, { method: call.method, path: call.path, body: call.body })
@@ -102,7 +121,7 @@
 	{#if failed}
 		<p class="ended">{t('plugins.pageEnded')}</p>
 	{:else if src}
-		<iframe bind:this={frame} {src} title={title || plugin} sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" allow=""></iframe>
+		<iframe bind:this={frame} {src} title={title || plugin} sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" allow="" onload={() => tell({ theme: theme.value })}></iframe>
 	{/if}
 </div>
 

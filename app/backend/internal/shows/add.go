@@ -169,6 +169,8 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 		return 0, 0, library.ErrBadSeasonChoice
 	case opt.NewSeasons != "all" && opt.NewSeasons != "none":
 		return 0, 0, library.ErrBadNewSeasons
+	case !mediafiles.ValidSeasonFolders(opt.SeasonFolders):
+		return 0, 0, library.ErrBadSeasonFolders
 	case !library.ValidOrder(opt.EpisodeOrder):
 		return 0, 0, library.ErrBadOrder
 	case !metadata.ValidShowSource(opt.Source):
@@ -232,6 +234,9 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 		}
 		opt.Adopt.SeasonsDiffer = opt.SeasonsDiffer
 		opt.Adopt.inspected = inspectAdoptFiles(opt.Adopt.LibraryPath, adoptFiles)
+		if opt.SeasonFolders == "" {
+			opt.SeasonFolders = library.SeasonFoldersOnDisk(opt.Adopt.FolderName, adoptFiles)
+		}
 	}
 	now := s.Clock()
 	var t mediafiles.Title
@@ -270,7 +275,7 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 		}
 		t = mediafiles.Title{Kind: "show", Aliases: aliases, MetadataSource: opt.Source, EpisodeOrder: &order, KeepUpToDate: keep,
 			NewPartsPolicy: opt.NewSeasons, ReleaseGate: library.GateReleased, MusicTypes: []string{}, WhyAdded: opt.WhyAdded, Artwork: []string{},
-			State: "active", GateDriver: "none", SeasonChoice: &choice, FutureFrom: from, RefreshedAt: &now, Tags: library.TitleTags(lf, opt.Tags)}
+			SeasonFolders: opt.SeasonFolders, State: "active", GateDriver: "none", SeasonChoice: &choice, FutureFrom: from, RefreshedAt: &now, Tags: library.TitleTags(lf, opt.Tags)}
 		applyShow(&t, sh)
 		if _, err := database.Insert(tx, "titles", &t, by); err != nil {
 			return err
@@ -421,9 +426,12 @@ func (s *Service) searchShow(ctx context.Context, titleID int64, by domain.Actor
 	return nil
 }
 
+// countWantedSQL starts from the title's items, not from every wanted Slot.
+const countWantedSQL = "SELECT count(*) FROM items i CROSS JOIN slots sl ON sl.item_id = i.id WHERE i.title_id = ? AND sl.state = 'wanted'"
+
 func countWanted(ctx context.Context, db database.Querier, titleID int64) int {
 	var n int
-	_ = db.QueryRowContext(ctx, "SELECT count(*) FROM slots WHERE state = 'wanted' AND item_id IN (SELECT id FROM items WHERE title_id = ?)", titleID).Scan(&n)
+	_ = db.QueryRowContext(ctx, countWantedSQL, titleID).Scan(&n)
 	return n
 }
 

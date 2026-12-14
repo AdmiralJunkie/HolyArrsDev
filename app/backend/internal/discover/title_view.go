@@ -12,6 +12,7 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
@@ -62,16 +63,23 @@ type SlotView struct {
 	StateLabel string           `json:"state_label"`
 	Reason     string           `json:"reason,omitempty"`
 	File       *mediafiles.File `json:"file,omitempty"`
-	DownloadID *int64           `json:"active_download_id,omitempty"`
+	// LengthOff says the movie file plays far from the movie's runtime
+	// (importer.LengthOff); "" when it is close or unknown.
+	LengthOff  string `json:"length_off,omitempty"`
+	DownloadID *int64 `json:"active_download_id,omitempty"`
 	// Download is the active (or last) Download in plain words.
 	Download *downloads.DownloadView `json:"download,omitempty"`
 }
 
 // TitleView is a Title with its Slots.
 type TitleView struct {
-	ID               int64   `json:"id"`
-	Kind             string  `json:"kind"`
-	Name             string  `json:"name"`
+	ID   int64  `json:"id"`
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	// ProviderName is the metadata source's name; CustomName says Name is
+	// the user's own title.
+	ProviderName     string  `json:"provider_name"`
+	CustomName       bool    `json:"custom_name"`
 	Year             *int    `json:"year,omitempty"`
 	Overview         *string `json:"overview,omitempty"`
 	OriginalLanguage *string `json:"original_language,omitempty"`
@@ -172,7 +180,7 @@ func nonNil(s []string) []string {
 // answer instead of per-Title reads.
 func (h *ViewHandlers) View(ctx context.Context, t mediafiles.Title) (TitleView, error) {
 	db := h.Store.Read()
-	v := TitleView{ID: t.ID, Kind: t.Kind, Name: t.Name, Year: t.Year, Overview: t.Overview, OriginalLanguage: t.OriginalLanguage, IDs: t.SourceIDs, Slots: []SlotView{},
+	v := TitleView{ID: t.ID, Kind: t.Kind, Name: t.Name, ProviderName: t.SearchName(), CustomName: t.CustomName != nil, Year: t.Year, Overview: t.Overview, OriginalLanguage: t.OriginalLanguage, IDs: t.SourceIDs, Slots: []SlotView{},
 		KeepUpToDate: t.KeepUpToDate, WhyAdded: t.WhyAdded, ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays,
 		GateDriver: t.GateDriver, GateOpensAt: t.GateOpensAt, CinemaDate: t.CinemaDate, DigitalDate: t.DigitalDate,
 		PhysicalDate: t.PhysicalDate, RefreshedAt: t.RefreshedAt, DroppedAt: t.DroppedAt, Artwork: ArtworkLinks(t.Artwork),
@@ -246,8 +254,19 @@ func (h *ViewHandlers) View(ctx context.Context, t mediafiles.Title) (TitleView,
 		return h.Asks.TitleAsks(ctx, t.ID)
 	}
 	if t.Kind == "show" {
-		if v.Show, err = shows.InfoOf(ctx, h.Store.Read(), t); err != nil {
-			return v, err
+		if sb := showBatchOf(ctx); sb != nil {
+			v.Show = sb[t.ID]
+		}
+		if v.Show == nil {
+			if v.Show, err = shows.InfoOf(ctx, h.Store.Read(), t); err != nil {
+				return v, err
+			}
+		}
+		// One title's page counts each season per Version, for the Version picked there (#1973).
+		if showBatchOf(ctx) == nil && len(v.Versions) > 1 && v.Show != nil {
+			if err = shows.AddVersionCounts(ctx, h.Store.Read(), t, v.Show.Seasons, now); err != nil {
+				return v, err
+			}
 		}
 		shows.NameEpisodeGroup(ctx, h.Groups, t, v.Show)
 		v.Asks, err = titleAsks()
@@ -304,6 +323,9 @@ func (h *ViewHandlers) View(ctx context.Context, t mediafiles.Title) (TitleView,
 			}
 			if found {
 				sv.File = &f
+				if t.Kind == "movie" && f.State == "present" {
+					sv.LengthOff = importer.LengthOff(f.MediaInfo, t.RuntimeMinutes)
+				}
 			}
 		}
 		v.Slots = append(v.Slots, sv)
