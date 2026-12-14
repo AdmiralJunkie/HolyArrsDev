@@ -526,7 +526,7 @@ func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget,
 			if !ok {
 				return answered, false
 			}
-			if p.ErrorCode == "" && len(p.MediaSources) > 0 && pictureCopied(p.MediaSources[0].TranscodingURL) {
+			if p.ErrorCode == "" && len(p.MediaSources) > 0 && copiesPicture(p.MediaSources[0]) {
 				pi, capped, roomy = p, room, true
 			}
 		}
@@ -556,7 +556,7 @@ func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget,
 		}
 		ps.source, ps.runtime, ps.session, ps.master = src.ID, src.RunTimeTicks, pi.PlaySessionID, withoutStartTime(master)
 		ps.tracks, answered = tracksOf(src, capped), src
-		ps.tracks.Remux = pictureCopied(src.TranscodingURL)
+		ps.tracks.Remux = copiesPicture(src)
 	}
 	ps.audio, ps.subtitle = ps.tracks.AudioIndex, ps.tracks.SubtitleIndex
 	return answered, true

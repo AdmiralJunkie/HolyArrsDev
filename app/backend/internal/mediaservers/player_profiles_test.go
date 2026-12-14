@@ -85,6 +85,20 @@ func TestPlayerPictureCopied(t *testing.T) {
 			t.Errorf("%s: %v", in, got)
 		}
 	}
+	// Picture subtitles burned in: Jellyfin names only the audio, but the whole picture is encoded again.
+	sub := 4
+	burned := mediaSource{
+		TranscodingURL:             "/videos/x/master.m3u8?TranscodeReasons=AudioCodecNotSupported,DirectPlayError",
+		DefaultSubtitleStreamIndex: &sub,
+		MediaStreams:               []mediaStream{{Type: "Subtitle", Index: 4, Codec: "PGSSUB", DeliveryMethod: "Encode"}},
+	}
+	if copiesPicture(burned) {
+		t.Error("a stream with burned subtitles counted as copying the picture")
+	}
+	burned.MediaStreams[0].DeliveryMethod = "External"
+	if !copiesPicture(burned) {
+		t.Error("a stream with subtitles beside it should copy the picture")
+	}
 	if got := videoWords(mediaStream{Codec: "hevc", Height: 2160, VideoRangeType: "DOVIWithHDR10"}); got != "2160p · HEVC · Dolby Vision" {
 		t.Errorf("words %q", got)
 	}

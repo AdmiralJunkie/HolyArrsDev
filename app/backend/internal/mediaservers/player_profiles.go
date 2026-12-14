@@ -185,6 +185,14 @@ var videoReasons = []string{"VideoCodecNotSupported", "VideoProfileNotSupported"
 	"RefFramesNotSupported", "AnamorphicVideoNotSupported", "InterlacedVideoNotSupported", "ContainerBitrateExceedsLimit", "VideoBitrateNotSupported",
 	"SubtitleCodecNotSupported", "UnknownVideoStreamInfo"}
 
+// copiesPicture is whether a stream copies the picture: its address names no
+// picture reason (pictureCopied) and its subtitles aren't burned in. Jellyfin
+// leaves burning out of the reasons when the stream is converted anyway (for
+// its audio), yet burning means the whole picture is encoded again.
+func copiesPicture(src mediaSource) bool {
+	return pictureCopied(src.TranscodingURL) && !tracksOf(src, 0).Burned
+}
+
 // pictureCopied tells from a transcode's address whether Jellyfin copies the
 // picture (its TranscodeReasons name none of videoReasons); false when it
 // gives no reasons.
