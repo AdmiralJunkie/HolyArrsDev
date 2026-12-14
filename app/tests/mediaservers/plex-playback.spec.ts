@@ -37,6 +37,10 @@ test('Plex playback is opt-in and a resumed play appears once in history', async
 		await expect(toggle).not.toBeChecked();
 		await expect(nav).toHaveCount(0);
 		await toggle.check();
+		// Inside Settings the side menu lists the Settings sections; Playback is under Activity in the app's own menu.
+		const monitored = async (on: boolean) => expect.poll(async () => ((await (await page.request.get('/api/v1/media-servers')).json()) as { media_servers?: { id: number; monitor_playback?: boolean }[] }).media_servers?.find((m) => m.id === id)?.monitor_playback ?? false).toBe(on);
+		await monitored(true);
+		await page.goto('/calendar');
 		await nav.click();
 		await expect(page.getByRole('heading', { name: 'Playback', exact: true })).toBeVisible();
 
@@ -77,6 +81,9 @@ test('Plex playback is opt-in and a resumed play appears once in history', async
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.getByRole('link', { name: 'Media servers', exact: true }).click();
 		await toggle.uncheck();
+		await monitored(false);
+		await page.goto('/calendar');
+		await expect(page.locator('#sidebar').getByRole('link', { name: 'Calendar', exact: true })).toBeVisible();
 		await expect(nav).toHaveCount(0);
 		expect((await (await page.request.get(`/api/v1/media-servers/${id}/playback`)).json()).plays).toBe(1);
 	} finally {
