@@ -56,7 +56,7 @@
 	/* The actions sit above the whole-row open button and take their own clicks. */
 	.lrow > .st { pointer-events: auto; z-index: 1; }
 	.lg { grid-area: lg; display: inline-flex; }
-	.pname { grid-area: nm; margin: 0; font: var(--t-headline); font-size: 15px; font-weight: 600; letter-spacing: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.pname { grid-area: nm; justify-self: start; max-width: 100%; margin: 0; font: var(--t-headline); font-size: 15px; font-weight: 600; letter-spacing: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.one { grid-area: ds; margin: 0; font-size: 14px; font-weight: 400; line-height: 21px; color: var(--text-muted); display: none; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
 	.cat { grid-area: ct; justify-self: start; display: inline-flex; align-items: center; color: var(--text-muted); font-size: 12px; font-weight: 400; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.cat:empty { visibility: hidden; }
