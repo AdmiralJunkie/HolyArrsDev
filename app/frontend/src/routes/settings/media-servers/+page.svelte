@@ -98,7 +98,7 @@
 		if (code === 'off') return t('settings.mediaServers.tracksOff');
 		const fallback = trackLangs.find((l) => l.code === code)?.name ?? code;
 		try {
-			return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(code) ?? fallback;
+			return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(code === 'zh-yue' ? 'yue' : code) ?? fallback;
 		} catch {
 			return fallback;
 		}

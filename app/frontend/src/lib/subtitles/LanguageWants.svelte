@@ -30,7 +30,7 @@
 				<label for="{id}-lang-{i}">{t('subtitles.wants.language')}</label>
 				<select id="{id}-lang-{i}" class="input" bind:value={w.language}>
 					<option value="" disabled>{t('subtitles.wants.pick')}</option>
-					{#each langs as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+					{#each langs as l (l.code)}<option value={l.code}>{langName(l.code, langs)}</option>{/each}
 				</select>
 			</div>
 			<div class="field">
@@ -52,7 +52,7 @@
 					<label for="{id}-tr-{i}">{t('subtitles.wants.translateFrom')}</label>
 					<select id="{id}-tr-{i}" class="input" bind:value={() => w.translate_from ?? '', (v) => (w.translate_from = v || undefined)} data-testid="wish-translate-from">
 						<option value="">{t('subtitles.wants.noTranslate')}</option>
-						{#each langs.filter((l) => l.code !== w.language) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+						{#each langs.filter((l) => l.code !== w.language) as l (l.code)}<option value={l.code}>{langName(l.code, langs)}</option>{/each}
 					</select>
 				</div>
 			{/if}

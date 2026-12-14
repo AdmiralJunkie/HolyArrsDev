@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { lang } from '#lib/core/i18n/i18n.svelte.ts';
 import {
 	accountMissing,
 	canUndoSync,
@@ -6,6 +7,7 @@ import {
 	jobsDone,
 	kindCovers,
 	kindLabel,
+	langName,
 	missing,
 	missingName,
 	missingQuery,
@@ -219,5 +221,17 @@ describe('canUndoSync', () => {
 		expect(canUndoSync({ sync: { original: '' } })).toBe(false);
 		expect(canUndoSync({ sync: { original: 7 } })).toBe(false);
 		expect(canUndoSync({ sync: null as unknown as Record<string, unknown> })).toBe(false);
+	});
+});
+
+describe('langName', () => {
+	const start = lang.value;
+	afterEach(() => void (lang.value = start));
+	const langs = [{ code: 'fr', name: 'French' }, { code: 'zh-yue', name: 'Chinese (Cantonese)' }, { code: 'xx', name: 'Odd one' }];
+	it('keeps the server name in English and names it in the picked language (#2053)', () => {
+		expect(langName('zh-yue', langs)).toBe('Chinese (Cantonese)');
+		lang.value = 'es';
+		expect(langs.map((l) => langName(l.code, langs))).toEqual(['francés', 'cantonés', 'Odd one']);
+		expect(langName('', langs)).toBe('');
 	});
 });

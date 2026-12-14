@@ -174,6 +174,11 @@ const handLines = { 'Because you have {name}': 'suggest',
 	'{line} ({n} points)': 'mediafiles',
 	// mediafiles ShowYearMisfit: the year after a show's name is another show's.
 	'the name says {year}; this show began in {began}': 'mediafiles',
+	// sources routes_search.go: why a Release was turned down ({d} is the reason, a line of its own), and the two reasons HolyArrs writes itself (whole, so requests' "{a}: turned down by {name}" does not take them).
+	'turned down: {d}': 'sources', 'turned down: turned down by hand': 'sources', 'turned down: turned down by {name} on Needs a decision': 'sources',
+	// mediafiles judge_rank.go: a Release's place in its search, and what the better Release won on.
+	...Object.fromEntries(['ranked 1 of {n}', 'ranked 1 for what it holds ({n} of {m} overall)',
+		'lost to {release} on quality ({n} vs {m})', 'lost to {release} on points ({n} vs {m})', 'lost to {release} on season pack ({n} vs {m})', 'lost to {release} on language ({n} vs {m})', 'lost to {release} on release policy preference ({n} vs {m})', 'lost to {release} on release policy hold ({n} vs {m})', 'lost to {release} on wanted episodes covered ({n} vs {m})', 'lost to {release} on seeders ({n} vs {m})', 'lost to {release} on audio description (normal audio preferred)', 'lost to {release} on preferred protocol', 'lost to {release} on fix number', 'lost to {release} on Slots covered', 'lost to {release} on Source priority', 'lost to {release} on size', 'lost to {release} on published time', 'lost to {release} on order found', 'lost to {release} on season pack', 'lost to {release} on episodes held', 'lost to {release} on episode number'].map((l) => [l, 'mediafiles'])),
 	// requests: the Quality row's refusals and the approver's note (qualities.go, approve.go CopyKept).
 	'a quality name can be at most 30 characters': 'requests', 'keep at least one quality shown for movies and one for shows': 'requests',
 	'give every quality you added a name': 'requests', 'movies and shows can have at most 8 qualities each': 'requests',

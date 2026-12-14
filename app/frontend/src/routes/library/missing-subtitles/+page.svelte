@@ -158,7 +158,7 @@
 		<span class="tp-cap">
 			<select aria-label={tr('library.missingSubs.language')} bind:value={language} onchange={filter}>
 				<option value="">{tr('library.missingSubs.every')}</option>
-				{#each langs as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+				{#each langs as l (l.code)}<option value={l.code}>{langName(l.code, langs)}</option>{/each}
 			</select>
 		</span>
 		<span class="tp-cap">
