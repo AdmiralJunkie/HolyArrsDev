@@ -66,8 +66,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		return err
 	}
 	// The app log for the log viewer: every line also goes to a capped
-	// file in the config folder, secrets masked; the program output (docker
-	// logs) is masked the same way.
+	// file in the config folder; it and the docker logs have secrets masked.
 	applogs, err := logs.Open(filepath.Join(c.ConfigDir, "logs"))
 	if err != nil {
 		if nw := database.NotWritable(c.ConfigDir, err); nw != nil {
