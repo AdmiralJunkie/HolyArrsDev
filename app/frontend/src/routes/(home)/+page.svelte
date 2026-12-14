@@ -374,12 +374,12 @@
 				{#if failed && !home}{:else if overview.shown === 'system'}{#if disk.sysNote}<span class="dot {attentionView.worst}" aria-hidden="true"></span>{disk.sysNote}{/if}{:else}{news}{/if}
 			</p>
 			<div class="acts">
+				{#if !(welcomeOn && owner)}<FinishSetupCard steps={attentionView.setupParts} />{/if}
 				<span class="wide-only"><Button variant="secondary" icon="search" href={to('/search')}>{t('home.search')}</Button><Button variant="secondary" icon="compass" href={to('/explore')}>{t('home.explore')}</Button></span>
 				<span class="phone-only"><IconButton icon="search" label={t('home.search')} variant="tinted" size="lg" href={to('/search')} tooltip={false} /><IconButton icon="compass" label={t('home.explore')} variant="tinted" size="lg" href={to('/explore')} tooltip={false} /></span>
 			</div>
 		</div>
 	</div>
-	{#if !(welcomeOn && owner)}<div class="finish-setup"><FinishSetupCard /></div>{/if}
 
 	{#if failed && !home && loaded}
 		<LoadError hasData={false} message={t('home.couldNotLoadHome')} onretry={retry} busy={retrying} />
@@ -507,8 +507,6 @@
 </div>
 
 <style>
-	.finish-setup:empty { display: none; }
-	.finish-setup { margin-bottom: var(--s-4); }
 	/* The same sizes as Explore: 279px wide cards at a 1536px window, 5px gaps on wide rows, one 32px rhythm between blocks. The sheet colours live here so the tiles and the Welcome card share them. */
 	.home {
 		container: home / inline-size; --title-item: max(200px, calc((100vw - 96px) / 5.16)); --poster-item: 168px; --home-gap: 32px; display: flex; flex-direction: column; gap: var(--home-gap); padding-bottom: 48px;
@@ -534,7 +532,7 @@
 	.note .dot.ok { background: var(--ok); }
 	.note .dot.wait { background: var(--wait); }
 	.note .dot.fail { background: var(--fail); }
-	.acts { margin-inline-start: auto; display: flex; }
+	.acts { margin-inline-start: auto; display: flex; gap: 8px; }
 	.wide-only { display: flex; gap: 8px; }
 	.phone-only { display: none; gap: 8px; }
 
