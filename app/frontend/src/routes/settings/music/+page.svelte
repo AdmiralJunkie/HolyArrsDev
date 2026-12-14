@@ -199,4 +199,8 @@
 		min-height: var(--tap);
 		font-size: var(--text-sm);
 	}
+	/* A label that wraps must not squeeze its box below a tappable size. */
+	.box input {
+		flex: none;
+	}
 </style>
