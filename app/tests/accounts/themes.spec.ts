@@ -27,6 +27,11 @@ test.beforeAll(async ({ browser }) => {
 
 const installed = (p: Page) => p.getByRole('radiogroup', { name: 'Installed' });
 test.afterAll(async () => {
+	// The other spec files use this account too: leave it on the default theme.
+	await own.goto('/settings/appearance');
+	const saved = own.waitForResponse((r) => r.url().endsWith('/api/v1/my/theme') && r.request().method() === 'PUT');
+	await own.getByRole('radiogroup', { name: 'Built in' }).getByRole('radio', { name: /HolyArrs/ }).click();
+	await saved;
 	await own.context().close();
 	await member?.context().close();
 });
@@ -142,6 +147,9 @@ test('Add-ons › Themes lists the themes, applies one, and the old Plugins addr
 	await own.getByTestId('addons-tabs').getByRole('link', { name: 'Themes' }).click();
 	await expect(own).toHaveURL(/\/add-ons\/themes$/);
 	await expect(own.getByTestId('addons-tabs').getByRole('link', { name: 'Themes' })).toHaveAttribute('aria-current', 'page');
+	// The account still has Matrix on from the tests above: back to the default first.
+	await own.getByRole('button', { name: 'Apply HolyArrs Default' }).click();
+	await expect(own.locator('html')).not.toHaveAttribute('data-glow', '');
 	await own.getByRole('button', { name: 'Apply Matrix' }).click();
 	await expect(own.locator('html')).toHaveAttribute('data-glow', '');
 	await own.goto('/settings/appearance');
