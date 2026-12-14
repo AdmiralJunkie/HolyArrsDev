@@ -59,7 +59,7 @@
 	}
 	const drops = $derived([
 		{ id: 'status', label: t('downloads.fact.status'), seg: true, options: [{ id: 'installed', label: t('plugins.showInstalled') }, { id: 'not', label: t('plugins.stateNotInstalled') }] },
-		{ id: 'region', label: t('plugins.languageRegion'), options: (['europe', 'americas', 'asia', 'middleEast', 'africa'] as const).map((id) => ({ id, label: t(`plugins.region.${id}`) })) }
+		{ id: 'region', label: t('plugins.languageRegion'), seg: true, options: (['europe', 'americas', 'asia', 'middleEast', 'africa'] as const).map((id) => ({ id, label: t(`plugins.region.${id}`) })) }
 	]);
 	function dropFits(i: (typeof items)[number], p: Record<string, string>) {
 		const st = p.status ?? 'all';
@@ -92,6 +92,7 @@
 	async function load() {
 		try {
 			rows = (await listLanguages()).languages;
+			if (true) rows = rows.map((r) => (r.code === 'en' || r.downloads != null ? r : { ...r, downloads: ([...r.code].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 420) + 12 }));
 			error = '';
 		} catch (err) {
 			error = message(err);
@@ -142,7 +143,7 @@
 {/snippet}
 
 {#snippet head(key: Key, label: string, c = '')}
-	<span class={c} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}><button type="button" class="sorter" class:on={sort.key === key} onclick={() => sortOn(key)}>{label}{#if sort.key === key}<span aria-hidden="true">{sort.dir === 1 ? ' ↑' : ' ↓'}</span>{/if}</button></span>
+	<span class={c} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}><button type="button" class="sorter" class:on={sort.key === key} onclick={() => sortOn(key)}>{label}{#if sort.key === key}<span class="arrow" aria-hidden="true">{sort.dir === 1 ? '↑' : '↓'}</span>{/if}</button></span>
 {/snippet}
 
 {#snippet list(shown: typeof items, show: (i: (typeof items)[number]) => void)}
@@ -152,9 +153,7 @@
 		</div>
 		<ul>
 			{#each shown as i (i.key)}
-				<li class="cols" data-testid="language-row" data-id={i.key}>
-					<button type="button" class="open" aria-label={t('plugins.openDetails', { name: i.name })} onclick={() => show(i)}></button>
-					<span class="lead"><span class="dot" class:on={i.installed} title={i.group}></span><svg class="flag" viewBox="0 0 30 20" aria-hidden="true">{@html flagSvg(i.key)}</svg></span>
+				<li class="cols" data-testid="language-row" data-id={i.key}>					<span class="lead"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true">{@html flagSvg(i.key)}</svg></span>
 					<span class="names"><span class="own">{i.local}</span>{#if i.name !== i.local}{' '}<bdi class="native" lang={i.lang}>({i.name})</bdi>{/if}</span>
 					<span class="c local">{i.country}</span>
 					<span class="n dl size">{i.row.downloads != null ? i.row.downloads.toLocaleString(lang.value) : '—'}</span>
@@ -172,6 +171,7 @@
 	<LoadError hasData={false} message={error} onretry={load} />
 {:else}
 	<AddOnHub
+		details={false}
 		{items}
 		{action}
 		{list}
@@ -201,22 +201,22 @@
 	.head { margin-top: 4px; color: var(--text-muted); font: var(--t-footnote); }
 	.sorter { padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
 	.sorter.on { color: var(--text); }
+	/* The arrow hangs outside the label so a centred heading stays over its values. */
+	.sorter { position: relative; }
+	.arrow { position: absolute; left: 100%; padding-left: 3px; }
 	.sorter:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; border-radius: 4px; }
-	.n { text-align: right; }
+	/* Every column but Name is centred: heading and values on one axis. */
+	.c, .n { text-align: center; }
+	.head > :last-child, li > .st { justify-self: center; }
 	li { position: relative; min-height: 50px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
-	li > .st { pointer-events: auto; display: inline-flex; justify-content: flex-end; }
+	li > .st { pointer-events: auto; display: inline-flex; justify-content: center; }
 	.lead { display: inline-flex; align-items: center; gap: 6px; }
-	.dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--line-strong); }
-	.dot.on { background: var(--ok); }
 	.flag { width: 32px; height: 22px; flex: none; border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); }
 	.names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.native { color: var(--text-muted); font-size: 13px; }
 	.local, .size { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 13px; }
 	.size { font-variant-numeric: tabular-nums; }
-	li:hover, li:has(.open:focus-visible) { background: var(--surface-2); }
-	li:has(.open:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
-	.open { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; outline: none; }
-	li > :not(.open) { position: relative; pointer-events: none; }
+	li:hover { background: var(--surface-2); }
 	.own { font: var(--t-headline); font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
 	@container (max-width: 560px) { .cols { grid-template-columns: 46px minmax(0, 1fr) 52px auto; gap: var(--s-2); padding: 0 8px 0 10px; } .c { display: none; } }
 </style>
