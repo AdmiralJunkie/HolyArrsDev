@@ -42,6 +42,9 @@ type UserView struct {
 	// MaxRating is a Kid's age-rating limit ("" for no limit).
 	MaxRating     string `json:"max_rating"`
 	RatingCountry string `json:"rating_country"`
+	// HiddenParts are the Library parts (movies, shows, music) this person
+	// never sees (#1346); always empty for the owner.
+	HiddenParts []string `json:"hidden_parts"`
 	// OffReason is the kind of media server (jellyfin or emby) their linked
 	// account was removed on, when that turned them off; "" otherwise.
 	OffReason string `json:"off_reason"`
@@ -106,7 +109,7 @@ func kidLimit(role, max, country string, perms []webserver.Perm, skipLocal bool)
 		// A Kid may only ask: any other permission would open routes
 		// (live events, downloads, history, jobs) the limit does not cover.
 		for _, p := range perms {
-			if p != webserver.PermAsk && p != webserver.PermAskFourK && p != webserver.PermAutoApprove && p != webserver.PermAutoApproveFourK {
+			if p != webserver.PermAsk && p != webserver.PermAskFourK && p != webserver.PermAutoApprove && p != webserver.PermAutoApproveShows && p != webserver.PermAutoApproveFourK {
 				return "", "", errors.New("A Kid account can only ask for titles.")
 			}
 		}
@@ -212,6 +215,7 @@ func (a *Auth) editUser(w http.ResponseWriter, r *http.Request) {
 		State         *string   `json:"state"`
 		MaxRating     *string   `json:"max_rating"`
 		RatingCountry *string   `json:"rating_country"`
+		HiddenParts   *[]string `json:"hidden_parts"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&body); err != nil {
 		fail(w, http.StatusBadRequest, `send {"role": "...", "perms": [...], "state": "active|disabled"}`)
@@ -287,6 +291,12 @@ func (a *Auth) editUser(w http.ResponseWriter, r *http.Request) {
 		if err := updateUserRow(r.Context(), tx, newRole, permsJSON(perms), newState, maxRating, country, database.FormatTime(a.now()), string(actor), id); err != nil {
 			return err
 		}
+		if body.HiddenParts != nil {
+			hidden, _ := json.Marshal(metadata.CleanHidden(*body.HiddenParts))
+			if err := setUserHidden(r.Context(), tx, string(hidden), id); err != nil {
+				return err
+			}
+		}
 		if newState != "active" {
 			// A disabled person is signed out everywhere and their keys stop.
 			if err := deleteSessionsOf(r.Context(), tx, id); err != nil {
@@ -317,6 +327,9 @@ func (a *Auth) editUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if maxRating != oldRating || country != oldCountry {
 		what = append(what, "age-rating limit")
+	}
+	if body.HiddenParts != nil {
+		what = append(what, "Library access")
 	}
 	if len(what) > 0 {
 		a.accountEvent(r, id, "edited", byName(r)+" changed "+a.userName(r.Context(), id)+": "+strings.Join(what, ", "),

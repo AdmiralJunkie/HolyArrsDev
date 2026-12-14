@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Button from '#lib/ui/Button.svelte';
+	import CollectionMissing from './CollectionMissing.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -14,81 +15,39 @@
 	import Poster from '#lib/ui/Poster.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import StatusPill from '#lib/ui/StatusPill.svelte';
-	import { bannerHeight, bannerRatio, bannerWidth, posterMinFor, posterRatio, posterSrc, squarePhoneMin, type Density, type PosterSize } from '#lib/ui/library-art.ts';
-	import { audienceStatus, type audienceOf } from '#lib/ui/title-status.ts';
+	import { bannerHeight, bannerRatio, bannerWidth, posterMinFor, posterRatio, posterSrc, squarePhoneMin, type Density } from '#lib/ui/library-art.ts';
+	import { audienceStatus } from '#lib/ui/title-status.ts';
 	import { api } from '../core/api.ts';
 	import { date } from '../core/format.ts';
 	import { reducedMotion } from '../core/motion.ts';
 	import { plainReason } from '../core/plain.ts';
 	import { to } from '../core/paths.ts';
 	import { session } from '../core/session.svelte.ts';
+	import { views } from '../core/views.svelte.ts';
 	import { DUR, EASE } from '../core/transitions.ts';
 	import type { EpisodeView, TitleView } from '../core/types.ts';
 	import BannerArt from './BannerArt.svelte';
 	import LibraryLetterRail from './LibraryLetterRail.svelte';
 	import LibraryPoster from './LibraryPoster.svelte';
-	import LibraryPlay from './LibraryPlay.svelte'; // HolyArrsDev: Play in each view
 	import WatchedMark from './WatchedMark.svelte';
 	import { titleWatched, watchedWords } from './watched.ts';
 	import { refreshWatched, watchedNow } from './watched.svelte.ts';
-	import { emptyAdds, exceptionChip, firstOfLetter, letterOf, letters, missingEpisodes, posterStatus, type AddKind, type Kind } from './library.ts';
+	import { emptyAdds, exceptionChip, firstOfLetter, letterOf, letters, missingEpisodes, posterStatus, type AddKind } from './library.ts';
 	import { keepLook, keepWords, libraryState } from './library-state.ts';
 	import KeepBell from './KeepBell.svelte';
 	import { partOff } from './parts.svelte.ts';
-	import { buildEntries, cell, cellTitle, colPx, drawRange, grow, heightAction, holdFocus, isProgressCol, lineTops, placeKeeper, posterCols, posterRowGuess, posterRowKey, posterExtra, posterFacts, requestedBy, RowHeights, rowCell, scoreText, shrink, tone, type Entry, type View } from './library-view.ts';
-	import { needsAttention, barOf, flipFrom, posterNote, posterYear, type PosterDetail } from './poster.ts';
-	import { columnSort, columnsFor, fitColumns, progressOf, sortName, sortsFor, tableMinWidth, type Column, type FilterState, type LibKind, type SortDir, type SortKey } from './table.ts';
+	import { buildEntries, buildEntryIndexes, cell, cellTitle, colPx, drawRange, grow, heightAction, holdFocus, isProgressCol, lineTops, placeKeeper, posterCols, posterRowGuess, posterRowKey, posterExtra, posterFacts, requestedBy, RowHeights, rowCell, scoreText, shrink, tone, type Entry } from './library-view.ts';
+	import { needsAttention, barOf, flipFrom, posterNote, posterYear } from './poster.ts';
+	import { columnSort, columnsFor, fitColumns, progressOf, sortName, sortsFor, tableMinWidth, type Column } from './table.ts';
 	import { artName, slotKind } from './title-page.ts';
 	import { boxWidth } from '#lib/ui/box-width.ts';
 	import { t as tr } from '#lib/core/i18n/i18n.svelte.ts';
+	import type { LibraryListProps as Props } from './library-list.ts';
+	import LibraryPlay from './LibraryPlay.svelte'; // HolyArrsDev: Play in each view
 
-	type Props = {
-		titles: TitleView[];
-		shown: TitleView[];
-		loaded: boolean;
-		error: string;
-		view: View;
-		kind: Kind;
-		libKind: LibKind;
-		filter: FilterState;
-		sort: { key: SortKey; dir: SortDir };
-		grouped: boolean;
-		kindTitle: string;
-		q: string;
-		filtersOn: number;
-		who: ReturnType<typeof audienceOf>;
-		canManage: boolean;
-		selecting: boolean;
-		picked: Set<number>;
-		lastOpenedId: number | null;
-		chosenCols: Column[];
-		/** Ids of chosen columns that do not fit at this width (for the Columns picker). */
-		cutIds?: string[];
-		density: Density;
-		posterSize: PosterSize;
-		posterDetail: PosterDetail;
-		posterDates?: boolean;
-		seriesOfTitle: Map<number, number>;
-		seriesName: (id: number) => string;
-		phone: boolean;
-		listWidth: number;
-		gridEl?: HTMLElement;
-		listEl: HTMLElement | null;
-		progressText: (t: TitleView) => string;
-		artistHref: (musicbrainz: string) => string;
-		episodeLabel: (ep: EpisodeView, order: string) => string;
-		retryLoad: () => void;
-		clearFilters: () => void;
-		togglePick: (id: number) => void;
-		startSelecting: (id?: number) => void;
-		setSort: (key: SortKey, dir?: SortDir) => void;
-		searchTitles: (ids: number[]) => void;
-		setKeep: (ids: number[], keep: boolean) => void;
-		refreshTitle: (t: TitleView) => void;
-	};
 	// The empty Library's add buttons, named for the kind each one adds.
 	const addWords = $derived<Record<AddKind, string>>({ movie: tr('mediafiles.list.addMovie'), show: tr('mediafiles.list.addShow'), artist: tr('mediafiles.list.addArtist') });
-	let { titles, shown, loaded, error, view, kind, libKind, filter, sort, grouped, kindTitle, q, filtersOn, who, canManage, selecting, picked, lastOpenedId, chosenCols, density, posterSize, posterDetail, posterDates = false, seriesOfTitle, seriesName, phone, listWidth = $bindable(), cutIds = $bindable([]), gridEl = $bindable(), listEl = $bindable(), progressText, artistHref, episodeLabel, retryLoad, clearFilters, togglePick, startSelecting, setSort, searchTitles, setKeep, refreshTitle }: Props = $props();
+	let { titles, shown, loaded, error, view, kind, libKind, filter, sort, grouped, missing = 'off', missingOfSet = () => undefined, keepOf = () => undefined, setKeepSet, flow, kindTitle, q, filtersOn, who, canManage, selecting, picked, lastOpenedId, chosenCols, density, posterSize, posterDetail, posterDates = false, seriesOfTitle, seriesName, phone, listWidth = $bindable(), cutIds = $bindable([]), gridEl = $bindable(), listEl = $bindable(), progressText, artistHref, episodeLabel, retryLoad, clearFilters, togglePick, startSelecting, setSort, searchTitles, setKeep, refreshTitle }: Props = $props();
 	const kindLabel = (k: string) => tr(`mediafiles.kindCap.${k}`);
 
 	// The banner sits inset in the sheet (8px from its edge, 6px above and below).
@@ -140,8 +99,9 @@
 	// One width for every row (header included), so columns line up.
 	const tableMin = $derived(tableMinWidth(colWidths));
 
-	const entries = $derived(buildEntries(shown, grouped, seriesOfTitle, seriesName));
+	const entries = $derived(buildEntries(shown, grouped, seriesOfTitle, seriesName, missing === 'only', (id) => { const m = missingOfSet(id); return !m || m.unread || m.parts.length > 0; }));
 	const rowEntries = $derived(entries.filter((e): e is Extract<Entry, { type: 'row' }> => e.type === 'row'));
+	const idx = $derived(buildEntryIndexes(entries, shown));
 	/** The movie series a title is in, as its column prints it. */
 	const seriesOf = (t: TitleView) => {
 		const id = seriesOfTitle.get(t.id);
@@ -214,7 +174,7 @@
 	});
 	// The first title on screen stays where it was when the rows change shape (columns, size, details, a live update above it).
 	const keeper = placeKeeper(() => (view === 'posters' ? gridEl : undefined), (p) => {
-		const i = shown.findIndex((t) => t.id === p.id);
+		const i = idx.shownById.get(p.id) ?? -1;
 		return i < 0 || Math.abs(i - p.at) > cols ? null : listTop + offsets[Math.floor(i / cols)] - window.scrollY;
 	});
 	$effect.pre(() => { void cardRows; untrack(keeper.note); });
@@ -264,7 +224,7 @@
 		const key = rowEntries[active].key;
 		let el = listEl?.querySelector<HTMLElement>(`[data-key="${key}"]`);
 		if (!el) {
-			const at = entries.findIndex((e) => e.key === key);
+			const at = idx.entryByKey.get(key) ?? -1;
 			window.scrollTo({ top: listTop + offsets[at] - 120, behavior: 'instant' });
 			scrollY = window.scrollY;
 			await tick();
@@ -275,7 +235,7 @@
 	}
 	function rowKey(e: KeyboardEvent, t: TitleView) {
 		if (e.target !== e.currentTarget) return;
-		const i = rowEntries.findIndex((r) => r.t.id === t.id);
+		const i = idx.rowById.get(t.id) ?? -1;
 		if (e.key === 'ArrowDown') { e.preventDefault(); void focusRow(i + 1); }
 		else if (e.key === 'ArrowUp') { e.preventDefault(); void focusRow(i - 1); }
 		else if (e.key === 'Home') { e.preventDefault(); void focusRow(0); }
@@ -304,7 +264,7 @@
 	const railOn = $derived(sort.key === 'name' && !grouped && shown.length > 12);
 	let railFocus = $state('A');
 	/** Where a title's line starts on the page (Posters: the row it sits in), or null when it is not shown (Rows and Banners start under the list's heading line): the letter rail goes there, and so does a place saved at another width. */
-	export function topOf(id: number) { const at = view === 'posters' ? Math.floor(shown.findIndex((t) => t.id === id) / cols) : entries.findIndex((e) => e.type === 'row' && e.t.id === id); const b = view === 'posters' ? null : listEl?.querySelector('.body'); return at < 0 ? null : listTop + (b && listEl ? b.getBoundingClientRect().top - listEl.getBoundingClientRect().top : 0) + offsets[at]; }
+	export function topOf(id: number) { const si = idx.shownById.get(id); const at = view === 'posters' ? (si === undefined ? -1 : Math.floor(si / cols)) : (idx.entryById.get(id) ?? -1); const b = view === 'posters' ? null : listEl?.querySelector('.body'); return at < 0 ? null : listTop + (b && listEl ? b.getBoundingClientRect().top - listEl.getBoundingClientRect().top : 0) + offsets[at]; }
 	async function jump(letter: string) {
 		let id = jumps.get(letter);
 		if (id === undefined) return;
@@ -313,21 +273,23 @@
 		const top = topOf(id);
 		if (top !== null) window.scrollTo({ top: top - 120, behavior: reducedMotion() || virtual ? 'instant' : 'smooth' });
 		scrollY = window.scrollY;
-		active = rowEntries.findIndex((r) => r.t.id === id);
+		active = idx.rowById.get(id) ?? -1;
 	}
 	$effect(() => {
 		if (!jumps.has(railFocus)) railFocus = letters.find((l) => jumps.has(l)) ?? 'A';
 	});
 
-	function titleLink(id: number): string {
+	function titleLink(t: TitleView): string {
 		const url = page.shallow?.url ?? page.url;
-		return to(`/library/${id}?returnTo=${encodeURIComponent(url.pathname + url.search)}`);
+		// Titles opened from the Library start on their Library tab unless the person chose Overview; the tab is always in the link, so the other-pages choice never applies here.
+		const landing = t.kind === 'artist' ? '' : views.get('library.title.open') === 'overview' ? '&tab=overview' : '&tab=library#h-library';
+		return to(`/library/${t.id}?returnTo=${encodeURIComponent(url.pathname + url.search)}${landing}`);
 	}
 	// Where a title opens: artists go to their music page from every view, the rest to the title page.
 	function openLink(t: TitleView): string {
-		return t.kind === 'artist' && t.ids?.musicbrainz ? artistHref(t.ids.musicbrainz) : titleLink(t.id);
+		return t.kind === 'artist' && t.ids?.musicbrainz ? artistHref(t.ids.musicbrainz) : titleLink(t);
 	}
-	// HolyArrsDev: a show's bell opens its Library settings, where its seasons and episodes are ticked.
+	// a show's bell opens its Library settings, where its seasons and episodes are ticked.
 	const keepHref = (t: TitleView) => (t.kind === 'show' ? `${openLink(t)}${openLink(t).includes('?') ? '&' : '?'}tab=library` : undefined);
 
 	let foldOpen = $state<number | null>(null);
@@ -338,7 +300,7 @@
 		missingOf[t.id] = 'loading';
 		try {
 			const r = await api.get<{ episodes: EpisodeView[] }>(`/titles/${t.id}/episodes`);
-			missingOf[t.id] = missingEpisodes(r.episodes);
+			missingOf[t.id] = r.episodes;
 		} catch {
 			missingOf[t.id] = 'error';
 		}
@@ -367,7 +329,7 @@
 			<LoadError hasData={false} message={plainReason(error).text} onretry={retryLoad} />
 		{:else if titles.length === 0 || (shown.length === 0 && !q && !filtersOn)}
 			{@const [firstAdd, ...moreAdds] = emptyAdds(kind, partOff)}
-			<EmptyState icon="library" title={tr('mediafiles.list.nothingYet')} action={firstAdd ? { label: addWords[firstAdd.kind], href: to(firstAdd.href), icon: 'search' } : undefined}>
+			<EmptyState icon="library" title={tr(kind === 'movie' ? 'mediafiles.list.noMovies' : kind === 'show' ? 'mediafiles.list.noShows' : kind === 'artist' ? 'mediafiles.list.noMusic' : 'mediafiles.list.nothingYet')} text={session.can('settings') ? tr('mediafiles.list.emptyHint') : undefined} action={firstAdd ? { label: addWords[firstAdd.kind], href: to(firstAdd.href), icon: 'search' } : undefined}>
 				{#each moreAdds as a (a.kind)}<Button href={to(a.href)}>{addWords[a.kind]}</Button>{/each}
 				{#if session.can('settings')}<Button href={to('/settings/library-folders')}>{tr('mediafiles.list.folders')}</Button>{/if}
 			</EmptyState>
@@ -431,10 +393,13 @@
 					<div style:padding-top={virtual ? `${offsets[range.start]}px` : undefined} role="list" aria-label={tr('mediafiles.list.titlesOf', { kind: kindTitle })}>
 						{#each slice as e (e.key)}
 							{#if e.type === 'head'}
-								<div class="series-head" use:measure={e.key} data-key={e.key}>
+								<div use:measure={e.key} data-key={e.key}>
+								<div class="series-head">
 									<h2>{e.name}</h2>
 									<span>{tr('mediafiles.list.inLibraryCount', { n: e.count })}</span>
 									{#if e.id}<a href={to(`/library/collections/${e.id}`)}>{tr('mediafiles.list.openCollection')}</a>{/if}
+								</div>
+								{#if e.id && missing !== 'off'}<CollectionMissing name={e.name} info={missingOfSet(e.id)} {flow} keep={canManage ? keepOf(e.id) : undefined} onkeep={setKeepSet ? (on) => setKeepSet(e.id, on) : undefined} />{/if}
 								</div>
 							{:else}
 								{@const t = e.t}
@@ -442,8 +407,10 @@
 								{@const ls = libraryState(t)}
 								{@const p = progressOf(t)}
 								{@const requester = requestedBy(t)}
-								{@const fold = filter.status === 'missing' && t.kind === 'show' && (t.show?.missing ?? 0) > 0}
-								{@const ri = rowEntries.findIndex((r) => r.t.id === t.id)}
+								{@const gaps = filter.status === 'gaps'}
+								{@const foldN = (gaps ? t.show?.gaps : t.show?.missing) ?? 0}
+								{@const fold = (gaps || filter.status === 'missing') && t.kind === 'show' && foldN > 0}
+								{@const ri = idx.rowById.get(t.id) ?? -1}
 								{@const wm = titleWatched(t, watchedNow.ix)}
 								<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 								<div
@@ -485,7 +452,7 @@
 													{#if canManage && !selecting}
 														<IconButton icon="search" size="sm" tipSide="below-end" label={tr('mediafiles.poster.searchFor', { title: t.name })} tabindex={ri === active ? 0 : -1} onclick={() => searchTitles([t.id])} />
 														<IconButton icon="refresh" size="sm" tipSide="below-end" label={tr('mediafiles.list.refresh', { name: t.name })} tabindex={ri === active ? 0 : -1} onclick={() => refreshTitle(t)} />
-														<IconButton icon="tools" size="sm" tipSide="below-end" label={tr('mediafiles.list.edit', { name: t.name })} tabindex={ri === active ? 0 : -1} href={titleLink(t.id)} />
+														<IconButton icon="tools" size="sm" tipSide="below-end" label={tr('mediafiles.list.edit', { name: t.name })} tabindex={ri === active ? 0 : -1} href={titleLink(t)} />
 													{/if}
 												</span>
 											{:else}
@@ -532,7 +499,7 @@
 												{#if canManage && !selecting}
 													<IconButton icon="search" size="sm" tipSide="below-end" label={tr('mediafiles.poster.searchFor', { title: t.name })} tabindex={ri === active ? 0 : -1} onclick={() => searchTitles([t.id])} />
 													<IconButton icon="refresh" size="sm" tipSide="below-end" label={tr('mediafiles.list.refresh', { name: t.name })} tabindex={ri === active ? 0 : -1} onclick={() => refreshTitle(t)} />
-													<IconButton icon="tools" size="sm" tipSide="below-end" label={tr('mediafiles.list.edit', { name: t.name })} tabindex={ri === active ? 0 : -1} href={titleLink(t.id)} />
+													<IconButton icon="tools" size="sm" tipSide="below-end" label={tr('mediafiles.list.edit', { name: t.name })} tabindex={ri === active ? 0 : -1} href={titleLink(t)} />
 												{/if}
 											</span>
 											{#if kind === 'all' || phone}<span class="sr-only">{progressText(t)}</span>{/if}
@@ -564,13 +531,14 @@
 										</div>
 									{/if}
 									{#if fold}
-										{@const eps = missingOf[t.id]}
+										{@const all = missingOf[t.id]}
+										{@const eps = Array.isArray(all) ? missingEpisodes(all, gaps) : all}
 										<div class="fold">
-											<Button variant="plain" size="sm" icon="chevronRight" class="fold-btn" aria-expanded={foldOpen === t.id} aria-controls="missing-{t.id}" onclick={() => toggleMissing(t)} data-testid="missing-fold">{tr(t.show?.missing === 1 ? 'mediafiles.list.missingEpOne' : 'mediafiles.list.missingEpMany', { n: t.show?.missing ?? 0 })}</Button>
+											<Button variant="plain" size="sm" icon="chevronRight" class="fold-btn" aria-expanded={foldOpen === t.id} aria-controls="missing-{t.id}" onclick={() => toggleMissing(t)} data-testid="missing-fold">{tr(foldN === 1 ? 'mediafiles.list.missingEpOne' : 'mediafiles.list.missingEpMany', { n: foldN })}</Button>
 											{#if foldOpen === t.id}
 												<div id="missing-{t.id}" class="fold-body" data-testid="missing-episodes" in:grow out:shrink>
 													{#if eps === 'loading' || eps === undefined}<Skeleton lines={2} />
-													{:else if eps === 'error'}<p class="fold-note">{tr('mediafiles.list.episodesFailed')} <a href={titleLink(t.id)}>{tr('mediafiles.list.openName', { name: t.name })}</a></p>
+													{:else if eps === 'error'}<p class="fold-note">{tr('mediafiles.list.episodesFailed')} <a href={titleLink(t)}>{tr('mediafiles.list.openName', { name: t.name })}</a></p>
 													{:else if eps.length === 0}<p class="fold-note">{tr('mediafiles.list.nothingMissing')}</p>
 													{:else}
 														<ul>
@@ -614,15 +582,16 @@
 	.lh { position: relative; height: 40px; padding-inline-end: 10px; background: color-mix(in srgb, var(--text) 3%, transparent); border-bottom: 1px solid var(--line); }
 	.lr { height: var(--row-h, 54px); padding-inline-end: 10px; }
 	.rows.v-rows .entry::before { left: 0; right: 0; }
-	.lp { position: relative; display: block; width: 32px; margin-inline-start: 10px; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+	.lp { position: relative; display: block; width: 32px; margin-inline-start: 10px; border-radius: calc(5px * var(--radius-scale, 1)); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
 	.lp.round { border-radius: 50%; }
 	.lpick { display: block; margin: 0 auto; }
-	.lt { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+	/* A long title wraps and its year drops under it, instead of floating in a column of its own. */
+	.lt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
 	.lt a { min-width: 0; color: var(--text); font: 600 14px/1.25 var(--font-ui); text-decoration: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 	.lt small { flex: none; color: var(--text-muted); font: 500 12.5px/1 var(--font-ui); }
 	.ls { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: var(--text); font: var(--t-callout); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.ls .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
-	.ls.ok .dot { background: var(--ok); } /* HolyArrsDev: half full while some of what is out is not there */ .ls.half .dot { background: linear-gradient(90deg, var(--ok) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--ok); }
+	.ls.ok .dot { background: var(--ok); } /* half full while some of what is out is not there */ .ls.half .dot { background: linear-gradient(90deg, var(--ok) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--ok); }
 	.ls.info .dot { background: var(--info); }
 	.ls.wait .dot { background: var(--wait); }
 	.ls.fail .dot { background: var(--fail); }
@@ -639,7 +608,7 @@
 	.lsub { color: var(--text-muted); font: var(--t-footnote); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 	.lyr { color: var(--text-muted); font: 500 12px/1 var(--font-ui); }
 
-	.rows { position: relative; isolation: isolate; min-width: 0; border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b) 420px); box-shadow: var(--edge), var(--drop); overflow: clip; }
+	.rows { position: relative; isolation: isolate; min-width: 0; border-radius: var(--r-modal); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b) 420px); box-shadow: var(--edge), var(--drop); overflow: clip; }
 	/* A whisper of grain keeps the flat colour from looking printed (as on Home's tiles). */
 	.rows::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 	.row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0 16px; min-height: var(--row-h, 100px); padding: 0 var(--row-pad, 20px) 0 8px; width: 100%; box-sizing: border-box; }
@@ -648,14 +617,14 @@
 	.row.head { position: relative; min-height: 40px; background: color-mix(in srgb, var(--text) 3%, transparent); border-bottom: 1px solid var(--line); }
 	/* Sentence case, like Downloads' column headings: one voice on the page. */
 	.h { color: color-mix(in srgb, var(--text) 78%, transparent); font: 600 12px/1 var(--font-ui); text-align: left; white-space: nowrap; }
-	.h.more { position: absolute; right: 6px; top: 50%; translate: 0 -50%; padding: 3px 5px; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); letter-spacing: 0; cursor: help; }
+	.h.more { position: absolute; right: 6px; top: 50%; translate: 0 -50%; padding: 3px 5px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--text) 8%, transparent); letter-spacing: 0; cursor: help; }
 	/* In Rows the mark has its own 28 px track at the end of the facts. */
 	.lh .h.more { position: static; translate: none; justify-self: start; }
 	/* Numbers read from the left, as in Rows, so the last column sits beside the one before it, not against the far edge. */
 	.sort { display: inline-flex; align-items: center; gap: 4px; padding: 6px 0; border: 0; background: none; cursor: pointer; }
 	.sort[aria-pressed='true'] { color: var(--text); }
 	.sort:hover { color: var(--text); }
-	.sort:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
+	.sort:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 	.dir { color: var(--accent); }
 	.entry { position: relative; outline: none; cursor: pointer; scroll-margin-top: 84px; transition: background var(--dur-fast) var(--ease-out); }
 	:global(.library.selecting) .entry, :global(.library.selecting) .grid > li { scroll-margin-bottom: 120px; }
@@ -679,7 +648,7 @@
 	@keyframes last-ring { 0%, 65% { outline-color: color-mix(in srgb, var(--text-muted) 60%, transparent); } 100% { outline-color: transparent; } }
 	.state { display: grid; place-items: center; }
 	/* The banner is a picture set into the sheet: rounded, lit on its top edge, a short shadow under it. */
-	.art { position: relative; display: block; min-width: 0; align-self: center; --banner-r: 12px; border-radius: 12px; box-shadow: 0 1px 2px light-dark(rgb(20 24 40 / 12%), rgb(0 0 0 / 50%)), 0 10px 18px -12px light-dark(rgb(20 24 40 / 50%), rgb(0 0 0 / 90%)); transition: box-shadow var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
+	.art { position: relative; display: block; min-width: 0; align-self: center; --banner-r: calc(12px * var(--radius-scale, 1)); border-radius: var(--r-card); box-shadow: 0 1px 2px light-dark(rgb(20 24 40 / 12%), color-mix(in srgb, var(--shade, #000) 50%, transparent)), 0 10px 18px -12px light-dark(rgb(20 24 40 / 50%), color-mix(in srgb, var(--shade, #000) 90%, transparent)); transition: box-shadow var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
 	.art::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), inset 0 0 0 1px rgb(255 255 255 / 7%); pointer-events: none; }
 	.art :global(img:not(.logo)) { transition: opacity var(--dur) var(--ease-out), filter var(--dur-fast) var(--ease-out), scale var(--dur-slow) var(--ease-out); }
 	.entry:hover .art :global(img:not(.logo)) { filter: brightness(1.12) saturate(1.05); }
@@ -705,12 +674,12 @@
 	.lstate.fail .ls-bar i { background: var(--fail); }
 	.lstate.idle .ls-bar i { background: var(--text-faint); }
 	.num-t { color: var(--text-muted); font: var(--t-footnote); font-variant-numeric: tabular-nums; }
-	.acts { position: absolute; right: 10px; top: calc(var(--row-h, 100px) / 2); translate: 0 -50%; z-index: 1; display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--sheet-a) 86%, transparent); box-shadow: var(--shadow-card), inset 0 1px 0 rgb(255 255 255 / 6%); backdrop-filter: blur(8px); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+	.acts { position: absolute; right: 10px; top: calc(var(--row-h, 100px) / 2); translate: 0 -50%; z-index: 1; display: flex; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--sheet-a) 86%, transparent); box-shadow: var(--shadow-card), inset 0 1px 0 rgb(255 255 255 / 6%); backdrop-filter: blur(8px); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 	.acts:empty { display: none; }
 	.entry:hover .acts, .entry:focus-within .acts { opacity: 1; }
 	@media (hover: none) { .acts { opacity: 1; } }
 
-	.meter { position: relative; display: block; height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+	.meter { position: relative; display: block; height: 5px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--surface-3); overflow: hidden; }
 	.meter i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--text-muted); transition: width var(--dur-slow) var(--ease-out); }
 	.meter.full i { background: var(--ok, #2fa36b); }
 	.meter.gap i { background: var(--warn, #d9822b); }
@@ -724,7 +693,7 @@
 	.series-head a { margin-left: auto; color: var(--accent-text); font: var(--t-footnote); font-weight: 600; }
 
 	.ov { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(200px, 264px); gap: 18px 24px; padding: 14px 20px 14px 16px; }
-	.ov-poster { position: relative; display: block; border-radius: 8px; overflow: hidden; }
+	.ov-poster { position: relative; display: block; border-radius: calc(8px * var(--radius-scale, 1)); overflow: hidden; }
 	.ov-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 	.ov h2 { margin: 0; font: var(--t-title3); display: flex; align-items: baseline; gap: 10px; }
 	/* A long name wraps (up to three lines) beside the year and the bell, which never break. */

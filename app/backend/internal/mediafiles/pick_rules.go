@@ -57,6 +57,10 @@ type LanguageRule struct {
 	// version is refused; one with no version never replaces a file that
 	// has a wanted one.
 	FrenchVersions []string `json:"french_versions,omitempty"`
+	// SpanishVersions are the Spanish dubs wanted when Spanish is wanted:
+	// CAST (Spain) or LAT (Latin America), read from the release name (see
+	// releasename.SpanishVersion); judged like FrenchVersions.
+	SpanishVersions []string `json:"spanish_versions,omitempty"`
 }
 
 // ProperPolicy says how fixed re-releases count.
@@ -106,17 +110,29 @@ type PickRulesBody struct {
 }
 
 // rankStep is the place of step idx when steps are compared: a step in one
-// of EqualSteps ranks as that group's best.
+// of EqualSteps ranks as that group's best. Lists that share a step are one
+// group, as the editor shows them.
 func rankStep(rules PickRulesBody, idx int) int {
 	if idx < 0 || idx >= len(rules.Steps) {
 		return idx
 	}
 	q, top := rules.Steps[idx].Quality, idx
-	for _, g := range rules.EqualSteps {
-		if slices.Contains(g, q) {
-			for _, s := range g {
-				top = max(top, stepIndex(rules, s))
+	group, used := []string{q}, make([]bool, len(rules.EqualSteps))
+	for i := 0; i < len(group); i++ {
+		for j, g := range rules.EqualSteps {
+			if !used[j] && slices.Contains(g, group[i]) {
+				used[j] = true
+				group = append(group, g...)
 			}
+		}
+	}
+	// A turned-off step never lifts its group, unless the whole group is off:
+	// then it still ranks as one (files already in the Library).
+	on := func(s string) bool { i := stepIndex(rules, s); return i >= 0 && rules.Steps[i].Allowed }
+	anyOn := slices.ContainsFunc(group, on)
+	for _, s := range group {
+		if i := stepIndex(rules, s); i >= 0 && (!anyOn || on(s)) {
+			top = max(top, i)
 		}
 	}
 	return top

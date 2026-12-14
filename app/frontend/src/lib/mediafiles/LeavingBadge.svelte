@@ -23,5 +23,5 @@ ever passes) moved from a tick box here to the hero's shield button (CleanupKeep
 
 <style>
 	.leaving { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; min-width: 0; }
-	.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); font: 600 13px/1.2 var(--font-ui); }
+	.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); font: 600 13px/1.2 var(--font-ui); }
 </style>

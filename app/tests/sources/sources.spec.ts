@@ -14,7 +14,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 async function addSource(name: string, format: string, url: string, key = '') {
-	await page.getByRole('button', { name: 'Add a Source' }).first().click();
+	await page.getByRole('button', { name: 'Add an Indexer' }).first().click();
 	await page.getByLabel('Name', { exact: true }).fill(name);
 	await page.getByLabel('Kind of feed').selectOption(format);
 	await page.getByLabel('Address', { exact: true }).fill(url);
@@ -25,7 +25,7 @@ async function addSource(name: string, format: string, url: string, key = '') {
 
 test('a Source is added, tested, shows a wrong key in plain words, pauses and resumes', async () => {
 	await page.goto('/settings/sources');
-	await expect(page.getByRole('heading', { level: 1, name: 'Sources' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Indexers' })).toBeVisible();
 
 	await addSource('Lab Torznab', 'torznab', `${base}/api`, indexerKey);
 	const row = page.getByTestId('source').filter({ hasText: 'Lab Torznab' });
@@ -61,7 +61,7 @@ test('an rss feed is read and its passkey stays hidden', async () => {
 test('the health page shows state, last answer and calls over time', async () => {
 	const row = page.getByTestId('source').filter({ hasText: 'Lab Torznab' });
 	// Picks over 30 days sit in the row, the last pick and result in its hover.
-	await expect(row.getByTestId('source-picked')).toHaveText('0picked');
+	await expect(row.getByTestId('source-picked')).toHaveText('0');
 	await expect(row.getByTestId('source-picked')).toHaveAttribute('title', /^0 picked in the last 30 days · last pick never · last result /);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(row.getByTestId('source-picked')).toBeInViewport();
@@ -78,7 +78,7 @@ test('the health page shows state, last answer and calls over time', async () =>
 	await expect(page.getByTestId('call')).toHaveCount(4);
 	await expect(page.getByTestId('call').first()).toContainText('Answered');
 	await expect(page.getByTestId('call').nth(1)).toContainText('Login refused');
-	await page.getByRole('link', { name: 'Sources' }).first().click();
+	await page.getByRole('link', { name: 'Indexers' }).first().click();
 	const row2 = page.getByTestId('source').filter({ hasText: 'Lab feed' });
 	await row2.hover(); // buttons show on hover
 	await row2.getByRole('button', { name: 'Remove Lab feed' }).click();
@@ -106,9 +106,9 @@ test('Jackett is connected in one step, kept in step, and disconnected; a bot ch
 		await card.getByTestId('bridge-test').click();
 		await expect(card.getByTestId('bridge-result')).toContainText('Jackett · 1 indexer');
 		await card.getByTestId('bridge-connect').click();
-		await expect(page.getByText('1 Source added')).toBeVisible();
+		await expect(page.getByText('1 Indexer added')).toBeVisible();
 		const row = card.getByTestId('bridge');
-		await expect(row).toContainText('1 Source');
+		await expect(row).toContainText('1 Indexer');
 		// The fake Jackett runs on this machine: its Sources may reach the local network, and each Source says so.
 		const src = page.getByTestId('source').filter({ hasText: 'Lab Jackett Site' });
 		await expect(src).toContainText('/jackett/api/v2.0/indexers/labsite/results/torznab/');
@@ -124,7 +124,7 @@ test('Jackett is connected in one step, kept in step, and disconnected; a bot ch
 
 		await row.getByTestId('bridge-remove').click();
 		const sheet = page.getByRole('dialog', { name: 'Unlink Jackett?' });
-		await expect(sheet).toContainText('Remove its 1 Source');
+		await expect(sheet).toContainText('Remove its 1 Indexer');
 		await sheet.getByRole('button', { name: 'Unlink', exact: true }).click();
 		await expect(page.getByText('Jackett disconnected')).toBeVisible();
 		await expect(card.getByTestId('bridge')).toHaveCount(0);
@@ -172,7 +172,7 @@ test('a Source whose chosen Downloader is gone says so and goes back to any', as
 	const row = page.getByTestId('source').filter({ hasText: 'Lab Torznab' });
 	await row.hover();
 	await row.getByRole('button', { name: 'Change' }).click();
-	await expect(page.getByTestId('so-send-gone')).toContainText('The chosen Downloader was removed');
+	await expect(page.getByTestId('so-send-gone')).toContainText('The chosen downloader was removed');
 	await expect(page.getByLabel('Send downloads to')).toHaveValue('0');
 	// Read it back only once the save has answered (the row is visible before and after).
 	const put = page.waitForResponse((r) => r.url().includes(`/api/v1/sources/${src.id}`) && r.request().method() === 'PUT');

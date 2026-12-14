@@ -18,6 +18,12 @@ describe('buildEntries', () => {
 		expect(buildEntries([t(1)], false, m, name)).toEqual([{ type: 'row', key: 'r1', kind: 'movie', t: t(1) }]);
 		expect(buildEntries([t(1)], true, m, name).some((x) => x.key === 'h0')).toBe(false);
 	});
+	it('only missing keeps just the headings of collections still missing a movie (#1203)', () => {
+		const m = new Map([[1, 20], [2, 10]]);
+		const name = (id: number) => (id === 10 ? 'Alien' : 'Zorro');
+		const e = buildEntries([t(1), t(2), t(3)], true, m, name, true, (id) => id === 20);
+		expect(e.map((x) => x.key)).toEqual(['h20']);
+	});
 });
 
 describe('rowCell / cell', () => {
@@ -28,6 +34,10 @@ describe('rowCell / cell', () => {
 		expect(cell(m, col('release'), '')).toMatch(/^Home release/);
 		expect(cell({ ...m, digital_date: '2000-01-01' } as TitleView, col('release'), '')).toBe('Jan 1, 2000');
 		expect(cell({ ...m, digital_date: undefined, cinema_date: '2999-01-01' } as TitleView, col('release'), '')).toMatch(/^Cinemas/);
+		const dated = { ...m, cinema_date: '2001-02-03', digital_date: '2001-05-06', physical_date: undefined } as TitleView;
+		expect(cell(dated, col('cinema'), '')).toBe('Feb 3, 2001');
+		expect(cell(dated, col('digital'), '')).toBe('May 6, 2001');
+		expect(cell(dated, col('physical'), '')).toBe('');
 		expect(cell(m, col('series'), 'Matrix')).toBe('Matrix');
 		expect(cell(m, col('nope'), '')).toBe('');
 		expect(cell({ ...m, score: 7.4, votes: 900 } as TitleView, col('score'), '')).toBe('★ 7.4');

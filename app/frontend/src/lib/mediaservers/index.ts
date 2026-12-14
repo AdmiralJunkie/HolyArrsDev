@@ -2,7 +2,10 @@ export type * from './types.ts';
 export { default as WatchLinks } from './WatchLinks.svelte';
 export { default as PlexServerPick } from './PlexServerPick.svelte';
 export { default as OwnedLibraries } from './OwnedLibraries.svelte';
+export { default as ReadLibraries } from './ReadLibraries.svelte';
 export { ownsKind } from './owned-libraries.ts';
+export { default as PlexPlayback } from './PlexPlayback.svelte';
+export { playbackSources, setPlaybackSources, forgetPlaybackSources, refreshPlaybackSources } from './playback-sources.svelte.ts';
 // HolyArrsDev: the built-in player, which plays through a connected media server.
 export { default as Player } from './Player.svelte';
 export { default as PlayMenu } from './PlayMenu.svelte';
