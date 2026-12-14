@@ -713,6 +713,11 @@
 <style>
 	/* The page behind can't scroll while the player is open, and its scroll bar (and the space kept for it) goes. */
 	:global(html:has([data-holyarrs-player])) { overflow: hidden; scrollbar-gutter: auto; }
+	/* The page under the player isn't drawn while it is open (as Jellyfin's web app hides its pages): kept drawn under
+	   an HDR video, it flashed while a foldable's inner screen switched back out of HDR on leaving. Hidden, not
+	   removed, so it keeps its place and scroll; the player shows itself again. */
+	:global(html:has([data-holyarrs-player]) body) { visibility: hidden; }
+	.player { visibility: visible; }
 	/* Fades in as it opens, before its stream is attached (closing fades a black layer instead: player-fade.ts). */
 	.player { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: grid; place-items: center; animation: player-in 0.25s ease-out; }
 	@keyframes player-in { from { opacity: 0; } }
