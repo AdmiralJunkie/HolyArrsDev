@@ -124,8 +124,8 @@ func TestPlayerRemuxRequest(t *testing.T) {
 	}
 }
 
-// A 4K Blu-ray's HEVC is level 5.1 (153): without the browser's level Jellyfin
-// caps the stream at 5.0 (150) when it starts and transcodes instead of copying.
+// The browser's HEVC level goes with its size: 5.1 (153) for 4K, 4 (120) for
+// 1080p, as Jellyfin's web app sends it.
 func TestPlayerProfilesHEVCLevel(t *testing.T) {
 	for _, c := range []struct {
 		limit codecLimit
@@ -142,26 +142,20 @@ func TestPlayerProfilesHEVCLevel(t *testing.T) {
 }
 
 func TestPlayerProfilesBaseLayer(t *testing.T) {
-	ranges := func(c browserCan) string {
-		for _, p := range codecProfiles(c) {
-			m := p.(map[string]any)
-			if m["Codec"] != "hevc" {
-				continue
-			}
-			for _, c := range m["Conditions"].([]any) {
-				if c := c.(map[string]any); c["Property"] == "VideoRangeType" {
-					return c["Value"].(string)
-				}
-			}
-		}
-		return ""
+	can := func(hdr bool) string {
+		c := browserCan{Video: []string{"h264", "hevc", "av1"}, Audio: []string{"aac"},
+			Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10, HDR: hdr}, "av1": {Height: 2160, Bits: 10, HDR: hdr}}}
+		return profileJSON(t, codecProfiles(c))
 	}
-	hdr := browserCan{Video: "h264,hevc", Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10, HDR: true}}}
-	if got := ranges(hdr); !strings.Contains(got, "|DOVIWithHDR10|") || strings.Contains(got, "|DOVI|") || strings.Contains(got, "DOVIWithEL") {
-		t.Errorf("HDR browser ranges = %q, want the base-layer Dolby Vision kinds only", got)
+	hdr := can(true)
+	if !strings.Contains(hdr, `"Value":"SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithHLG"`) ||
+		!strings.Contains(hdr, `"Value":"SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus"`) {
+		t.Fatalf("an HDR browser takes Dolby Vision with an HDR base layer in HEVC and AV1: %s", hdr)
 	}
-	sdr := browserCan{Video: "h264,hevc", Limits: map[string]codecLimit{"hevc": {Height: 2160, Bits: 10}}}
-	if got := ranges(sdr); got != "SDR" {
-		t.Errorf("SDR browser ranges = %q, want SDR", got)
+	if strings.Contains(hdr, "|DOVI|") || strings.Contains(hdr, "DOVIWithEL") || strings.Contains(hdr, "DOVIInvalid") {
+		t.Fatalf("profiles 5 and 7 stay a transcode in a browser: %s", hdr)
+	}
+	if strings.Contains(can(false), "DOVI") {
+		t.Fatal("no HDR limit, no Dolby Vision")
 	}
 }
