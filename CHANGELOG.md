@@ -49,7 +49,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 - Decypharr works as a qBittorrent or SABnzbd Downloader. ([#444](https://github.com/HolyArrs/HolyArrs/issues/444)) ([#2067](https://github.com/HolyArrs/HolyArrs/issues/2067))
 - Turn down and search again when the audio language is wrong. ([#1253](https://github.com/HolyArrs/HolyArrs/issues/1253))
 - Set a torrent's piece order from the API and plugins. ([#1625](https://github.com/HolyArrs/HolyArrs/issues/1625))
-- Site cards now update daily from indexers.holyarrs.com, so fixed or new sites arrive without an app update. ([#2104](https://github.com/HolyArrs/HolyArrs/issues/2104))
+- Fixed and new indexer sites arrive daily, without an app update. ([#2104](https://github.com/HolyArrs/HolyArrs/issues/2104))
 - New built-in sites: ACG.RIP, EZTV, Internet Archive and Mikan. ([#2072](https://github.com/HolyArrs/HolyArrs/issues/2072))
 - More built-in sites: 1337x, The Pirate Bay, LimeTorrents, Torrent9, TorrentDownload. ([#1900](https://github.com/HolyArrs/HolyArrs/issues/1900)) ([#1894](https://github.com/HolyArrs/HolyArrs/issues/1894)) ([#1895](https://github.com/HolyArrs/HolyArrs/issues/1895)) ([#1901](https://github.com/HolyArrs/HolyArrs/issues/1901)) ([#1899](https://github.com/HolyArrs/HolyArrs/issues/1899))
 - Anime and more: Bangumi Moe, Tokyo Toshokan and BigFANGroup. ([#1898](https://github.com/HolyArrs/HolyArrs/issues/1898)) ([#1897](https://github.com/HolyArrs/HolyArrs/issues/1897)) ([#1902](https://github.com/HolyArrs/HolyArrs/issues/1902))

@@ -13,7 +13,7 @@
 	import TestTag from '#lib/ui/TestTag.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import { LanguageWants as WishEditor, langName, type CleanSteps, accountMissing, accountWords, kindCovers, siteBody, siteForm, siteState, translatorBody, wishProblem, type Language, type Translator, type TranslatorForm, type SiteForm, type SiteKind, type SiteView, type SubtitleSettings } from '#lib/subtitles/index.ts';
+	import { LanguageWants as WishEditor, langChoices, langName, type CleanSteps, accountMissing, accountWords, kindCovers, siteBody, siteForm, siteState, translatorBody, wishProblem, type Language, type Translator, type TranslatorForm, type SiteForm, type SiteKind, type SiteView, type SubtitleSettings } from '#lib/subtitles/index.ts';
 	import { onMount } from 'svelte';
 	import { testCount } from '#lib/core/test-tag.ts';
 	import { api } from '#lib/core/api.ts';
@@ -535,7 +535,14 @@
 				<Field id="s-hours" label={t('settings.subtitles.searchHours')} unit={t('health.unit.hours')}>
 					<input id="s-hours" form="subtitle-form" class="input narrow" type="number" min="1" max="168" bind:value={settings!.search_hours} />
 				</Field>
+				<Field id="s-batch" label={t('settings.subtitles.batch')} hint={t('settings.subtitles.batchHint')}>
+					<input id="s-batch" form="subtitle-form" class="input narrow" type="number" min="1" max="1000" bind:value={settings!.batch} />
+				</Field>
 			</div>
+				<label class="checkline">
+					<input id="slow-down" form="subtitle-form" type="checkbox" bind:checked={settings!.adaptive} />
+					<span><b>{t('settings.subtitles.slowDown')}</b><br /><span class="hint">{t('settings.subtitles.slowDownHint')}</span></span>
+				</label>
 				{#if settings!.better}
 					<div class="two">
 						<Field id="b-hours" label={t('settings.subtitles.everyHours')} unit={t('health.unit.hours')}>
@@ -561,6 +568,13 @@
 						<input id="no-picture" form="subtitle-form" type="checkbox" bind:checked={settings!.ignore_picture_tracks} disabled={!settings!.use_built_in} />
 						<span><b>{t('settings.subtitles.noPicture')}</b><br /><span class="hint">{t('settings.subtitles.noPictureHint')}</span></span>
 					</label>
+					<Field id="hi-suffix" label={t('settings.subtitles.hiSuffix')} hint={t('settings.subtitles.hiSuffixHint')}>
+						<select id="hi-suffix" form="subtitle-form" class="input narrow" bind:value={settings!.hi_suffix}>
+							<option value="hi">.hi (Movie.en.hi.srt)</option>
+							<option value="cc">.cc (Movie.en.cc.srt)</option>
+							<option value="sdh">.sdh (Movie.en.sdh.srt)</option>
+						</select>
+					</Field>
 				{/snippet}
 			</SettingsCard>
 			<SettingsCard id="clean-subs" title={t('settings.subtitles.clean')} description={t('settings.subtitles.cleanDesc')}>
@@ -569,7 +583,7 @@
 						<select id="clean-lang" class="input narrow" value={cleanLang} onchange={(e) => pickCleanLang(e.currentTarget.value)} data-testid="clean-lang">
 							{#each cleanRows as code (code)}<option value={code}>{cleanRowName(code)}</option>{/each}
 							<optgroup label={t('settings.subtitles.cleanAddLang')}>
-								{#each langs.filter((l) => !cleanRows.includes(l.code)) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+								{#each langChoices(langs).filter((l) => !cleanRows.includes(l.code)) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
 							</optgroup>
 						</select>
 					</Field>

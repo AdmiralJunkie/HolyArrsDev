@@ -7,7 +7,9 @@ import {
 	jobsDone,
 	kindCovers,
 	kindLabel,
+	langChoices,
 	langName,
+	titleChoices,
 	missing,
 	missingName,
 	missingQuery,
@@ -233,5 +235,14 @@ describe('langName', () => {
 		lang.value = 'es';
 		expect(langs.map((l) => langName(l.code, langs))).toEqual(['francés', 'cantonés', 'Odd one']);
 		expect(langName('', langs)).toBe('');
+	});
+	it('sorts the pickers by the names shown (#2053)', () => {
+		const some = [{ code: 'en', name: 'English' }, { code: 'fr', name: 'French' }, { code: 'de', name: 'German' }];
+		const titles = [{ name: 'Zorro' }, { name: 'Ángel' }, { name: 'Bambi' }];
+		expect(langChoices(some)).toEqual(some);
+		expect(titleChoices(titles)).toEqual(titles);
+		lang.value = 'es';
+		expect(langChoices(some).map((l) => l.name)).toEqual(['alemán', 'francés', 'inglés']);
+		expect(titleChoices(titles).map((x) => x.name)).toEqual(['Ángel', 'Bambi', 'Zorro']);
 	});
 });

@@ -24,6 +24,7 @@
 	import { ago } from '#lib/core/format.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
+	import { langChoices } from '#lib/subtitles/index.ts';
 	import { servesAs, type Plugin, type PluginOverview } from '#lib/plugins/index.ts';
 
 	type Kind = MediaServerView['kind'];
@@ -106,7 +107,7 @@
 	async function loadTracks() {
 		try {
 			const [s, l] = await Promise.all([api.get<TrackSettings>('/settings/default-tracks'), api.get<{ languages: Lang[] }>('/subtitles/languages')]);
-			trackLangs = l.languages;
+			trackLangs = langChoices(l.languages);
 			tracks = s;
 			trackForm = { enabled: s.enabled, audio: [...s.audio], subtitles: [...s.subtitles] };
 		} catch {

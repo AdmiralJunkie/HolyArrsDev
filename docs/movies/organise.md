@@ -122,9 +122,7 @@ Fix: add it again. If you deleted its files, take them back from `.holyarrs-repl
 | Setting | What it does | Default | Change it when |
 | --- | --- | --- | --- |
 | Keep deleted files for (days) | How long deleted or replaced files stay in `.holyarrs-replaced`. 0 never removes them. Maximum 3650. | 7 | You want a longer undo window or need the space. |
-| Folders read per library scan | 10 to 100000. A bigger Library shows **Scan the rest**. | 5000 | Scans of a huge Library are slow. |
 | Always leave this much free space (MB) | HolyArrs refuses an import that would leave less, before it writes anything. 100 to 1048576. | 100 | Your disk needs more headroom. |
-| Skip the free-space check | Turns the check off. | Off | Your disk misreports free space. |
 | Deleted movies | What a rescan does with a movie whose file is deleted from disk: leave it as it is, stop looking for it (Keep up to date turns off), or look for it again. | Leave them as they are | You delete movies by hand and never want them back, or want them back by themselves. |
 | Deleted episodes | The same for an episode. The show and its other episodes keep theirs. | Leave them as they are | You delete episodes by hand and never want them back, or want them back by themselves. |
 

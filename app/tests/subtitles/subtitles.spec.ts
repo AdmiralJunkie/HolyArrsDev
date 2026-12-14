@@ -80,11 +80,27 @@ test('Settings > Subtitles: English and Spanish become the default languages; th
 	await expect(page.getByTestId('pass-mark-help')).toContainText('match score from 0 to 100');
 	await expect(page.getByLabel('Frame rate from')).toHaveValue('25');
 	await expect(page.getByLabel('Frame rate to')).toHaveValue('23.976');
+	await expect(page.getByLabel('Files per run, at most')).toHaveValue('100');
+	await page.getByLabel('Files per run, at most').fill('50');
+	await expect(page.locator('#slow-down')).toBeChecked();
+	await page.locator('#slow-down').uncheck();
+	await expect(page.locator('#hi-suffix')).toHaveValue('hi');
+	await page.locator('#hi-suffix').selectOption('sdh');
 	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Subtitle settings saved')).toBeVisible();
 	await page.reload();
 	await expect(page.locator('#def-lang-0')).toHaveValue('en');
 	await expect(page.locator('#def-lang-1')).toHaveValue('es');
+	await openAdvanced(page);
+	await expect(page.getByLabel('Files per run, at most')).toHaveValue('50');
+	await expect(page.locator('#slow-down')).not.toBeChecked();
+	await expect(page.locator('#hi-suffix')).toHaveValue('sdh');
+	// Back to the defaults the later tests count on.
+	await page.getByLabel('Files per run, at most').fill('100');
+	await page.locator('#slow-down').check();
+	await page.locator('#hi-suffix').selectOption('hi');
+	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Subtitle settings saved')).toBeVisible();
 	await axe(page, 'settings subtitles');
 });
 

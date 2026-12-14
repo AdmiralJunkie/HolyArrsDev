@@ -296,6 +296,17 @@ export function langName(code: string, langs: Language[]): string {
 	}
 }
 
+/** The languages of a list to pick from, by their names in the app's language; English keeps the server's order. */
+export function langChoices(langs: Language[]): Language[] {
+	if (lang.value === 'en') return langs;
+	return langs.map((l) => ({ code: l.code, name: langName(l.code, langs) })).sort((a, b) => a.name.localeCompare(b.name, appLocale()));
+}
+
+/** Titles to filter by, by the names shown; English keeps the server's order. */
+export function titleChoices<T extends { name: string }>(titles: T[]): T[] {
+	return lang.value === 'en' ? titles : titles.toSorted((a, b) => a.name.localeCompare(b.name, appLocale()));
+}
+
 export function wantLabel(w: Want, langs: Language[]): string {
 	const parts = [langName(w.language, langs)];
 	if (w.hearing_impaired === 'hi') parts.push(t('subtitles.want.hiOnly'));
