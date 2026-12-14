@@ -62,9 +62,9 @@ test.beforeAll(async ({ browser }) => {
 
 test('Settings > Subtitles: English and Spanish become the default languages; the Pass marks say what they mean', async () => {
 	await page.goto('/settings');
-	// Open the Library card first.
-	await page.getByTestId('settings-group').filter({ hasText: 'Library' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Subtitles' }).click();
+	// Open the Libraries section first; its page lists the pages inside it.
+	await page.getByTestId('settings-group').filter({ hasText: 'Libraries' }).click();
+	await page.getByTestId('section-pages').getByRole('link', { name: /^Subtitles/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Subtitles' })).toBeVisible();
 	const editor = page.getByTestId('wish-editor').first();
 	await expect(editor).toContainText('No languages yet. Add one to get subtitles.');

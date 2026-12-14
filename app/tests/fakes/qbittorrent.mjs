@@ -43,6 +43,8 @@ export function startQbittorrentFake() {
 					for (const k of ['progress', 'dlspeed', 'eta']) if (form.get(k)) t[k] = Number(form.get(k));
 					for (const k of ['state', 'save_path']) if (form.get(k)) t[k] = form.get(k);
 					if (form.get('files')) t.files = (form.get('files') ?? '').split('|').map((name) => ({ name, size: Number(form.get('filesize') ?? 1000), progress: 1 }));
+					// A given file size is the torrent's size too, as in a real client (a stand-in reads it for a one-file download).
+					if (form.get('files') && form.get('filesize')) t.size = t.files.reduce((n, f) => n + f.size, 0);
 				}
 				return send(res, 200, { ok: true });
 			}

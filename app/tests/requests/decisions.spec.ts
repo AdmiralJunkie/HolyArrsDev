@@ -236,6 +236,11 @@ test('a member asks for one album of an artist from its page', async ({ browser 
 test('4K: a member asks for a 4K copy of a movie and of one in the Library; the approver sees 4K', async ({ browser }) => {
 	test.setTimeout(120_000);
 	const gus = await member(browser, 'gus');
+	// New members start without the 4K permission; gus is given it.
+	const admin = await api(own);
+	const { users } = (await (await admin('GET', '/users')).json()) as { users: { id: number; name: string }[] };
+	const allowed = await admin('PUT', `/users/${users.find((u) => u.name === 'gus')!.id}`, { perms: ['ask', 'ask_four_k'] });
+	expect(allowed.ok(), await allowed.text()).toBe(true);
 	// Not in the Library: the Ask sheet's Quality row picks 4K, an ask of its own.
 	const ask = await askButton(gus, 'saffron', 'Saffron Tramline');
 	await ask.click();
@@ -468,15 +473,14 @@ test('Follow on title pages: a show, a movie that lands later, and an album not 
 	test.setTimeout(120_000);
 	const dot = await member(browser, 'dot');
 	// A show not in the Library: Follow asks for nothing and stays on after a reload.
+	// (The round bell has only its hover label since 1.4.0; what Follow does is checked below.)
 	await openFromSearch(dot, 'kestrel', 'Kestrel Shoals', 'show');
 	const bell = dot.getByTestId('title-detail').getByTestId('follow');
 	await expect(bell).toHaveAttribute('aria-pressed', 'false');
 	await expect(bell).toHaveText('Follow');
-	await expect(bell).toHaveAttribute('title', /Nothing is asked for/);
 	await bell.click();
 	await expect(bell).toHaveAttribute('aria-pressed', 'true');
 	await expect(bell).toHaveText('Following');
-	await expect(bell).toHaveAttribute('title', /Tap to stop/);
 	await dot.reload();
 	await expect(bell).toHaveAttribute('aria-pressed', 'true');
 	await noSidewaysScroll(dot);
@@ -489,7 +493,6 @@ test('Follow on title pages: a show, a movie that lands later, and an album not 
 	await expect(movieBell).toHaveAttribute('aria-pressed', 'false');
 	await movieBell.click();
 	await expect(movieBell).toHaveAttribute('aria-pressed', 'true');
-	await expect(movieBell).toHaveAttribute('title', /you hear when it is in the Library/);
 	const told = async () => ((await (await dot.request.get('/api/v1/messages')).json()) as { messages: { text: string }[] }).messages.some((m) => m.text.includes('Cobalt Orrery is in the Library'));
 	const ownCall = await api(own);
 	const cobalt = await inLibrary(ownCall, 900033, 'Cobalt Orrery');
@@ -847,7 +850,8 @@ async function followDownload(browser: Browser, tmdb: number, title: string, yea
 		mine.push(`/downloaders/${((await r.json()) as { id: number }).id}`);
 	}
 
-	const odile = await member(browser, 'odile');
+	// Each run asks as a new member of its own (names are taken once).
+	const odile = await member(browser, standin ? 'otto' : 'odile');
 	const made = await (await api(odile))('POST', '/asks', { id: `tmdb:${tmdb}` });
 	expect(made.status(), await made.text()).toBeLessThan(300);
 	const id = ((await made.json()) as { ask: { id: number } }).ask.id;
@@ -879,10 +883,12 @@ async function followDownload(browser: Browser, tmdb: number, title: string, yea
 	rmSync(join(dl, folder), { recursive: true, force: true });
 	mkdirSync(join(dl, folder), { recursive: true });
 	// Big enough for the import's fake checks: 1 MB a minute of a 101-minute movie on disk
-	// (sparse, so quick), and a listed size near the Release's own.
+	// (sparse, so quick), and over a tenth of the Release's own size (3.9 GB). The listed
+	// size is the size on disk: a file smaller than its listed size is still being copied.
+	const size = 400 << 20;
 	writeFileSync(join(dl, folder, `${name}.mkv`), '');
-	truncateSync(join(dl, folder, `${name}.mkv`), 120 << 20);
-	const done = await fetch(`${qbit}/set?hash=${hash}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(`${name}/${name}.mkv`)}&filesize=${3_900_000_000}`);
+	truncateSync(join(dl, folder, `${name}.mkv`), size);
+	const done = await fetch(`${qbit}/set?hash=${hash}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(`${name}/${name}.mkv`)}&filesize=${size}`);
 	expect(done.ok).toBe(true);
 	await expect.poll(look, { timeout: 45_000, intervals: [250] }).toMatch(/^(Adding it to the Library|gone)$/);
 	await odile.getByRole('button', { name: /^Ready/ }).click();

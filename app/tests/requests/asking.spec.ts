@@ -67,7 +67,7 @@ test('a member asks for a movie from a phone and sees it on the Requests page', 
 	await kim.getByRole('button', { name: 'Join and sign in' }).click();
 	await expect(kim).toHaveURL(/\/$/);
 
-	await kim.goto('/account');
+	await kim.goto('/settings/my-alerts');
 	// A member's Alerts card keeps its fields under Advanced.
 	await kim.locator('#alerts-me').getByTestId('advanced').locator('summary').click();
 	await kim.getByLabel('Discord user ID').fill(kimDiscord);
@@ -98,13 +98,15 @@ test('a member asks for a movie from a phone and sees it on the Requests page', 
 	await kim.locator('nav.tabbar').getByRole('link', { name: 'Requests' }).click();
 	await expect(kim.getByTestId('ask-limit')).toContainText('9 movie requests');
 	const ask = kim.getByTestId('ask').filter({ hasText: 'Copper Lighthouse' });
+	// The row's ⋯ menu opens on top of the page, outside the row.
+	const askMenu = kim.getByRole('menu', { name: 'More for Copper Lighthouse' });
 	await expect(ask.getByTestId('ask-state')).toHaveText('Requested');
 	await expect(ask.getByTestId('asked-by')).toContainText('Asked by kim');
 	// Take back lives only in the row's ⋯ menu, as a destructive item with a confirm sheet.
 	await expect(ask.getByRole('button', { name: 'Take back' })).toHaveCount(0);
 	await ask.getByRole('button', { name: 'More for Copper Lighthouse' }).click();
-	await expect(ask.getByRole('menuitem', { name: 'Take back' })).toBeVisible();
-	await ask.getByRole('menuitem', { name: 'Take back' }).click();
+	await expect(askMenu.getByRole('menuitem', { name: 'Take back' })).toBeVisible();
+	await askMenu.getByRole('menuitem', { name: 'Take back' }).click();
 	const confirmTakeBack = kim.getByRole('dialog', { name: /^Take back Copper Lighthouse/ });
 	await expect(confirmTakeBack.getByRole('button', { name: 'Take back' })).toBeVisible();
 	await confirmTakeBack.getByRole('button', { name: 'Keep it' }).click();
@@ -114,7 +116,7 @@ test('a member asks for a movie from a phone and sees it on the Requests page', 
 	// Take back through to removal: the ask leaves Requests and, with no
 	// row left, focus lands on the page heading.
 	await ask.getByRole('button', { name: 'More for Copper Lighthouse' }).click();
-	await ask.getByRole('menuitem', { name: 'Take back' }).click();
+	await askMenu.getByRole('menuitem', { name: 'Take back' }).click();
 	await confirmTakeBack.getByRole('button', { name: 'Take back' }).click();
 	await expect(confirmTakeBack).toBeHidden();
 	await expect(confirmTakeBack.getByTestId('take-back-error')).toHaveCount(0);
@@ -181,10 +183,10 @@ test('the owner approves from a phone: the movie is added and kim is told', asyn
 	expect(((await (await kim.request.get('/api/v1/messages')).json()) as { messages: { text: string }[] }).messages.map((m) => m.text)).toContainEqual(expect.stringContaining('Copper Lighthouse (2017) was approved by luis'));
 	await kim.goto('/requests');
 	const copper = kim.getByTestId('ask').filter({ hasText: 'Copper Lighthouse' });
-	await expect(copper.getByTestId('ask-state')).toHaveText('Approved');
+	await expect(copper.getByTestId('ask-state')).toHaveText('Approved · looking for a copy');
 	await expect(copper.getByTestId('ask-new')).toBeVisible();
 	await expect.poll(async () => ((await (await kim.request.get('/api/v1/messages')).json()) as { unread: number }).unread).toBe(0);
 	await kim.reload();
-	await expect(copper.getByTestId('ask-state')).toHaveText('Approved');
+	await expect(copper.getByTestId('ask-state')).toHaveText('Approved · looking for a copy');
 	await expect(copper.getByTestId('ask-new')).toHaveCount(0);
 });
