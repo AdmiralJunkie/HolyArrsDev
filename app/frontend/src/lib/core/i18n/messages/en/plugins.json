@@ -302,6 +302,7 @@
 	"plugins.languageNotUsed": "Not used",
 	"plugins.languagesInstalled": "Installed · {n}",
 	"plugins.languagesAvailable": "Available · A to Z",
+	"plugins.languagesAvailableUsed": "Available · most used first",
 	"plugins.languageRemoveFailed": "Couldn't remove the language",
 	"plugins.tabLanguagePacks": "Language Packs",
 	"plugins.group.library.read": "Can see your movies, shows and music",

@@ -35,16 +35,19 @@
 			.map((r) => ({ key: r.code, name: ownName(r.code), about: englishName(r.code), mark: r.code.split('-')[0].toUpperCase(), group: stateOf(r), fact: sizeOf(r), installed: r.state === 'built_in' || r.state === 'installed', lang: r.code, row: r }))
 	);
 	// Installed first, then what can be added; each A to Z by the name in the language on screen.
-	function groups(list: typeof items) {
+	function groups(list: typeof items, sort: 'first' | 'name') {
 		const by = new Intl.Collator(lang.value);
-		const named = list.map((i) => ({ ...i, local: nameIn(i.key, lang.value) })).sort((a, b) => by.compare(a.local, b.local));
+		const named = list.map((i) => ({ ...i, local: nameIn(i.key, lang.value) }))
+			.sort((a, b) => (sort === 'first' ? (b.row.users ?? 0) - (a.row.users ?? 0) || common(a.row.code) - common(b.row.code) : 0) || by.compare(a.local, b.local));
 		const have = new Set(order.slice(0, placed));
 		const top = named.filter((i) => have.has(i.row.code));
 		return [
 			{ id: 'installed', title: t('plugins.languagesInstalled', { n: top.length }), rows: top },
-			{ id: 'available', title: t('plugins.languagesAvailable'), rows: named.filter((i) => !have.has(i.row.code)) }
+			{ id: 'available', title: t(sort === 'name' ? 'plugins.languagesAvailable' : 'plugins.languagesAvailableUsed'), rows: named.filter((i) => !have.has(i.row.code)) }
 		].filter((g) => g.rows.length);
 	}
+	// Where a language sits in the widely used ones; the others come after them.
+	const common = (c: Locale) => (topLanguages.indexOf(c) + 1 || topLanguages.length + 1);
 	const usedBy = (r: LanguageRow) => (r.users ? t('plugins.languageUsedBy', { n: r.users }) : r.code === lang.value ? t('plugins.languageUsedByYou') : t('plugins.languageNotUsed'));
 	// The row's button is swapped (Install <-> Remove) when its state changes; put focus back on the new one.
 	// Busy buttons stay focusable (aria-disabled), so focus never falls to the page meanwhile.
@@ -112,9 +115,9 @@
 	{:else}<button type="button" class="get" aria-label={r.state === 'failed' ? t('accounts.language.retry') : t('plugins.installName', { name: i.name })} aria-disabled={wait} onclick={() => add(r.code)} data-testid="language-install">{#if wait}<span class="spin" aria-hidden="true"></span>{:else}<Icon name={r.state === 'failed' ? 'refresh' : 'plus'} size={14} />{/if}{t(r.state === 'failed' ? 'accounts.language.retry' : 'plugins.install')}</button>{/if}
 {/snippet}
 
-{#snippet list(shown: typeof items, show: (i: (typeof items)[number]) => void)}
+{#snippet list(shown: typeof items, show: (i: (typeof items)[number]) => void, sort: 'first' | 'name')}
 	<div class="langs" data-testid="languages-list">
-		{#each groups(shown) as g (g.id)}
+		{#each groups(shown, sort) as g (g.id)}
 			<h3>{g.title}</h3>
 			<ul>
 				{#each g.rows as i (i.key)}
@@ -141,6 +144,7 @@
 		{items}
 		{action}
 		{list}
+		startByName
 		art={flagSvg}
 		chips={[{ id: 'top', label: t('accounts.language.top') }]}
 		fits={(i) => topLanguages.includes(i.key)}

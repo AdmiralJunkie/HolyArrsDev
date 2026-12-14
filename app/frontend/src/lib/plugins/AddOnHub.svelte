@@ -32,12 +32,15 @@
 		add,
 		action,
 		art,
-		list
+		list,
+		startByName = false
 	}: {
+		/** Open sorted by name, not in the first order. */
+		startByName?: boolean;
 		/** Picture for the icon square instead of the letters (inner SVG, viewBox 0 0 30 20). */
 		art?: (key: string) => string;
 		/** The page's own list view. */
-		list?: Snippet<[T[], (i: T) => void]>;
+		list?: Snippet<[T[], (i: T) => void, 'first' | 'name']>;
 		/** In their first order; Sort by Name reorders them. */
 		items: T[];
 		chips: { id: string; label: string }[];
@@ -58,7 +61,8 @@
 	} = $props();
 
 	let view = $state<PluginsLook>(readPluginsLook());
-	let sortBy = $state<'first' | 'name'>('first');
+	// svelte-ignore state_referenced_locally
+	let sortBy = $state<'first' | 'name'>(startByName ? 'name' : 'first');
 	let showOnly = $state<'all' | 'installed'>('all');
 	let chip = $state('all');
 	let vw = $state(1200);
@@ -157,7 +161,7 @@
 		{#if !shown.length}
 			<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} action={{ label: t('plugins.resetFilters'), onclick: () => ((pluginScope.term = ''), (chip = 'all'), (showOnly = 'all')) }} />
 		{:else if view === 'list' && list}
-			{@render list(shown, show)}
+			{@render list(shown, show, sortBy)}
 		{:else if view === 'list'}
 			<ul class="lrows" data-testid="{testid}-list" use:arrowKeys>
 				<li class="lhead xs muted" aria-hidden="true"><span></span><span>{t('plugins.sortName')}</span><span></span><span>{groupLabel}</span><span>{factLabel}</span><span></span></li>
