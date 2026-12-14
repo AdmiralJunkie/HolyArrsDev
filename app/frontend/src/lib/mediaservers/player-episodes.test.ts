@@ -44,7 +44,10 @@ describe('player episodes panel', () => {
 		expect(p).toMatch(/onepisodes=\{nowEp \? openEpisodes : undefined\}/);
 		expect(p).toMatch(/<PlayerEpisodes titleId=\{player\.open\.titleId\} server=\{playingOn\} now=\{nowEp\} \{art\} onplay=\{playEpisode\} onclose=\{closeEpisodes\} \/>/);
 		expect(p).toMatch(/player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode: \{ season: e\.season, episode: e\.episode \} \};/);
-		expect(p).toMatch(/@media \(min-width: 641px\) \{ \.side \.dock-wrap \{ right: 392px; \} \}/);
+		expect(p).toMatch(/@media \(min-width: 641px\) \{ \.side \.dock-wrap \{ --side: 392px; \} \}/);
+		// The dock eases with the panel both ways: its width and middle follow --side.
+		expect(p).toMatch(/@property --side \{ syntax: '<length>'; inherits: true; initial-value: 0px; \}/);
+		expect(read('./PlayerDock.svelte')).toMatch(/--w: min\(1000px, calc\(100cqw - 32px - var\(--side, 0px\)\)\); [^}]*left: calc\(50% - var\(--side, 0px\) \/ 2\);/);
 		expect(read('./PlayerEndScreen.svelte')).toMatch(/data-testid="player-end-episodes"/);
 		expect(read('./player-api.ts')).toMatch(/\/player\/titles\/\$\{titleId\}\?episodes=1\$\{server \? `&server=\$\{server\}` : ''\}/);
 	});

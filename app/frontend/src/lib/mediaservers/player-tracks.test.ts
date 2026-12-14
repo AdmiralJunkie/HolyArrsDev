@@ -140,7 +140,7 @@ describe('the player wiring', () => {
 		// A show's next episode carries the tracks playing; a restart keeps the ones asked for.
 		expect(p).toMatch(/settings\.carry\(\);\s*player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode:/);
 		expect(p).toMatch(/if \(!again\) settings\.newItem\(\);/);
-		expect(p).toMatch(/if \(!open\) return settings\.reset\(\);/);
+		expect(p).toMatch(/if \(!open\) \{\s*media\.holdAt\(null\);\s*return settings\.reset\(\);/);
 		const d = read('./PlayerDock.svelte');
 		const order = ['player-episodes-button', 'player-subtitles-button', 'player-settings-button', 'player-pip'].map((id) => d.indexOf(id));
 		expect(order).toEqual([...order].sort((a, b) => a - b));

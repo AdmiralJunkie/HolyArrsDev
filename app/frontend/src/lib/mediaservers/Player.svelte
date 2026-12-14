@@ -133,7 +133,11 @@
 
 	const at = () => (video && Number.isFinite(video.currentTime) ? video.currentTime * TICKS : undefined);
 	const settings = new SettingsState({
-		restart: () => again(at() ?? 0, false),
+		restart: () => {
+			// The time and the panel's note stay where the play was, not 0:00, while the new stream starts.
+			media.holdAt(video && Number.isFinite(video.currentTime) ? video.currentTime : null);
+			again(at() ?? 0, false);
+		},
 		report: (i) => current && void reportProgress(current, at() ?? 0, video?.paused ?? false, 'timeupdate', i),
 		rate: (x) => {
 			if (!video) return;
@@ -145,7 +149,10 @@
 
 	$effect(() => {
 		const open = player.open;
-		if (!open) return settings.reset();
+		if (!open) {
+			media.holdAt(null);
+			return settings.reset();
+		}
 		const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		phase = 'starting';
 		error = '';
@@ -717,9 +724,11 @@
 	.top::before { content: ''; position: absolute; z-index: -1; left: -24px; right: -24px; top: calc(-24px - env(safe-area-inset-top, 0px)); height: 220px; background: linear-gradient(rgb(0 0 0 / 58%), rgb(0 0 0 / 0%)); pointer-events: none; }
 	@media (max-width: 640px), (max-height: 500px) { .top { top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; right: 10px; } .top::before { left: -10px; right: -10px; top: calc(-10px - env(safe-area-inset-top, 0px)); height: 140px; } }
 	/* Out of the flow: in the player's centring grid it would take a row and push the video up (seen on phones). */
-	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s; container-type: inline-size; }
-	/* The Episodes panel takes the right: the dock narrows into the rest (phones: the panel covers it). */
-	@media (min-width: 641px) { .side .dock-wrap { right: 392px; } }
+	.dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: opacity 0.25s, --side 0.6s cubic-bezier(.2, .8, .2, 1); container-type: inline-size; }
+	/* A side panel takes the right: the dock narrows into the rest and grows back when it closes (phones: the panel
+	   covers it). --side is the panel's width, eased so the dock's width and middle move together (PlayerDock). */
+	@property --side { syntax: '<length>'; inherits: true; initial-value: 0px; }
+	@media (min-width: 641px) { .side .dock-wrap { --side: 392px; } }
 	.idle { cursor: none; }
 	.idle .top, .idle .dock-wrap:not(.keep) { opacity: 0; pointer-events: none; }
 	.idle .top :global(button) { pointer-events: none; }

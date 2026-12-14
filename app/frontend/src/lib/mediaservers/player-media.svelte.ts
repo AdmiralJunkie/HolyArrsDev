@@ -19,6 +19,14 @@ export class PlayerMedia {
 	fallback = $state(0);
 	canPip = $state(false);
 	private video: IosVideo | null = null;
+	/** Where a restarted play (another quality or track) was, shown until the new stream gets back there. */
+	private held: number | null = null;
+
+	/** Keeps the time on screen at a restarted play's place (seconds) while its new stream loads; null lets go. */
+	holdAt(seconds: number | null) {
+		this.held = seconds !== null && seconds > 0 ? seconds : null;
+		if (this.held !== null) this.time = this.held;
+	}
 
 	/** The length the progress bar shows: the video's own, else the server's. */
 	get length(): number {
@@ -35,7 +43,11 @@ export class PlayerMedia {
 		this.muted = saved.muted;
 		this.canPip = typeof document !== 'undefined' && !!document.pictureInPictureEnabled && !video.disablePictureInPicture;
 		const at = () => {
-			this.time = video.currentTime || 0;
+			const now = video.currentTime || 0;
+			// A new stream reads 0 until it has reached the place it starts from: keep the held time till then.
+			if (this.held !== null && Math.abs(now - this.held) > 5) return;
+			this.held = null;
+			this.time = now;
 			this.buffered = bufferedTo(video.buffered, this.time);
 		};
 		const on: Record<string, () => void> = {
@@ -48,7 +60,7 @@ export class PlayerMedia {
 			pause: () => (this.playing = false),
 			ended: () => (this.playing = false),
 			emptied: () => {
-				this.time = 0;
+				this.time = this.held ?? 0;
 				this.buffered = 0;
 				this.duration = 0;
 				this.playing = false;
@@ -59,7 +71,14 @@ export class PlayerMedia {
 				saveVolume(video.volume, video.muted);
 			},
 			waiting: () => (this.waiting = true),
-			playing: () => (this.waiting = false),
+			playing: () => {
+				this.waiting = false;
+				// Playing from wherever it is: the held time has done its job (even if the stream started elsewhere).
+				if (this.held !== null && video.currentTime > 0) {
+					this.held = null;
+					at();
+				}
+			},
 			canplay: () => (this.waiting = false),
 			seeked: () => (this.waiting = false),
 			enterpictureinpicture: () => (this.pip = true),
