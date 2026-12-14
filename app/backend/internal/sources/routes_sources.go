@@ -56,13 +56,29 @@ type SourceView struct {
 	NoLanguageLanguages []string `json:"no_language_languages"`
 	// DownloaderID is the one Downloader this Source's grabs go to; 0 is any.
 	DownloaderID int64 `json:"downloader_id"`
+	// Via names the app that made this Source: "jackett" for a Jackett
+	// bridge site, "prowlarr" for one Prowlarr's app sync wrote; empty when
+	// it was added here.
+	Via string `json:"via,omitempty"`
+}
+
+// viaOf says which app made x (see SourceView.Via). "old_app" is the mark
+// the old-app indexer routes leave on a Source Prowlarr wrote.
+func viaOf(x domain.Source) string {
+	switch {
+	case x.Extra[extraBridge] != "":
+		return "jackett"
+	case x.Extra["old_app"] != "":
+		return "prowlarr"
+	}
+	return ""
 }
 
 // SourceViewOf is x as the API shows it, with its summary.
 func SourceViewOf(x domain.Source, sum Summary) SourceView {
 	v := SourceView{ID: x.ID, Name: x.Name, Protocol: x.Protocol, Format: x.Format, Site: x.Extra[extraSiteKind], SiteUser: x.Extra[extraSiteUser], SiteLogin: x.Extra[extraSiteLogin], SiteAgent: x.Extra[extraSiteAgent], URL: MaskURL(x.URL), UseFor: x.UseFor, OnlyIfEmpty: onlyIfEmpty(x), Kinds: x.Kinds,
 		Categories: x.Categories, MinSeeders: x.MinSeeders, Limits: x.Limits, Priority: x.Priority, State: x.State, Health: HealthOf(x),
-		AllowLocal: x.AllowLocal, Proxy: x.ProxyURL, ProxyAllowLocal: x.ProxyAllowLocal, Summary: sum, Tags: x.Tags, MultiLanguages: x.MultiLanguages, NoLanguageLanguages: x.NoLanguageLanguages}
+		AllowLocal: x.AllowLocal, Proxy: x.ProxyURL, ProxyAllowLocal: x.ProxyAllowLocal, Summary: sum, Tags: x.Tags, MultiLanguages: x.MultiLanguages, NoLanguageLanguages: x.NoLanguageLanguages, Via: viaOf(x)}
 	if v.NoLanguageLanguages == nil {
 		v.NoLanguageLanguages = []string{}
 	}
@@ -107,10 +123,10 @@ func (h *Handlers) listSources(w http.ResponseWriter, r *http.Request) {
 
 // listSites lists the built-in sites a Source can read directly.
 func (h *Handlers) listSites(w http.ResponseWriter, r *http.Request) {
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"sites": Sites})
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"sites": Sites, "facts": siteFacts(), "status": siteStatuses(r.Context())})
 }
 
-const sourceHelp = `send name, format (torznab, newznab, rss or site; a site Source also sends site: knaben, torrentscsv, subsplease, nyaa, yts, iptorrents, thepiratebay, limetorrents, tokyotoshokan, bangumimoe, torrentdownload, 1337x, torrent9 or bigfangroup), url, and if needed api_key (for iptorrents the passkey, with site_user: your user id there; or site_login: cookie with the browser cookie as api_key and an optional site_agent), protocol, use_for {feed, auto_search, hand_search}, only_if_empty (ask it only when the other Sources find nothing), kinds, categories, min_seeders, limits, priority (1 to 50), allow_local_network, proxy, proxy_password, proxy_allow_local_network, multi_languages (language codes a MULTi release carries here), no_language_languages (language codes a release here carries when its name shows none)`
+const sourceHelp = `send name, format (torznab, newznab, rss or site; a site Source also sends site: knaben, torrentscsv, subsplease, nyaa, yts, unit3d (any UNIT3D tracker: url is its address, api_key your API token there), iptorrents, thepiratebay, limetorrents, tokyotoshokan, bangumimoe, torrentdownload, 1337x, torrent9 or bigfangroup), url, and if needed api_key (for iptorrents the passkey, with site_user: your user id there; or site_login: cookie with the browser cookie as api_key and an optional site_agent), protocol, use_for {feed, auto_search, hand_search}, only_if_empty (ask it only when the other Sources find nothing), kinds, categories, min_seeders, limits, priority (1 to 50), allow_local_network, proxy, proxy_password, proxy_allow_local_network, multi_languages (language codes a MULTi release carries here), no_language_languages (language codes a release here carries when its name shows none)`
 
 // readSource reads a Source body; the masked placeholder keeps the stored secret.
 func readSource(w http.ResponseWriter, r *http.Request) (Input, bool) {

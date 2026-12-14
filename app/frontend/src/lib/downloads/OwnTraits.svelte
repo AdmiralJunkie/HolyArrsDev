@@ -139,6 +139,37 @@
 		}
 	}
 
+	// An old app's trait keeps its tests; only its name is yours to change.
+	let renaming = $state<OwnTrait | null>(null);
+	let renameOpen = $state(false);
+	let renameBusy = $state(false);
+	let renameError = $state('');
+
+	function openRename(o: OwnTrait) {
+		renaming = o;
+		name = o.name;
+		renameError = '';
+		renameOpen = true;
+	}
+
+	async function rename(e: SubmitEvent) {
+		e.preventDefault();
+		if (!renaming) return;
+		renameError = checkOwnTrait(name, ['x']).name ?? '';
+		if (renameError) return;
+		renameBusy = true;
+		try {
+			const saved = await api.put<OwnTrait>(`/own-traits/${renaming.id}/name`, { name: name.trim() });
+			list = [...(list ?? []).filter((x) => x.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+			renameOpen = false;
+			toasts.push(t('downloads.ot.saved', { name: saved.name }), 'ok');
+		} catch (err) {
+			renameError = message(err);
+		} finally {
+			renameBusy = false;
+		}
+	}
+
 	// Remove asks first and says what happens to Pick rules that use it.
 	let removing = $state<OwnTrait | null>(null);
 	let removeOpen = $state(false);
@@ -221,7 +252,7 @@
 								<span class="xs muted meta">{[appWord(o) && t('downloads.ot.fromApp', { app: appWord(o) }), specSummary(o)].filter(Boolean).join(' · ')}</span>
 							</span>
 							{#if mayEdit}<span class="acts">
-									<Menu label={t('downloads.ot.moreFor', { name: o.name })} items={[{ label: t('downloads.act.remove'), icon: 'trash', destructive: true, onselect: () => ((removing = o), (removeError = ''), (removeOpen = true)) }]} />
+									<Menu label={t('downloads.ot.moreFor', { name: o.name })} items={[{ label: t('downloads.repair.rename'), icon: 'pencil', onselect: () => openRename(o) }, { label: t('downloads.act.remove'), icon: 'trash', destructive: true, onselect: () => ((removing = o), (removeError = ''), (removeOpen = true)) }]} />
 								</span>{/if}
 						</li>
 					{/each}
@@ -272,8 +303,8 @@
 							</select>
 						{:else if r.kind === 'size' || r.kind === 'year'}
 							<div class="pair">
-								<input class="input" inputmode={r.kind === 'size' ? 'decimal' : 'numeric'} autocomplete="off" aria-label={r.kind === 'size' ? t('downloads.ot.over') : t('downloads.ot.from')} placeholder={r.kind === 'size' ? t('downloads.ot.over') : t('downloads.ot.from')} bind:value={rows[i].lo} />
-								<input class="input" inputmode={r.kind === 'size' ? 'decimal' : 'numeric'} autocomplete="off" aria-label={r.kind === 'size' ? t('downloads.ot.upTo') : t('downloads.ot.to')} placeholder={r.kind === 'size' ? t('downloads.ot.upTo') : t('downloads.ot.to')} bind:value={rows[i].hi} />
+								<input class="input" inputmode={r.kind === 'size' ? 'decimal' : 'numeric'} autocomplete="off" aria-label={r.kind === 'size' ? `${t('downloads.ot.over')} (${t('health.unit.gb')})` : t('downloads.ot.from')} placeholder={r.kind === 'size' ? `${t('downloads.ot.over')} (${t('health.unit.gb')})` : t('downloads.ot.from')} bind:value={rows[i].lo} />
+								<input class="input" inputmode={r.kind === 'size' ? 'decimal' : 'numeric'} autocomplete="off" aria-label={r.kind === 'size' ? `${t('downloads.ot.upTo')} (${t('health.unit.gb')})` : t('downloads.ot.to')} placeholder={r.kind === 'size' ? `${t('downloads.ot.upTo')} (${t('health.unit.gb')})` : t('downloads.ot.to')} bind:value={rows[i].hi} />
 							</div>
 						{:else}
 							<input class="input mono" spellcheck="false" autocomplete="off" aria-label={t('downloads.ot.value')} placeholder={r.kind === 'group' ? 'HOLYARRS' : '\\bCASTELLANO\\b'} bind:value={rows[i].value} />
@@ -290,10 +321,10 @@
 			</fieldset>
 		{:else if match === 'size'}
 			<div class="pair">
-				<Field id="ot-over" label={t('downloads.ot.over')} error={errors.terms}>
+				<Field id="ot-over" label={t('downloads.ot.over')} error={errors.terms} unit={t('health.unit.gb')}>
 					<input id="ot-over" class="input" inputmode="decimal" autocomplete="off" bind:value={over} aria-invalid={errors.terms ? 'true' : undefined} aria-describedby={errors.terms ? 'ot-over-error' : undefined} />
 				</Field>
-				<Field id="ot-upto" label={t('downloads.ot.upTo')}>
+				<Field id="ot-upto" label={t('downloads.ot.upTo')} unit={t('health.unit.gb')}>
 					<input id="ot-upto" class="input" inputmode="decimal" autocomplete="off" bind:value={upTo} />
 				</Field>
 			</div>
@@ -307,6 +338,18 @@
 	{#snippet footer()}
 		<Button variant="plain" onclick={() => (open = false)}>{t('downloads.sel.cancel')}</Button>
 		<Button variant="primary" type="submit" form="own-trait-form" {busy}>{editing ? t('downloads.tv.save') : t('downloads.ot.makeTrait')}</Button>
+	{/snippet}
+</Sheet>
+
+<Sheet bind:open={renameOpen} title={t('downloads.repair.rename')} description={renaming?.name} size="sm">
+	<form id="rename-own-trait" class="form" onsubmit={rename} novalidate>
+		<Field id="ot-rename" label={t('downloads.fact.name')} error={renameError}>
+			<input id="ot-rename" class="input" maxlength="60" autocomplete="off" bind:value={name} aria-invalid={renameError ? 'true' : undefined} aria-describedby={renameError ? 'ot-rename-error' : undefined} />
+		</Field>
+	</form>
+	{#snippet footer()}
+		<Button variant="plain" onclick={() => (renameOpen = false)}>{t('downloads.sel.cancel')}</Button>
+		<Button variant="primary" type="submit" form="rename-own-trait" busy={renameBusy}>{t('downloads.tv.save')}</Button>
 	{/snippet}
 </Sheet>
 
@@ -326,7 +369,7 @@
 	.form { display: flex; flex-direction: column; gap: 16px; }
 	.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 	.conds { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-	.cond { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+	.cond { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); }
 	.cond[aria-invalid='true'] { border-color: var(--red); }
 	.cond-head { display: flex; gap: 8px; align-items: center; }
 	.cond-head select { flex: 1; min-width: 0; }

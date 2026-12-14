@@ -146,6 +146,7 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 			}
 			if ok {
 				m.seen(d.ID)
+				m.noteMoveTo(d.ID, j.MoveTo)
 				d = m.adoptID(ctx, d, j)
 			} else if !(d.State == "sent" && m.now().Sub(lastMoved(d)) < m.vanishGrace()) {
 				if !m.missedLongEnough(d.ID, readAt) {
@@ -321,10 +322,23 @@ func (m *Manager) applyPaused(ctx context.Context, dr domain.Downloader, d domai
 	last := lastMoved(d)
 	failReason := ""
 	forgot := forgotSince(d, restarted)
+	folder, onDisk := "", false
+	if !found {
+		folder, onDisk = m.completeOnDisk(d, dr)
+	}
 	switch {
 	case !found && d.State == "sent" && now.Sub(last) < m.vanishGrace():
 		// Added by URL: the Downloader is still fetching the file.
 		return true
+	case !found && onDisk:
+		// Removed by the Downloader the moment it finished, files still in place:
+		// import them as a finished download from where they are. Once the import
+		// is done, checkFinished ends the row like any finished torrent removed in
+		// the Downloader.
+		m.seen(d.ID)
+		next.State, next.Progress, next.StateReason, next.SavePath = "finished", 1, nil, folder
+		next.FinishedAt = &now
+		next.Speed, next.UpSpeed, next.ETA = 0, 0, nil
 	case !found && forgot:
 		// The client started again and lost what it was given. The row still goes, since
 		// the download is not there to follow, but the reason is not a removal.
@@ -409,7 +423,7 @@ func (m *Manager) applyPaused(ctx context.Context, dr domain.Downloader, d domai
 				held := now.Add(-st.stallAfter)
 				next.ProgressAt = &held
 			}
-		case quiet >= st.actAfter:
+		case quiet >= st.actAfter && !keptByTag(j):
 			next.State = "failed"
 			failReason = StallPrefix + hours(quiet)
 			next.StateReason = &failReason
@@ -434,6 +448,9 @@ func (m *Manager) applyPaused(ctx context.Context, dr domain.Downloader, d domai
 				next.FilesSeen[i] = domain.SeenFile{Name: f.Name, Size: f.Size, Progress: f.Progress, Priority: f.Priority}
 			}
 		}
+	}
+	if !isActive(next.State) {
+		m.noteMoveTo(d.ID, "")
 	}
 	if next.State == "failed" || next.State == "vanished" {
 		m.failed(ctx, dr, d, next, st, domain.System)
@@ -493,7 +510,7 @@ func downloaderStuck(list []domain.Download, have map[string]Job, stallAfter tim
 		if !ok || d.State == "queued" || d.State == "paused" || d.State == "sent" || d.Progress >= 1 {
 			continue
 		}
-		if j.State != StateDownloading || j.Progress >= 1 {
+		if j.State != StateDownloading || j.Progress >= 1 || keptByTag(j) {
 			continue
 		}
 		if j.Progress == 0 && d.Progress == 0 {

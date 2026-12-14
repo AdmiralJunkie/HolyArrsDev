@@ -64,10 +64,11 @@ test('This app shows where things are kept, and the log', async () => {
 	const store = page.getByTestId('storage');
 	await expect(store.getByTestId('storage-path').filter({ hasText: 'Main database' })).toContainText('holyarrs.db');
 	await expect(store.getByTestId('storage-media').first()).toContainText('Library folder');
+	// Logs live on Status since the Settings redesign; Settings search still finds them.
 	await page.goto('/settings');
-	await page.getByRole('link', { name: /^Server/ }).click();
-	await page.getByRole('link', { name: /^Logs/ }).click();
-	await expect(page.getByRole('heading', { name: 'Logs', level: 1 })).toBeVisible();
+	await page.getByTestId('search-box').fill('Logs');
+	await page.getByTestId('setting-result').filter({ hasText: 'Status › Logs' }).first().click();
+	await expect(page).toHaveURL(/\/health\?tab=logs$/);
 	const dl = page.getByRole('link', { name: 'Download', exact: true });
 	await expect(dl).toHaveAttribute('href', /\/api\/v1\/logs\/download$/);
 	const [file] = await Promise.all([page.waitForEvent('download'), dl.click()]);
@@ -76,7 +77,7 @@ test('This app shows where things are kept, and the log', async () => {
 	await page.getByLabel('Text').fill('listening on');
 	await page.getByRole('button', { name: 'Apply', exact: true }).click();
 	await expect(page.getByTestId('log-line').first()).toContainText('listening on');
-	await page.getByLabel('Level').selectOption('error');
+	await page.getByLabel('Level', { exact: true }).selectOption('error');
 	// Wait for the lines that answer the Level filter, not the ones shown before.
 	await expect(page.getByTestId('log-lines')).toHaveAttribute('data-query', /(^|&)level=error(&|$)/);
 	await expect(page.getByTestId('log-lines')).toHaveAttribute('aria-busy', 'false');
@@ -89,10 +90,11 @@ test('This app shows where things are kept, and the log', async () => {
 
 test('Schedules: next feed check, run it now, change how often', async () => {
 	await page.goto('/settings');
-	// Settings home: open the Downloads card, then its Schedules capsule.
-	await page.getByTestId('settings-group').filter({ hasText: 'Downloads' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Schedules', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Schedules', level: 1 })).toBeVisible();
+	// Settings home: open the System card, then Maintenance, which holds the job timers.
+	await page.getByTestId('settings-group').filter({ hasText: 'System' }).click();
+	await page.locator('main').getByRole('link', { name: /^Maintenance/ }).click();
+	await expect(page).toHaveURL(/\/settings\/health$/);
+	await expect(page.getByRole('heading', { name: 'Maintenance', level: 1 })).toBeVisible();
 	const feed = page.locator('[data-testid="schedule"][data-kind="feed_check"]');
 	await expect(feed).toContainText('Feed check');
 	await expect(feed.getByTestId('next')).toContainText('Next run');
@@ -110,6 +112,9 @@ test('Schedules: next feed check, run it now, change how often', async () => {
 	await feed.getByRole('button', { name: 'Save' }).click();
 	await expect(feed).toContainText('Every 15 minutes');
 	await expect(page.getByTestId('loop').first()).toBeVisible();
+	// Scan the schedules page on its own, with no toast from Run now left over the page.
+	await page.goto('/settings/schedules');
+	await expect(feed).toBeVisible();
 	await axe(page, '/settings/schedules');
 	await phone(page, '/settings/schedules');
 });
@@ -141,10 +146,11 @@ test('a newer release shows a notice, and the check is always on', async () => {
 
 test('the API page: key, scopes, base address, examples and every route', async () => {
 	await page.goto('/settings');
-	// Settings home: open the Linked apps card, then its API capsule.
-	await page.getByTestId('settings-group').filter({ hasText: 'Linked apps' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'API', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'API', level: 1 })).toBeVisible();
+	// Settings home: open the Connected Apps card, then its API Keys page.
+	await page.getByTestId('settings-group').filter({ hasText: 'Connected Apps' }).click();
+	await page.locator('main').getByRole('link', { name: /^API Keys/ }).click();
+	await expect(page).toHaveURL(/\/settings\/api$/);
+	await expect(page.getByRole('heading', { name: 'API Keys', level: 1 })).toBeVisible();
 	await expect(page.locator('#api-start').getByRole('link', { name: 'API keys' })).toHaveAttribute('href', '#keys-card');
 	await expect(page.getByLabel('Key name')).toBeVisible();
 	await expect(page.getByTestId('api-base')).toHaveText(/^http:\/\/127\.0\.0\.1:\d+\/api\/v1$/);

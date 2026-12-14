@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -39,6 +40,18 @@ func FolderThere(ctx context.Context, db database.Querier, lf mediafiles.Library
 	}
 	if n == 0 {
 		return nil
+	}
+	// A held file the Library knows, seen on disk, shows the share is mounted:
+	// deleting the last title leaves only those. Any other file in the holding
+	// folder proves nothing, it may be on the local disk under the share (#1850).
+	held, err := mediafiles.HeldPathsIn(ctx, db, lf.ID, HoldingDir+"/")
+	if err != nil {
+		return err
+	}
+	for _, rel := range held {
+		if _, err := os.Lstat(filepath.Join(lf.Path, filepath.FromSlash(rel))); err == nil {
+			return nil
+		}
 	}
 	return &NotThereError{Reason: "the folder is empty", Path: lf.Path, Known: n}
 }

@@ -1,5 +1,5 @@
 import { episodeCode } from '../core/episodes.ts';
-import { t } from '#lib/core/i18n/i18n.svelte.ts';
+import { appLocale, lang, t } from '#lib/core/i18n/i18n.svelte.ts';
 
 export type HI = 'normal' | 'hi' | 'either';
 
@@ -9,6 +9,8 @@ export interface Want {
 	forced: boolean;
 	// When nothing is found, translate one from this language with the owner's translator.
 	translate_from?: string;
+	// Search only for files without, or only with, audio in this language. Left out: always.
+	audio?: 'missing' | 'present';
 }
 
 export interface Language {
@@ -95,6 +97,8 @@ export interface ScorePart {
 	name: string;
 	points: number;
 	matched: boolean;
+	// Scores saved by older versions have no state.
+	state?: 'match' | 'mismatch' | 'unknown';
 }
 
 export interface SubtitleRow {
@@ -276,8 +280,31 @@ export const partWords: Record<string, string> = {
 	get sync() { return t('subtitles.part.sync'); }
 };
 
+// Codes Intl does not read as they are ("zh-yue" is Cantonese).
+const intlCode: Record<string, string> = { 'zh-yue': 'yue' };
+
+/** A subtitle language's name in the app's language; English keeps the server's own name. */
 export function langName(code: string, langs: Language[]): string {
-	return langs.find((l) => l.code === code)?.name ?? code;
+	const server = langs.find((l) => l.code === code)?.name ?? code;
+	if (lang.value === 'en' || !code) return server;
+	try {
+		const c = intlCode[code.toLowerCase()] ?? code;
+		const name = new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language' }).of(c);
+		return name && name.toLowerCase() !== c.toLowerCase() ? name : server;
+	} catch {
+		return server;
+	}
+}
+
+/** The languages of a list to pick from, by their names in the app's language; English keeps the server's order. */
+export function langChoices(langs: Language[]): Language[] {
+	if (lang.value === 'en') return langs;
+	return langs.map((l) => ({ code: l.code, name: langName(l.code, langs) })).sort((a, b) => a.name.localeCompare(b.name, appLocale()));
+}
+
+/** Titles to filter by, by the names shown; English keeps the server's order. */
+export function titleChoices<T extends { name: string }>(titles: T[]): T[] {
+	return lang.value === 'en' ? titles : titles.toSorted((a, b) => a.name.localeCompare(b.name, appLocale()));
 }
 
 export function wantLabel(w: Want, langs: Language[]): string {
@@ -285,6 +312,8 @@ export function wantLabel(w: Want, langs: Language[]): string {
 	if (w.hearing_impaired === 'hi') parts.push(t('subtitles.want.hiOnly'));
 	if (w.hearing_impaired === 'either') parts.push(t('subtitles.want.either'));
 	if (w.forced) parts.push(t('subtitles.want.forcedOnly'));
+	if (w.audio === 'missing') parts.push(t('subtitles.want.audioMissing', { name: parts[0] }));
+	if (w.audio === 'present') parts.push(t('subtitles.want.audioPresent', { name: parts[0] }));
 	return parts.join(', ');
 }
 
@@ -442,13 +471,16 @@ export function accountMissing(k: SiteKind, f: SiteForm, hasAccount: boolean): s
 }
 
 export function scoreLines(parts: ScorePart[]): { text: string; matched: boolean }[] {
-	const out = parts.map((p) => ({
-		text: p.matched ? t('subtitles.score.matches', { points: p.points, part: partWords[p.name] ?? p.name }) : t('subtitles.score.noMatch', { part: partWords[p.name] ?? p.name }),
-		matched: p.matched
-	}));
+	const line = (p: ScorePart) => {
+		if (p.name === 'hash') return t('subtitles.score.hash');
+		const part = partWords[p.name] ?? p.name;
+		if (p.matched) return t('subtitles.score.matches', { points: p.points, part });
+		if (p.state !== 'unknown') return t('subtitles.score.noMatch', { part });
+		return p.points ? t('subtitles.score.unknownPoints', { points: p.points, part }) : t('subtitles.score.unknown', { part });
+	};
+	const out = parts.map((p) => ({ text: line(p), matched: p.matched }));
 	return out.sort((a, b) => Number(b.matched) - Number(a.matched));
 }
-
 export function passes(score: number, passMark: number): boolean {
 	return score >= passMark;
 }

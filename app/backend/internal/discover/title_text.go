@@ -185,3 +185,8 @@ func seasonText(eps []metadata.DetailEpisode, texts map[int]metadata.TitleText) 
 	}
 	return out
 }
+
+// localNames is mediafiles.LocalNames for the discover routes (Home, Calendar).
+func (h *Handlers) localNames(r *http.Request, ids []int64) map[int64]string {
+	return mediafiles.LocalNames(r, h.Metadata, h.Store.Read(), ids)
+}

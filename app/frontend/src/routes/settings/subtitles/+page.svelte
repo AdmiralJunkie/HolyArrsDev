@@ -13,7 +13,7 @@
 	import TestTag from '#lib/ui/TestTag.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import { LanguageWants as WishEditor, langName, type CleanSteps, accountMissing, accountWords, kindCovers, siteBody, siteForm, siteState, translatorBody, wishProblem, type Language, type Translator, type TranslatorForm, type SiteForm, type SiteKind, type SiteView, type SubtitleSettings } from '#lib/subtitles/index.ts';
+	import { LanguageWants as WishEditor, langChoices, langName, type CleanSteps, accountMissing, accountWords, kindCovers, siteBody, siteForm, siteState, translatorBody, wishProblem, type Language, type Translator, type TranslatorForm, type SiteForm, type SiteKind, type SiteView, type SubtitleSettings } from '#lib/subtitles/index.ts';
 	import { onMount } from 'svelte';
 	import { testCount } from '#lib/core/test-tag.ts';
 	import { api } from '#lib/core/api.ts';
@@ -274,7 +274,7 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.subtitles.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.subtitles.label')} · HolyArrs</title></svelte:head>
 
 <PageHeader title={t('settings.subtitles.title')} />
 
@@ -442,7 +442,7 @@
 						{/each}
 					</fieldset>
 				{/if}
-				<details class="more">
+				<details class="more" data-testid="site-limits">
 					<summary>{t('settings.subtitles.limits')}</summary>
 					<div class="two">
 						<Field id="st-gap" label={t('settings.subtitles.gap')}>
@@ -532,7 +532,7 @@
 			</label>
 			{#snippet advanced()}
 			<div class="two">
-				<Field id="s-hours" label={t('settings.subtitles.searchHours')}>
+				<Field id="s-hours" label={t('settings.subtitles.searchHours')} unit={t('health.unit.hours')}>
 					<input id="s-hours" form="subtitle-form" class="input narrow" type="number" min="1" max="168" bind:value={settings!.search_hours} />
 				</Field>
 				<Field id="s-batch" label={t('settings.subtitles.batch')} hint={t('settings.subtitles.batchHint')}>
@@ -545,10 +545,10 @@
 				</label>
 				{#if settings!.better}
 					<div class="two">
-						<Field id="b-hours" label={t('settings.subtitles.everyHours')}>
+						<Field id="b-hours" label={t('settings.subtitles.everyHours')} unit={t('health.unit.hours')}>
 							<input id="b-hours" form="subtitle-form" class="input narrow" type="number" min="6" max="168" bind:value={settings!.better_hours} />
 						</Field>
-						<Field id="b-days" label={t('settings.subtitles.lastDays')}>
+						<Field id="b-days" label={t('settings.subtitles.lastDays')} unit={t('health.unit.days')}>
 							<input id="b-days" form="subtitle-form" class="input narrow" type="number" min="0" max="30" bind:value={settings!.better_days} />
 						</Field>
 					</div>
@@ -583,7 +583,7 @@
 						<select id="clean-lang" class="input narrow" value={cleanLang} onchange={(e) => pickCleanLang(e.currentTarget.value)} data-testid="clean-lang">
 							{#each cleanRows as code (code)}<option value={code}>{cleanRowName(code)}</option>{/each}
 							<optgroup label={t('settings.subtitles.cleanAddLang')}>
-								{#each langs.filter((l) => !cleanRows.includes(l.code)) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+								{#each langChoices(langs).filter((l) => !cleanRows.includes(l.code)) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
 							</optgroup>
 						</select>
 					</Field>
@@ -619,7 +619,7 @@
 				</p>
 				{#snippet advanced()}
 					<div class="three">
-						<Field id="sy-step" label={t('settings.subtitles.shift')}>
+						<Field id="sy-step" label={t('settings.subtitles.shift')} unit={t('health.unit.ms')}>
 							<input id="sy-step" form="subtitle-form" class="input narrow" type="number" min="10" max="60000" bind:value={settings!.sync_step_ms} />
 						</Field>
 						<Field id="sy-from" label={t('settings.subtitles.fpsFrom')}>

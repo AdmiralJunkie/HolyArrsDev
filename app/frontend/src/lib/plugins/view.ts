@@ -310,21 +310,35 @@ export function shownName(p: Pick<Plugin, 'id' | 'name'>): string {
 	return p.name?.trim() || pluginName(p.id);
 }
 
-/** The tab a plugin sits under: its manifest category, or Other. */
-export const categoryOf = (p: Plugin): string => p.category?.trim() || 'Other';
+/** The plugin categories, in the order the Plugins page shows them; Other is last. */
+export const pluginCategories = ['Downloads', 'Sources', 'Library', 'Subtitles', 'Media servers', 'Alerts', 'Remote access'] as const;
 
-const knownCategories = new Set(['sync', 'chat', 'ai', 'lists', 'home', 'library', 'downloads', 'subtitles', 'backup', 'automation', 'requests', 'music', 'look', 'network', 'other']);
+// Every value a listing has used, mapped to one of the categories above, so older listings still land in the right place.
+const categoryAliases: Record<string, string> = {
+	downloads: 'Downloads', downloaders: 'Downloads', 'download clients': 'Downloads',
+	sources: 'Sources', indexers: 'Sources', sites: 'Sources',
+	library: 'Library', 'library tools': 'Library', tools: 'Library', music: 'Library', lists: 'Library', backup: 'Library', automation: 'Library',
+	subtitles: 'Subtitles',
+	'media servers': 'Media servers', 'media server': 'Media servers',
+	alerts: 'Alerts', notifications: 'Alerts', community: 'Alerts', chat: 'Alerts', sync: 'Alerts', home: 'Alerts',
+	'remote access': 'Remote access', network: 'Remote access'
+};
 
-/** A category in plain words: ours for the known ones, else as the manifest wrote it. */
+/** The tab a plugin sits under: its manifest category mapped to one of ours, or Other. */
+export const categoryOf = (p: Plugin): string => categoryAliases[(p.category ?? '').trim().toLowerCase().replace(/[\s_-]+/g, ' ')] ?? 'Other';
+
+const categoryKeys: Record<string, string> = { Downloads: 'downloads', Sources: 'sources', Library: 'library', Subtitles: 'subtitles', 'Media servers': 'mediaServers', Alerts: 'alerts', 'Remote access': 'remoteAccess', Other: 'other' };
+
+/** A category in plain words: ours for the known ones, else as written. */
 export function categoryLabel(c: string): string {
-	const k = c.toLowerCase();
-	return knownCategories.has(k) ? t(`plugins.cat.${k}`) : c;
+	const k = categoryKeys[c];
+	return k ? t(`plugins.cat.${k}`) : c;
 }
 
-/** The categories present, Other last. */
+/** The categories present, in our fixed order, Other last. */
 export function categories(list: Plugin[]): string[] {
-	const set = [...new Set(list.map(categoryOf))];
-	return set.sort((a, b) => (a === 'Other' ? 1 : b === 'Other' ? -1 : categoryLabel(a).localeCompare(categoryLabel(b))));
+	const have = new Set(list.map(categoryOf));
+	return [...pluginCategories, 'Other'].filter((c) => have.has(c));
 }
 
 export type PluginTab = 'all' | 'installed' | `cat:${string}`;
@@ -403,7 +417,7 @@ const iconUrlRe = /^images\/([a-z0-9][a-z0-9-]{0,63})\/icon-256\.webp$/;
 export function pluginIcon(p: Pick<Plugin, 'id' | 'icon' | 'icon_url'>, size = 64): string {
 	const m = p.icon_url ? iconUrlRe.exec(p.icon_url) : null;
 	if (m && m[1] === p.id) return toOwn(`/api/v1/plugin-images/images/${p.id}/icon-${size <= 64 ? 128 : 256}.webp`);
-	return p.icon?.startsWith('data:image/') ? p.icon : '';
+	return p.icon?.startsWith('data:image/') || p.icon?.startsWith('/api/v1/public/theme-assets/') ? p.icon : '';
 }
 
 /** A developer's picture, as the robot copied it from GitHub; '' for a name that is not a GitHub login. */

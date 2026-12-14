@@ -1,6 +1,7 @@
 package sources
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -26,11 +27,19 @@ func TestSearch_AfterFailedDownload(t *testing.T) {
 		t.Fatalf("next Release not chosen: job %s, slot %s, %s", j.State, slotState(t, f).State, relByName(t, f, web1080).State)
 	}
 	exec(t, f, "UPDATE releases SET state = 'turned_down' WHERE name = ?", web1080)
-	exec(t, f, "UPDATE slots SET state = 'failed' WHERE id = ?", f.slotID)
+	// The failed download, removed by hand: the Slot still names it.
+	exec(t, f, `INSERT INTO downloaders (created_at, created_by, updated_at, updated_by, name, adapter, protocol, url, username, state, removed) VALUES ('2026-01-01T00:00:00Z', '{}', '2026-01-01T00:00:00Z', '{}', 'Lab', 'qbittorrent', 'torrent', 'http://127.0.0.1:9', '', 'ok', 0)`)
+	exec(t, f, `INSERT INTO downloads (created_at, created_by, updated_at, updated_by, downloader_id, slot_ids, external_id, progress, state, started_by)
+		VALUES ('2026-01-01T00:00:00Z', '{}', '2026-01-01T00:00:00Z', '{}', (SELECT max(id) FROM downloaders), ?, 'x', 0.5, 'cleaned', '{}')`, "["+strconv.FormatInt(f.slotID, 10)+"]")
+	exec(t, f, "UPDATE slots SET state = 'failed', active_download_id = (SELECT max(id) FROM downloads) WHERE id = ?", f.slotID)
 	j = runKind(t, f, &Searcher{Store: f.s}, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: f.slotID}, nil)
 	sl := slotState(t, f)
 	if j.State != "done" || sl.State != mediafiles.SlotNeedsADecision || sl.LastReason == nil {
 		t.Fatalf("want needs a decision, got %s (%v)", sl.State, sl.LastReason)
+	}
+	// The decision lets the ended download go, so the clean-up of Review rows on ended downloads leaves it.
+	if sl.ActiveDownloadID != nil {
+		t.Fatalf("decision still tied to download %d", *sl.ActiveDownloadID)
 	}
 }
 

@@ -37,7 +37,7 @@ func (in TitleSearchIn) AddWords(params map[string]any) (key, msg string) {
 	if in.Choose == nil || *in.Choose {
 		return "", "words are for a search that lists the Releases to choose from (choose false)"
 	}
-	w, ok := CleanSearchWords(*in.Words)
+	w, ok := mediafiles.CleanSearchWords(*in.Words)
 	if !ok {
 		return "", "type at least 3 letters or digits, and at most 120 characters"
 	}
@@ -101,7 +101,7 @@ func (h *TitleSearchHandlers) searchTitle(w http.ResponseWriter, r *http.Request
 		webserver.Internal(w, "sources", err)
 		return
 	} else if !ok {
-		webserver.Fail(w, http.StatusConflict, "No Source to search. Add one or turn one on in Settings > Sources.")
+		webserver.Fail(w, http.StatusConflict, "No Indexer to search. Add one or turn one on in Settings › Indexers.")
 		return
 	}
 	if t.Kind == "show" {

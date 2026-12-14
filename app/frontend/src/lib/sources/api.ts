@@ -170,6 +170,11 @@ export const builtInSites = [
 	{ id: 'subsplease', user: false, name: 'SubsPlease', url: 'https://subsplease.org', key: false, kinds: ['tv'], gap_ms: 2000, per_hour: 100, timeout_s: 20 },
 	{ id: 'nyaa', user: false, name: 'Nyaa', url: 'https://nyaa.si', key: false, kinds: ['movie', 'tv'], gap_ms: 5000, per_hour: 200, timeout_s: 20 },
 	{ id: 'yts', user: false, name: 'YTS', url: 'https://movies-api.accel.li', key: false, kinds: ['movie'], gap_ms: 2500, per_hour: 100, timeout_s: 20 },
+	{ id: 'acgrip', user: false, name: 'ACG.RIP', url: 'https://acg.rip', key: false, kinds: ['movie', 'tv'], gap_ms: 3000, per_hour: 100, timeout_s: 20 },
+	{ id: 'eztv', user: false, name: 'EZTV', url: 'https://eztvx.to', key: false, kinds: ['tv'], gap_ms: 3000, per_hour: 100, timeout_s: 20 },
+	{ id: 'internetarchive', user: false, name: 'Internet Archive', url: 'https://archive.org', key: false, kinds: ['movie', 'tv', 'music'], gap_ms: 3000, per_hour: 100, timeout_s: 20 },
+	{ id: 'mikan', user: false, name: 'Mikan', url: 'https://mikanani.me', key: false, kinds: ['movie', 'tv'], gap_ms: 3000, per_hour: 100, timeout_s: 20 },
+	{ id: 'unit3d', user: false, name: 'UNIT3D', url: '', key: true, kinds: ['movie', 'tv'], gap_ms: 2500, per_hour: 100, timeout_s: 30 },
 	{ id: 'iptorrents', user: true, name: 'IPTorrents', url: 'https://iptorrents.com', key: true, kinds: ['movie', 'tv', 'music'], gap_ms: 3000, per_hour: 60, timeout_s: 30 },
 	{ id: 'thepiratebay', user: false, name: 'The Pirate Bay', url: 'https://apibay.org', key: false, kinds: ['movie', 'tv', 'music'], gap_ms: 2000, per_hour: 100, timeout_s: 20 },
 	{ id: 'limetorrents', user: false, name: 'LimeTorrents', url: 'https://www.limetorrents.lol', key: false, kinds: ['movie', 'tv', 'music'], gap_ms: 2000, per_hour: 100, timeout_s: 20 },
@@ -180,6 +185,45 @@ export const builtInSites = [
 	{ id: 'torrent9', user: false, name: 'Torrent9', url: 'https://www7.torrent9.to', key: false, kinds: ['movie', 'tv'], gap_ms: 2000, per_hour: 100, timeout_s: 20 },
 	{ id: 'bigfangroup', user: false, name: 'BigFANGroup', url: 'https://bigfangroup.org', key: false, kinds: ['movie', 'tv', 'music'], gap_ms: 2000, per_hour: 100, timeout_s: 20 }
 ] as const;
+
+// The built-in sites offered first to someone setting up Sources: open to
+// anyone, no bot check, and between them covering movies, shows, music and anime.
+const suggested = ['knaben', 'thepiratebay', 'yts', 'eztv', 'nyaa', 'subsplease'];
+// Sites mostly for anime, and the language a site's releases are mostly in when it is not English.
+const animeSites = ['subsplease', 'nyaa', 'acgrip', 'mikan', 'tokyotoshokan', 'bangumimoe'];
+const siteLanguage: Record<string, string> = { torrent9: 'fr', bigfangroup: 'ru', acgrip: 'zh', mikan: 'zh', bangumimoe: 'zh' };
+
+export type SiteChoice = (typeof builtInSites)[number] & { anime: boolean; language: string; suggested: boolean };
+export type SiteFilter = 'all' | 'movie' | 'tv' | 'music' | 'anime';
+
+// fold keeps letters and digits only, so "ThePirateBay" and "The Pirate Bay (Prowlarr)" meet.
+const fold = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+// allSites is every built-in site, the suggested ones first.
+export function allSites(): SiteChoice[] {
+	return builtInSites
+		.map((s) => ({ ...s, anime: animeSites.includes(s.id), language: siteLanguage[s.id] ?? '', suggested: suggested.includes(s.id) }))
+		.sort((x, y) => (x.suggested === y.suggested ? 0 : x.suggested ? -1 : 1) || suggested.indexOf(x.id) - suggested.indexOf(y.id));
+}
+
+// siteTaken finds the Source a built-in site was already added as.
+// A site that came in through Jackett or Prowlarr is an ordinary feed, so it is
+// also known by its name. Any number of UNIT3D trackers can be added.
+export function siteTaken<T extends { site?: string; name: string }>(s: Pick<SiteChoice, 'id' | 'name'>, have: readonly T[]): T | undefined {
+	return s.id === 'unit3d' ? undefined : have.find((h) => h.site === s.id || fold(h.name).startsWith(fold(s.name)));
+}
+
+// siteChoices is every built-in site not added yet.
+export function siteChoices(have: readonly { site?: string; name: string }[]): SiteChoice[] {
+	return allSites().filter((s) => !siteTaken(s, have));
+}
+
+// siteFits says whether a site belongs under a media filter; anime sites stay out of Movies and TV shows.
+export function siteFits(s: Pick<SiteChoice, 'kinds' | 'anime'>, f: SiteFilter): boolean {
+	if (f === 'all') return true;
+	if (f === 'anime') return s.anime;
+	return !s.anime && (s.kinds as readonly string[]).includes(f);
+}
 
 // pickSite fills a new form with a built-in site's address and limits.
 export function pickSite(f: SourceForm, id: string): void {
@@ -195,6 +239,11 @@ export function pickSite(f: SourceForm, id: string): void {
 	f.searches_per_window = s.per_hour;
 	f.window_hours = 1;
 	f.timeout_s = s.timeout_s;
+}
+
+// freeleechKnown says the Source marks freeleech torrents: a torrent Torznab feed or a UNIT3D tracker.
+export function freeleechKnown(f: Pick<SourceForm, 'format' | 'protocol' | 'site'>): boolean {
+	return (f.format === 'torznab' && f.protocol === 'torrent') || (f.format === 'site' && f.site === 'unit3d');
 }
 
 // An rss Source only feeds.
@@ -231,7 +280,7 @@ export function formBody(f: SourceForm): Record<string, unknown> {
 			window_seconds: Math.round((Number(f.window_hours) || 0) * 3600),
 			gap_ms: Number(f.gap_ms) || 0,
 			timeout_ms: Math.round((Number(f.timeout_s) || 0) * 1000),
-			...(f.format === 'torznab' && f.protocol === 'torrent' && f.freeleech_only ? { freeleech_only: true } : {}),
+			...(freeleechKnown(f) && f.freeleech_only ? { freeleech_only: true } : {}),
 			seed_goal: f.protocol === 'torrent' || f.format === 'site' ? seedGoalOf(f) : {}
 		},
 		allow_local_network: f.allow_local_network,

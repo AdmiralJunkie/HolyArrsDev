@@ -104,14 +104,32 @@ test('each kind has its own tab, count and order, and the order is saved per kin
 });
 
 test('the tabs fit on a phone in every language, right to left too', async () => {
-	const messages = join(dirname(fileURLToPath(import.meta.url)), '../../frontend/src/lib/core/i18n/messages');
-	const words: Record<string, string[]> = {};
-	for (const l of readdirSync(messages).filter((d) => !d.includes('.'))) {
+	// Other languages live in HolyArrs-Languages now (#2102). With HOLYARRS_LANGUAGES_DIR pointing at its
+	// languages folder every language is checked; without it, English plus the longest and the right-to-left
+	// words from 1.4.0's packs.
+	const words: Record<string, string[]> = {
+		hy: ['Ֆիլմեր', 'Սերիալներ', 'Երաժշտություն'],
+		sw: ['Filamu', 'Vipindi vya TV', 'Muziki'],
+		fil: ['Mga Pelikula', 'Mga Show', 'Musika'],
+		cy: ['Ffilmiau', 'Sioeau', 'Cerddoriaeth'],
+		km: ['ភាពយន្ត', 'កម្មវិធីភាគ', 'តន្ត្រី'],
+		zu: ['Amafilimu', 'Izinhlelo', 'Umculo'],
+		fa: ['فیلم\u200cها', 'سریال\u200cها', 'موسیقی'],
+		ar: ['أفلام', 'مسلسلات', 'موسيقى'],
+		he: ['סרטים', 'סדרות', 'מוזיקה']
+	};
+	const read = (dir: string, l: string) => {
 		const all: Record<string, string> = {};
-		for (const f of readdirSync(join(messages, l))) Object.assign(all, JSON.parse(readFileSync(join(messages, l, f), 'utf8')));
-		words[l] = ['movies', 'shows', 'music'].map((k) => all[`settings.libraryFolders.${k}`]);
+		for (const f of readdirSync(join(dir, l)).filter((f) => f.endsWith('.json'))) Object.assign(all, JSON.parse(readFileSync(join(dir, l, f), 'utf8')));
+		return ['movies', 'shows', 'music'].map((k) => all[`settings.libraryFolders.${k}`]);
+	};
+	words.en = read(join(dirname(fileURLToPath(import.meta.url)), '../../frontend/src/lib/core/i18n/messages'), 'en');
+	const packs = process.env.HOLYARRS_LANGUAGES_DIR;
+	if (packs) {
+		for (const l of readdirSync(packs).filter((d) => !d.includes('.'))) words[l] = read(packs, l);
+		expect(Object.keys(words).length).toBeGreaterThanOrEqual(50);
 	}
-	expect(Object.keys(words).length).toBeGreaterThanOrEqual(50);
+	for (const [l, ws] of Object.entries(words)) expect(ws.every(Boolean), l).toBe(true);
 	await page.setViewportSize({ width: 390, height: 844 });
 	const sheet = await openEditor();
 	// Each language's words, with a two-digit count, go into the real tabs one after another.

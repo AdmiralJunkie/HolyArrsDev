@@ -4,6 +4,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
 )
 
 // subtitleSiteKinds maps their subtitle site names to ours.
@@ -23,7 +25,14 @@ func profileWants(p SubtitleProfile) []SubtitleWant {
 			if l.HI {
 				hi = "hi"
 			}
-			wants = append(wants, SubtitleWant{Language: code, HearingImpaired: hi, Forced: l.Forced})
+			audio := ""
+			switch {
+			case l.AudioExclude:
+				audio = subtitles.AudioMissing
+			case l.AudioOnly:
+				audio = subtitles.AudioPresent
+			}
+			wants = append(wants, SubtitleWant{Language: code, HearingImpaired: hi, Forced: l.Forced, Audio: audio})
 		}
 	}
 	return wants
@@ -101,9 +110,9 @@ func (b *builder) subtitles(s *Snapshot) {
 		if kind == "" {
 			why := "HolyArrs has no subtitle site of this kind yet"
 			if strings.EqualFold(pr.Kind, "addic7ed") {
-				why = "HolyArrs reaches Addic7ed subtitles through Gestdown, with no account; add Gestdown under Settings > Subtitles"
+				why = "HolyArrs reaches Addic7ed subtitles through Gestdown, with no account; add Gestdown under Settings › Subtitles"
 			} else if subtitleSitesWithAccount[strings.ToLower(pr.Kind)] {
-				why = "HolyArrs has this site, but it needs your own account, which an import does not bring; add it under Settings > Subtitles"
+				why = "HolyArrs has this site, but it needs your own account, which an import does not bring; add it under Settings › Subtitles"
 			}
 			b.not(GroupSubtitles, from, pr.Name, why)
 			continue
