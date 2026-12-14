@@ -126,11 +126,14 @@ test('a pack whose files cannot be placed waits on Needs a decision as one card'
 	await expect(card.getByTestId('decision').first()).toContainText('Moss Parade S01E01 Green Start');
 	await card.getByTestId('decision').first().getByTestId('decision-why').click();
 	await expect(card.getByTestId('decision').first().getByTestId('decision-why-box')).toContainText('The import could not finish on its own.');
-	await expect(card.getByRole('button', { name: 'Search again for these episodes' })).toBeVisible();
+	// A missing folder can be put right, so Import again leads; the rest is under More.
+	await expect(card.getByTestId('decision-pack-fix')).toHaveText('Import again');
 	await card.getByRole('button', { name: /^More/ }).first().click();
-	for (const name of ['Add the pack to Turned down', 'Stop looking for these episodes']) await expect(page.getByRole('menuitem', { name })).toBeVisible();
+	for (const name of ['Search again for these episodes', 'Add the pack to Turned down', 'Stop looking for these episodes']) await expect(page.getByRole('menuitem', { name })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(card.getByTestId('decision').first().getByRole('link', { name: 'Choose a release by hand' })).toHaveAttribute('href', /\/library\/\d+\?tab=library&pick=1#h-rel$/);
+	await card.getByTestId('decision').first().getByRole('button', { name: /^More/ }).click();
+	await expect(page.getByRole('menuitem', { name: 'Choose a release by hand' })).toHaveAttribute('href', /\/library\/\d+\?tab=library&pick=1#h-rel$/);
+	await page.keyboard.press('Escape');
 	await axe(page, 'needs a decision with a pack');
 });
 
