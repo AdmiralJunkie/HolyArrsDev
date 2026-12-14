@@ -9,10 +9,9 @@ package mediaservers
 // the browser said how far it plays them smoothly and power-efficiently (in
 // hardware: navigator.mediaCapabilities), up to that height, bit depth and
 // HDR; anything beyond is transcoded as before, so a browser never ends up
-// decoding a heavy film in software. A browser that takes HDR also takes Dolby
-// Vision films with an HDR10, HDR10+ or HLG base layer (profiles 8.1, 8.4 and
-// AV1's 10.1): it shows that base layer and passes over the Dolby Vision data
-// (baseLayerRanges).
+// decoding a heavy film in software. A browser lists no Dolby Vision: Jellyfin
+// still copies a Dolby Vision film with an HDR10 or HLG base layer to a browser
+// that takes HDR, and strips the Dolby Vision data from it.
 //
 // A remux needs fMP4 segments (browsers play HEVC and AV1 in HLS only in
 // fMP4); when the browser takes neither, the stream stays the MPEG-TS
@@ -134,7 +133,7 @@ func codecProfiles(c browserCan) []any {
 		l := c.limitOf(v)
 		ranges := "SDR"
 		if l.HDR && v != "h264" {
-			ranges = "SDR|HDR10|HDR10Plus|HLG" + baseLayerRanges(v)
+			ranges = "SDR|HDR10|HDR10Plus|HLG"
 		}
 		conds := []any{cond("LessThanEqual", "VideoBitDepth", strconv.Itoa(l.Bits)), cond("EqualsAny", "VideoRangeType", ranges)}
 		if l.Height > 0 {
@@ -163,22 +162,6 @@ func hevcLevel(l codecLimit) string {
 		return "153"
 	}
 	return "120"
-}
-
-// baseLayerRanges are the Dolby Vision kinds a browser that shows HDR still
-// plays: those whose base layer is plain HDR10, HDR10+ or HLG. Without them
-// Jellyfin 12.4's stream start refuses to copy such a film to a browser that
-// lists HDR10 alone and encodes it again, tone-mapped to SDR, although its
-// plan said copy; Jellyfin's own web app lists them and gets the copy. Profile
-// 5 (no base layer to fall back on) and 7 (two layers) stay a transcode.
-func baseLayerRanges(codec string) string {
-	switch codec {
-	case "hevc":
-		return "|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithHLG"
-	case "av1":
-		return "|DOVIWithHDR10|DOVIWithHDR10Plus"
-	}
-	return ""
 }
 
 // videoReasons are Jellyfin's transcode reasons that mean the picture itself

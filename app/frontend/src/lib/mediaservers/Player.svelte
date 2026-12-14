@@ -72,6 +72,9 @@
 	// Set to start again without the resume question: from the beginning after a stall, or as a transcode from where
 	// a file played as it is failed.
 	let next: { from: number; transcode: boolean } | null = null;
+	// Whether this browser shows HDR (as told to Jellyfin). Jellyfin's playlist for an HDR film offers the copied
+	// HDR picture and SDR versions it encodes again at the same bitrate; hls.js takes SDR unless told to prefer HDR.
+	let showsHdr = false;
 	let watchdog: ReturnType<typeof setTimeout> | undefined;
 	// A picture that stopped while the sound plays on: nudge, rebuild the decoder, then play the H.264 stream; during
 	// the end screen only the first two (player-freeze.ts).
@@ -196,6 +199,7 @@
 				await measuring;
 				const can = await caps;
 				if (gone) return;
+				showsHdr = Object.values(can.limits ?? {}).some((l) => l.hdr);
 				const s = await startPlay(open.titleId, from, { ...settings.startOptions(can, again?.transcode), server, episode });
 				if (gone) {
 					void stopPlay(s.play, s.start_ticks);
@@ -310,7 +314,7 @@
 			// A movie buffers further ahead than a trailer; it never needs the whole file.
 			// The playlist covers the whole movie, so the video's time is the movie's time; a resume starts in it.
 			// A remux runs at the file's own bitrate: keep less behind, so the browser's video buffer can't fill up.
-			const hls = new Hls({ maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 60e6, backBufferLength: settings.tracks?.remux ? 10 : 30, enableWorker: true, startPosition: startAt > 0 ? startAt : -1 });
+			const hls = new Hls({ maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 60e6, backBufferLength: settings.tracks?.remux ? 10 : 30, enableWorker: true, startPosition: startAt > 0 ? startAt : -1, ...(showsHdr ? { videoPreference: { preferHDR: true } } : {}) });
 			unfreeze = {
 				reset: () => hls.recoverMediaError(),
 				// The H.264 stream, if this one was HEVC, AV1 or VP9; else one more rebuild.
