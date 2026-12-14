@@ -65,7 +65,7 @@
 	.done .mark { background: var(--ok); color: var(--on-art); box-shadow: none; }
 	.go { display: grid; }
 	.go :global(a) { justify-content: center; }
-	@media (max-width: 767px) {
+	@container home (max-width: 760px) {
 		.wide { display: none; }
 		.phone { display: inline-flex; }
 	}

@@ -588,12 +588,23 @@
 	@container home (max-width: 340px) {
 		.tile { padding-inline: 12px; }
 }
+	/* The smallest phones: tighter gaps and no icons in the switch keep the three round buttons on its row. */
+	@media (max-width: 374px) {
+		.top-row { column-gap: 8px; }
+		.acts, .phone-only { gap: 4px; }
+		.top-row :global(.ui-seg button svg) { display: none; }
+	}
+	/* One row: where the labelled buttons would wrap under the switch, they become round icons and the note moves below. */
+	@container home (max-width: 760px) {
+		.wide-only { display: none; }
+		.phone-only { display: flex; }
+		.note { order: 3; flex-basis: 100%; }
+		.note:empty:not(.pending) { display: none; }
+	}
 	/* Phones: Search and Explore become two round buttons beside the switch; the note goes under them and keeps its line when there is a switch, so Home and System start at the same height. */
 	@media (max-width: 767px) {
 		.home { --home-gap: 26px; --poster-item: 54vw; --title-item: calc((100cqi - var(--shelf-gap)) / 1.6 / .78); }
 		.greet { font-size: 28px; }
-		.wide-only { display: none; }
-		.phone-only { display: flex; }
 		.top-row :global(.ui-seg) { flex: 1; }
 		.top-row :global(.ui-seg button) { min-height: 44px; }
 		.note { order: 3; flex-basis: 100%; font: var(--t-subhead); min-height: 1.35em; }
