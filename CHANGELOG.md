@@ -4,7 +4,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [1.4.0] - 2026-12-13
+## [1.4.0] - 2026-12-14
 ### Added
 - Settings has a side panel, clear sections and search. ([#2154](https://github.com/HolyArrs/HolyArrs/pull/2154))
 - Themes: pick one, edit it, or build your own, with animated effects. ([#1944](https://github.com/HolyArrs/HolyArrs/issues/1944)) ([#1945](https://github.com/HolyArrs/HolyArrs/issues/1945)) ([#1946](https://github.com/HolyArrs/HolyArrs/issues/1946)) ([#2030](https://github.com/HolyArrs/HolyArrs/issues/2030)) ([#2031](https://github.com/HolyArrs/HolyArrs/issues/2031)) ([#2032](https://github.com/HolyArrs/HolyArrs/issues/2032)) ([#2033](https://github.com/HolyArrs/HolyArrs/issues/2033)) ([#1948](https://github.com/HolyArrs/HolyArrs/issues/1948))
@@ -114,7 +114,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 - Owned titles show their quality and can get better copies. ([#2006](https://github.com/HolyArrs/HolyArrs/issues/2006))
 - Leaving soon shows in Jellyfin and Emby too. ([#1725](https://github.com/HolyArrs/HolyArrs/issues/1725))
 - Clean-up rules can pick titles in a media server collection. ([#1943](https://github.com/HolyArrs/HolyArrs/issues/1943))
-- Add-ons page with Plugins and Themes tabs. ([#1947](https://github.com/HolyArrs/HolyArrs/issues/1947))
+- Add-ons page with Plugins, Themes, Languages and Indexers tabs. ([#1947](https://github.com/HolyArrs/HolyArrs/issues/1947))
 - Plugins can add an action to a title's menu. ([#1788](https://github.com/HolyArrs/HolyArrs/issues/1788))
 - Plugin pages can open a HolyArrs page. ([#1730](https://github.com/HolyArrs/HolyArrs/issues/1730))
 - The owner can open a plugin page to members and kids. ([#1427](https://github.com/HolyArrs/HolyArrs/issues/1427))
@@ -192,6 +192,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 - arr API keeps tags on a single-title save. ([#1865](https://github.com/HolyArrs/HolyArrs/issues/1865))
 - The home screen app is named HolyArrs. ([#1859](https://github.com/HolyArrs/HolyArrs/issues/1859))
 - Pages no longer mix English into other languages. ([#2053](https://github.com/HolyArrs/HolyArrs/issues/2053))
+- A quick plugin restart no longer hangs. ([#2192](https://github.com/HolyArrs/HolyArrs/issues/2192))
 ### Community plugins
 - [Whisper Subtitles 1.4.4](https://github.com/mandopatriot/whisper-subtitles) by [@mandopatriot](https://github.com/mandopatriot)
 - [Discord 1.2.0](https://github.com/NotCavnfox/holyarrs-discord) by [@NotCavnfox](https://github.com/NotCavnfox)

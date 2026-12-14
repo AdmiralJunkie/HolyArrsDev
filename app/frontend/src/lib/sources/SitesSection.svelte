@@ -1,7 +1,10 @@
 <script lang="ts">
 	// Every built-in site, the added ones marked: one press adds a site, and one that asks for an account opens the add form with it filled in.
 	import { onMount, tick } from 'svelte';
-	import { AddOnHub, flagSvg } from '../plugins/index.ts';
+	import type { Component } from 'svelte';
+	// The add-on hub, add sheet and flags belong to plugins, a higher module, so the page hands them in.
+	let { Hub, Sheet, flagSvg }: { Hub: Component<any, any, any>; Sheet: Component<any, any, any>; flagSvg: (code: string) => string } = $props();
+	let addOpen = $state(false);
 	import Icon from '../ui/Icon.svelte';
 	import LoadError from '../ui/LoadError.svelte';
 	import { SkSettings } from '../ui/sk/index.ts';
@@ -47,7 +50,6 @@
 			const mine = have ? siteTaken(s, have) : undefined;
 			return { key: s.id, name: s.name, about: facts[s.id]?.about || siteFacts(s), mark: s.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), group: t(mine ? 'migrate.added' : 'sources.suggest.notAdded'), fact: host(s.url), installed: !!mine, site: s, mine, now: nowOf(checks[s.id]), check: checks[s.id] };
 		});
-		if (sortBy === 'first') return out;
 		const order: Record<string, number> = { up: 0, limited: 1, unknown: 2, down: 3, open: 0, signup: 1, private: 2 };
 		const val = (i: (typeof out)[number]): string | number =>
 			sortBy === 'has' ? kinds.map((k) => (has(i.site, k.id) ? '0' : '1')).join('') : sortBy === 'lang' ? langsOf(i.key).join(' ') : sortBy === 'proto' ? 'torrent' : sortBy === 'access' ? order[accessOf(i.site)] : sortBy === 'now' ? order[i.now] : i.name.toLowerCase();
@@ -67,30 +69,36 @@
 	]);
 	// The website's fields and choices: Category, Language, Protocol, Access, Status.
 	const drops = $derived([
-		{ id: 'cat', label: t('sources.sites.category'), options: kinds.map((k) => ({ id: k.id, label: k.label })) },
-		{ id: 'lang', label: t('sources.sites.language'), options: [...new Set(sites.flatMap((s) => langsOf(s.id)))].map((c) => ({ id: c, label: langName(c) })).sort((a, b) => a.label.localeCompare(b.label)) },
-		{ id: 'proto', label: t('sources.sites.protocol'), options: (['torrent', 'usenet', 'direct'] as const).map((k) => ({ id: k, label: t(`sources.sites.proto.${k}`) })) },
-		{ id: 'access', label: t('sources.sites.access'), options: [{ id: 'open', label: t('sources.sites.open') }, { id: 'signup', label: t('sources.sites.signup') }, { id: 'private', label: t('sources.sites.private') }] },
-		{ id: 'now', label: t('sources.sites.status'), options: (['up', 'limited', 'down', 'unknown'] as const).map((k) => ({ id: k, label: nowWord(k) })) }
+		{ id: 'cat', label: t('sources.sites.category'), pill: true, icon: 'grid' as const, options: kinds.map((k) => ({ id: k.id, label: k.label, icon: k.icon })) },
+		{ id: 'lang', label: t('sources.sites.language'), pill: true, few: 4, icon: 'globe' as const, options: [...new Set(sites.flatMap((s) => langsOf(s.id)))].map((c) => ({ id: c, label: langName(c), flag: flagOf(c), n: sites.filter((s) => langsOf(s.id).includes(c)).length })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)) },
+		{ id: 'proto', label: t('sources.sites.protocol'), pill: true, icon: 'source' as const, options: (['torrent', 'usenet', 'direct'] as const).map((k) => ({ id: k, label: t(`sources.sites.proto.${k}`), ...(k === 'torrent' ? { path: MAGNET } : { icon: k === 'usenet' ? ('mail' as const) : ('download' as const) }) })) },
+		{ id: 'access', label: t('sources.sites.access'), pill: true, icon: 'key' as const, options: [{ id: 'open', label: t('sources.sites.open'), icon: 'globe' as const }, { id: 'signup', label: t('sources.sites.signup'), icon: 'user' as const }, { id: 'private', label: t('sources.sites.private'), icon: 'key' as const }] },
+		{ id: 'now', label: t('sources.sites.status'), pill: true, icon: 'gauge' as const, options: (['up', 'limited', 'down', 'unknown'] as const).map((k) => ({ id: k, label: nowWord(k), sq: k })) }
 	]);
+	const MAGNET = '<path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0z" /><path d="M5 8h4M15 8h4" />';
+	// The language picked in the filter, so a long row keeps it among its first flags.
+	let pickedLang = '';
+	const firstLangs = (all: string[]) => (all.length <= 4 ? all : pickedLang && all.indexOf(pickedLang) > 2 ? [...all.slice(0, 2), pickedLang] : all.slice(0, 3));
 	function dropFits(i: (typeof items)[number], p: Record<string, string>) {
 		const on = (k: string) => (p[k] ?? 'all') === 'all';
+		pickedLang = on('lang') ? '' : p.lang;
 		return (on('cat') || has(i.site, p.cat)) && (on('lang') || langsOf(i.key).includes(p.lang)) && (on('proto') || p.proto === 'torrent') && (on('access') || accessOf(i.site) === p.access) && (on('now') || i.now === p.now);
 	}
 	function checkTip(i: (typeof items)[number]) {
 		const c = i.check;
 		if (!c) return t('sources.sites.nowTip.unknown');
-		const h = Math.max(0, Math.round((Date.now() - Date.parse(c.at)) / 36e5));
-		return `${nowWord(i.now)} · ${c.code || t('sources.sites.noAnswer')}\n${t('sources.sites.checked', { n: h })}`;
+		const h = Math.floor((Date.now() - Date.parse(c.at)) / 36e5);
+		const when = h < 1 ? t('sources.sites.checkedRecently') : h === 1 ? t('sources.sites.checkedHour') : t('sources.sites.checked', { n: h });
+		return `${nowWord(i.now)} · ${c.code || t('sources.sites.noAnswer')}\n${when}`;
 	}
 	function host(url: string) {
 		return url ? new URL(url).hostname.replace(/^www\d*\./, '') : '';
 	}
 	async function refresh() {
-		const before = JSON.stringify(have);
+		const before = JSON.stringify([have, facts, checks]);
 		await load();
 		if (error) return void toasts.push(error, 'fail');
-		const changed = JSON.stringify(have) !== before;
+		const changed = JSON.stringify([have, facts, checks]) !== before;
 		toasts.push(t(changed ? 'plugins.listUpdated' : 'plugins.listSame'), changed ? 'ok' : 'info');
 	}
 
@@ -129,12 +137,14 @@
 	<div class="sites" data-testid="indexers-list">
 		<div class="cols head">{#each cols as c (c.id)}<button type="button" class={c.id === 'name' ? 'own' : 'c'} class:on={sortBy === c.id} aria-pressed={sortBy === c.id} onclick={() => sortOn(c.id)}>{c.label}<span class="arrow" aria-hidden="true">{sortBy === c.id ? (dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button>{/each}<span></span></div>
 		<ul>
-			{#each shown as i (i.key)}
-				<li class="cols" data-testid="site-row" data-id={i.key}>
+			{#each shown as i (i.key)}{@const all = langsOf(i.key)}{@const few = firstLangs(all)}
+				<!-- The cells with a tooltip sit above the .open button, so a press on them opens the window here; keyboards use the button. -->
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+				<li class="cols" data-testid="site-row" data-id={i.key} onclick={(e) => { if (!(e.target as Element).closest('.st, .open')) show(i); }}>
 					<button type="button" class="open" aria-label={t('plugins.openDetails', { name: i.name })} onclick={() => show(i)}></button>
 					<span class="own"><b>{i.name}</b><span class="about" title={i.about}>{i.about}</span></span>
 					<span class="c kinds">{#each kinds as k (k.id)}{@const on = has(i.site, k.id)}<span class:off={!on} aria-hidden="true" title={k.label}><Icon name={k.icon} size={16} /></span>{#if on}<span class="sr">{k.label}</span>{/if}{/each}</span>
-					<span class="c langs">{#each langsOf(i.key) as c (c)}<span class="lg" title={langName(c)}><svg viewBox="0 0 30 20" aria-hidden="true">{@html flagOf(c)}</svg>{c.toUpperCase()}</span>{:else}<span class="lg">{t('sources.sites.anyLanguage')}</span>{/each}</span>
+					<span class="c langs">{#each few as c (c)}<span class="lg" title={langName(c)}><svg viewBox="0 0 30 20" aria-hidden="true">{@html flagOf(c)}</svg>{c.toUpperCase()}</span>{:else}<span class="lg">{t('sources.sites.anyLanguage')}</span>{/each}{#if all.length > few.length}{@const rest = all.filter((c) => !few.includes(c)).map(langName).join(', ')}<span class="lg more" title={rest} aria-label={rest}>+{all.length - few.length}</span>{/if}</span>
 					<span class="c mid" title={t('sources.sites.proto.torrent')}><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0z" /><path d="M5 8h4M15 8h4" /></svg><span class="sr">{t('sources.sites.proto.torrent')}</span></span>
 					<span class="c mid" title={t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}><Icon name={i.site.key ? 'key' : 'globe'} size={16} /><span class="sr">{t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}</span></span>
 					<span class="c mid" title={checkTip(i)}><span class="sq {i.now}" aria-hidden="true"></span><span class="sr">{nowWord(i.now)}</span></span>
@@ -146,7 +156,7 @@
 {/snippet}
 
 {#if have}
-	<AddOnHub
+	<Hub
 		{items}
 		{action}
 		{list}
@@ -156,17 +166,17 @@
 		{dropFits}
 		bind:sortBy
 		presorted
-		fields={{ search: t('sources.sites.search'), hint: t('sources.sites.searchHint'), count: (n, all) => (n === all ? t('sources.sites.count', { n: all }) : t('sources.sites.countOf', { n, all })) }}
-		match={(i, term) => `${i.name} ${i.about} ${i.site.url}`.toLowerCase().includes(term.toLowerCase())}
-		firstSort={t('sources.suggest.title')}
+		fields={{ count: (n: number, all: number) => (n === all ? t('sources.sites.count', { n: all }) : t('sources.sites.countOf', { n, all })) }}
+		match={(i: (typeof items)[number], term: string) => `${i.name} ${i.about} ${i.site.url}`.toLowerCase().includes(term.toLowerCase())}
 		groupLabel={t('downloads.fact.status')}
 		factLabel={t('settings.sources.address')}
 		search={t('plugins.searchIndexers')}
 		rowid="site-row"
 		testid="indexers"
 		onrefresh={refresh}
-		add={{ label: t('settings.sources.add'), href: to('/settings/sources?add=own') }}
+		add={{ label: t('plugins.addIxTitle'), onclick: () => (addOpen = true) }}
 	/>
+<Sheet bind:open={addOpen} kind="indexer" />
 {:else if error}
 	<LoadError hasData={false} message={error} onretry={load} />
 {:else}
@@ -179,8 +189,9 @@
 	.cols { display: grid; grid-template-columns: minmax(0, 1fr) 128px 128px 72px 60px 56px 96px; align-items: center; gap: var(--s-3); padding: 10px 16px; }
 	.head { padding-block: 12px; color: var(--text-muted); font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
 	.head button { display: inline-flex; gap: 6px; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
-	.head button.c { justify-self: start; }
-	.head button:nth-child(n + 4) { justify-self: center; }
+	/* Every column but Name is centred: heading and values on one axis; the arrow hangs outside the label. */
+	.head button.c { justify-self: center; position: relative; }
+	.head button.c .arrow { position: absolute; left: 100%; padding-left: 3px; }
 	.head button:hover, .head button.on { color: var(--text); }
 	.head button:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 3px; border-radius: 2px; }
 	.arrow { opacity: 0.4; }
@@ -195,9 +206,10 @@
 	.own { min-width: 0; }
 	.own b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-headline); font-size: 15px; }
 	.about { display: block; overflow: hidden; margin-top: 2px; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-	.kinds { display: flex; gap: 8px; }
+	.kinds { display: flex; justify-content: center; gap: 8px; }
 	.kinds .off { opacity: 0.2; }
-	.langs { display: flex; gap: 6px; }
+	.langs { display: flex; justify-content: center; gap: 6px; min-width: 0; overflow: hidden; }
+	.lg { flex: none; }
 	.lg { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 11px; font-weight: 600; }
 	.lg svg { width: 18px; height: 12px; border-radius: 2px; }
 	.mid { display: flex; justify-content: center; color: var(--text-muted); }
@@ -211,11 +223,15 @@
 	@container (max-width: 760px) {
 		.head { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 		.head > span { display: none; }
-		li.cols { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px 12px; padding: 12px 14px; }
-		li .own { grid-column: 1 / -1; }
-		li .kinds { grid-column: 1; grid-row: 2; }
-		li .langs { grid-column: 1; grid-row: 3; }
-		li .mid { grid-row: 2; }
-		li .st { grid-column: 2 / -1; grid-row: 3; }
+		/* Website order: name (Add beside it here), then categories | protocol | access, then languages | status on the right. */
+		li.cols { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 12px; padding: 14px 16px; }
+		li .own { grid-column: 1; grid-row: 1; }
+		li .st { grid-column: 2 / -1; grid-row: 1; align-self: start; }
+		li .kinds, li .langs { grid-column: 1; justify-content: flex-start; }
+		li .kinds { grid-row: 2; }
+		li .langs { grid-row: 3; }
+		li > .mid:nth-child(5) { grid-area: 2 / 2; }
+		li > .mid:nth-child(6) { grid-area: 2 / 3; }
+		li > .mid:nth-child(7) { grid-area: 3 / 2 / auto / -1; justify-content: flex-end; }
 	}
 </style>

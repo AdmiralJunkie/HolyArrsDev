@@ -63,35 +63,57 @@ var siteStatusCache struct {
 	sync.Mutex
 	at   time.Time
 	data map[string]SiteStatus
+	// busy is open while a read is running, else nil.
+	busy chan struct{}
 }
 
-// siteStatuses reads the website's check results, at most once an hour; on a
-// failed read it keeps the last good copy, or gives nothing.
+// siteStatusWait is how long a request waits for the very first read.
+const siteStatusWait = 2 * time.Second
+
+// siteStatuses gives the website's check results, read at most once an hour in
+// the background; on a failed read it keeps the last good copy, or gives nothing.
 func siteStatuses(ctx context.Context) map[string]SiteStatus {
 	c := &siteStatusCache
 	c.Lock()
-	defer c.Unlock()
-	if statusURL == "" || !c.at.IsZero() && time.Since(c.at) < time.Hour {
-		return c.data
+	if statusURL != "" && c.busy == nil && (c.at.IsZero() || time.Since(c.at) >= time.Hour) {
+		c.busy = make(chan struct{})
+		// The answer is for everyone, so leaving the page does not cancel it.
+		go readSiteStatuses(context.WithoutCancel(ctx), statusURL, c.busy)
 	}
-	c.at = time.Now()
+	busy, data := c.busy, c.data
+	c.Unlock()
+	if data != nil || busy == nil {
+		return data
+	}
+	select {
+	case <-busy:
+	case <-ctx.Done():
+	case <-time.After(siteStatusWait):
+	}
+	c.Lock()
+	defer c.Unlock()
+	return c.data
+}
+
+func readSiteStatuses(ctx context.Context, url string, done chan struct{}) {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, statusURL, nil)
-	if err != nil {
-		return c.data
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		c.at = time.Now().Add(-50 * time.Minute) // try again in 10 minutes
-		return c.data
-	}
-	defer resp.Body.Close()
 	var out map[string]SiteStatus
-	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out) != nil {
-		c.at = time.Now().Add(-50 * time.Minute)
-		return c.data
+	ok := false
+	if req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil); err == nil {
+		if resp, err := http.DefaultClient.Do(req); err == nil {
+			defer resp.Body.Close()
+			ok = resp.StatusCode == http.StatusOK && json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out) == nil
+		}
 	}
-	c.data = out
-	return out
+	c := &siteStatusCache
+	c.Lock()
+	defer c.Unlock()
+	if ok {
+		c.at, c.data = time.Now(), out
+	} else {
+		c.at = time.Now().Add(-50 * time.Minute) // try again in 10 minutes
+	}
+	c.busy = nil
+	close(done)
 }
