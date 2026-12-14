@@ -24,3 +24,4 @@ export { default as LargeCard } from './LargeCard.svelte';
 export { default as ListRow } from './ListRow.svelte';
 export { default as AddOnHub } from './AddOnHub.svelte';
 export type { HubItem } from './hub-items.ts';
+export { flagSvg } from './flags.ts';
