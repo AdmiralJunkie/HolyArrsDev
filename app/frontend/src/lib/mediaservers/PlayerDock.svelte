@@ -1,5 +1,5 @@
 <script lang="ts">
-	// HolyArrsDev: the player's controls, design B (the Floating dock): one frosted pill along the bottom with
+	// HolyArrsDev: the player's controls, design B (the Floating dock): one solid pill along the bottom with
 	// Play/Pause (white), back and forward 10 seconds, the time played, the progress bar, the time left, Volume
 	// (a slider opens beside it on hover), Picture in picture where the browser has it (P1), and Full screen.
 	// A show's dock has Episodes (E1) after Volume, which opens the Episodes panel. Subtitles and audio (CC) and
