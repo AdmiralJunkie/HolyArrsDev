@@ -86,7 +86,7 @@
 
 	// Where Alerts reach this person (email, Discord).
 	let emailReady = $state(true);
-	// The Discord name only matters once a Discord place exists; staff can see the places, and a name already set stays shown.
+	// The Discord name only matters once a Discord place exists; staff can see the places, and a name already set stays shown. Members cannot read the places, so they always see the box.
 	let discordPlace = $state(false);
 	let targets = $state<{ email: string; discord_id: string; pushover_key?: string; new_episodes?: boolean }>({ email: '', discord_id: '', pushover_key: '', new_episodes: true });
 	// Follow: everything I follow. Library titles, movies and shows not in it yet (by TMDB id, named here), and albums. `unfollow` is the address that stops one.
@@ -463,7 +463,7 @@
 			<div class="txt"><label for="tg-email">{t('accounts.account.email')}</label><span class="hint">{emailReady ? t('accounts.account.emailNeeds') : t('accounts.account.emailNot')}</span></div>
 			<div class="ctl"><input id="tg-email" class="input" type="email" bind:value={targets.email} autocomplete="email" placeholder={t('accounts.account.emailPlaceholder')} disabled={!emailReady && !targets.email} /></div>
 		</div>
-		{#if discordPlace || targets.discord_id}
+		{#if discordPlace || targets.discord_id || !session.can('settings')}
 		<div class="srow">
 			<div class="txt"><label for="tg-discord">{t('accounts.account.discord')}</label><span class="hint" title={t('accounts.account.discordTip')}>{t('accounts.account.discordHint')}</span></div>
 			<div class="ctl"><input id="tg-discord" class="input mono" inputmode="numeric" bind:value={targets.discord_id} autocomplete="off" placeholder={t('accounts.account.discordPlaceholder')} /></div>
