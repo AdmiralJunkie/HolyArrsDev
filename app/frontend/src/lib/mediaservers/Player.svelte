@@ -716,7 +716,10 @@
 	@keyframes player-in { from { opacity: 0; } }
 	/* The video always fills the player: never moved, resized, transformed or filtered. A hardware-decoded picture
 	   (remuxed HEVC) can go black or freeze under a transform on Windows Chrome and Edge, and on Android leaving full
-	   size swaps the decoder's surface, which froze it. Anything shown at the end of an episode lies over it. */
+	   size swaps the decoder's surface, which froze it. Anything shown at the end of an episode lies over it.
+	   Nothing over it blurs the picture (no backdrop blur): an HDR video on Android goes to the screen as its own
+	   layer, and a blur over it made the browser keep switching to drawing it itself, flashing the inner screen of a
+	   foldable. The controls use solid backgrounds instead, as the TV app does. */
 	.video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 	/* The title (PlayerTitle) top left; it and the dock fade together while playing untouched. A soft shade from
 	   the top keeps the logo and words readable over a bright picture. */

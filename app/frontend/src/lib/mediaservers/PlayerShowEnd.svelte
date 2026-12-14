@@ -24,7 +24,7 @@
 </div>
 
 <style>
-	.show-end { position: absolute; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); z-index: 1; width: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; }
+	.show-end { position: absolute; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); z-index: 1; width: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: rgb(18 18 26 / 74%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; }
 	small { font: 500 12px/1.3 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
 	b { font: 600 17px/1.3 var(--font-ui); }
 	.count { font: 400 13px/1.4 var(--font-ui); opacity: 0.72; font-variant-numeric: tabular-nums; }

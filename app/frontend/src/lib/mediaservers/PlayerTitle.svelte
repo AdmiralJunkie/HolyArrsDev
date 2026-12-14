@@ -72,7 +72,7 @@
 <style>
 	.ptitle { display: flex; align-items: flex-start; gap: 18px; min-width: 0; max-width: 100%; }
 	/* U2: the dock's round frosted button. */
-	.back { pointer-events: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid rgb(255 255 255 / 12%); background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #fff; cursor: pointer; }
+	.back { pointer-events: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid rgb(255 255 255 / 12%); background: rgb(18 18 26 / 74%); color: #fff; cursor: pointer; }
 	.back:hover { background: rgb(40 40 52 / 70%); }
 	.back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.words { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding-top: 2px; }
@@ -85,7 +85,7 @@
 	/* U6: phones (upright, or sideways and short): a bare arrow with a shadow, and everything smaller. */
 	@media (max-width: 640px), (max-height: 500px) {
 		.ptitle { gap: 4px; }
-		.back { border: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 70%)); }
+		.back { border: 0; background: transparent; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 70%)); }
 		.back:hover { background: rgb(255 255 255 / 14%); }
 		.words { gap: 6px; padding-top: 7px; }
 		.logo { max-width: min(260px, 52vw); max-height: 40px; }

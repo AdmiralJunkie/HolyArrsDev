@@ -116,7 +116,7 @@
 	   width inside it, centred, so nothing reflows while the frame narrows. */
 	/* Where the dock sits and how tall it is, shared with the bubble over the bar, which lies just above it. */
 	.dockbox { display: contents; --dock-b: calc(env(safe-area-inset-bottom, 0px) + 28px); --dock-h: 62px; }
-	.dock { --w: min(1000px, calc(100cqw - 32px - var(--side, 0px))); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: calc(50% - var(--side, 0px) / 2); bottom: var(--dock-b); transform: translateX(-50%); width: var(--w); height: var(--dock-h); box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease); }
+	.dock { --w: min(1000px, calc(100cqw - 32px - var(--side, 0px))); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: calc(50% - var(--side, 0px) / 2); bottom: var(--dock-b); transform: translateX(-50%); width: var(--w); height: var(--dock-h); box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 74%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease); }
 	.dock.stub { width: var(--stub-w); }
 	.dock.quiet, .dock.quiet .row, .dock.quiet .skipb, .dock.quiet .lab { transition: none; }
 	.dock.sliding, .dock.sliding .skipb { transition: none; }

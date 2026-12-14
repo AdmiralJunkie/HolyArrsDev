@@ -27,7 +27,7 @@
 </div>
 
 <style>
-	.next-card { position: absolute; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); width: 320px; box-sizing: border-box; display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: rgb(18 18 26 / 58%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgb(255 255 255 / 12%); color: #fff; }
+	.next-card { position: absolute; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); width: 320px; box-sizing: border-box; display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: rgb(18 18 26 / 74%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; }
 	.next-card { transition: opacity 0.25s; }
 	.faded { opacity: 0; pointer-events: none; }
 	@media (prefers-reduced-motion: reduce) { .next-card { transition: none; } }
