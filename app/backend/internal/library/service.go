@@ -37,6 +37,14 @@ const (
 
 // Service runs the library's Jobs and the work behind the API.
 type Service struct {
+	// adoptGate keeps a rescan of a Library folder and the adopting of one
+	// folder apart: they run on separate workers, and a rescan seeing a title
+	// half adopted records its files as found before adoption takes them.
+	adoptGateOnce sync.Once
+	adoptGate     chan struct{}
+	// rescanPaused is set by tests only.
+	rescanPaused func(stage string)
+
 	Store    *database.Store
 	Queue    *jobs.Queue
 	Metadata metadata.Provider
@@ -56,6 +64,10 @@ type Service struct {
 	ImageServer string
 	// SavePath is the Downloader save folder named at start, for health checks.
 	SavePath string
+	// OwnedOn names the media servers holding a movie or show in a library
+	// counted as owned (mediaservers.OwnedOn); automatic adds skip such a
+	// title (#1067). Nil checks none.
+	OwnedOn func(ctx context.Context, kind string, ids map[string]string) ([]string, error)
 	// AnimeNames gives an anime's other titles (AniList romaji, English,
 	// native) by kind (movie, show) and TMDB id, kept as the Title's aliases
 	// so Library search and release matching find them; nil or none: no

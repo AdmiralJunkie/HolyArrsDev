@@ -191,6 +191,7 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 	}
 	h := &hooks.Handlers{Reg: reg, ValidScope: accounts.ValidPluginScope}
 	if a.s.Plugins != nil {
+		h.Name = a.s.Plugins.DisplayName
 		h.HostOK = a.s.Plugins.LinkHostOK // widget rows may link to the websites the owner approved
 	}
 	if a.s.Auth != nil {
@@ -217,6 +218,13 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 	if a.s.Alerts != nil {
 		h.Notify = a.s.Alerts.SendPlugin
 	}
+	h.Access = func(plugin, page string) (string, bool) {
+		if a.s.Plugins == nil {
+			return "", false
+		}
+		v := a.s.Plugins.PageAccess(plugin)[page]
+		return v.For, v.Kids
+	}
 	h.BridgeAllowed = func(plugin string, who webserver.Caller, r *http.Request) error {
 		_, pattern := m.Handler(r)
 		return accounts.PluginBridgeAllowed(accounts.PluginTokenScopes(plugin), who, pattern)
@@ -226,7 +234,9 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 		if len(scopes) == 0 {
 			return nil, errors.New("the plugin is not running")
 		}
-		who := webserver.Caller{Via: "plugin", PluginID: plugin, Name: "plugin " + plugin, Scopes: scopes}
+		viewer, _ := webserver.From(r.Context())
+		_, pattern := m.Handler(r)
+		who := accounts.PluginPageCaller(plugin, scopes, viewer, pattern)
 		rec := httptest.NewRecorder()
 		accounts.Gate(m).ServeHTTP(rec, r.WithContext(webserver.ContextWith(r.Context(), who)))
 		return rec.Result(), nil

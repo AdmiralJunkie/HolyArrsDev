@@ -9,6 +9,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 )
@@ -108,7 +109,7 @@ func (a *Web) storeRatio(downloaderID int64, hash string) *float64 {
 	if hash == "" {
 		return nil
 	}
-	j, ok := a.DLSync.Store.Current(downloaderID).Items[strings.ToLower(hash)]
+	j, ok := a.DLSync.Store.Item(downloaderID, strings.ToLower(hash))
 	if !ok {
 		return nil
 	}
@@ -122,7 +123,8 @@ func (a *Web) storeSize(downloaderID int64, hash string) int64 {
 	if hash == "" {
 		return 0
 	}
-	return a.DLSync.Store.Current(downloaderID).Items[strings.ToLower(hash)].Size
+	j, _ := a.DLSync.Store.Item(downloaderID, strings.ToLower(hash))
+	return j.Size
 }
 
 // storeLive marks one of HolyArrs' own finished torrents still seeding, and
@@ -132,7 +134,7 @@ func (a *Web) storeLive(r *DownloadRow) {
 	if r.Hash == "" || r.Protocol != "torrent" {
 		return
 	}
-	j, ok := a.DLSync.Store.Current(r.DownloaderID).Items[strings.ToLower(r.Hash)]
+	j, ok := a.DLSync.Store.Item(r.DownloaderID, strings.ToLower(r.Hash))
 	if !ok {
 		return
 	}
@@ -141,6 +143,23 @@ func (a *Web) storeLive(r *DownloadRow) {
 	}
 	if j.ContentPath != "" {
 		r.Path = j.ContentPath
+	}
+}
+
+// storeLabels gives one of HolyArrs' own downloads the category and tags its
+// client has it under now, from the reader's snapshot.
+func (a *Web) storeLabels(r *DownloadRow, downloaderID int64, externalID string) {
+	if a.DLSync == nil || externalID == "" {
+		return
+	}
+	j, ok := a.DLSync.Store.Item(downloaderID, externalID)
+	if !ok {
+		if low := strings.ToLower(externalID); low != externalID {
+			j, ok = a.DLSync.Store.Item(downloaderID, low)
+		}
+	}
+	if ok {
+		r.Category, r.Tags = j.Category, j.Tags
 	}
 }
 
@@ -243,7 +262,9 @@ func (a *Web) MatchLinkOnly(ctx context.Context, downloaderID int64, key, name, 
 		return "", 0, err
 	}
 	added := false
-	if titleID == 0 && a.autoAddOn(ctx) {
+	// While an import from the old apps runs it waits: the import brings
+	// the title with its files, and a suggestion is matched again later.
+	if titleID == 0 && a.autoAddOn(ctx) && !parts.ImportRunning(ctx, db) {
 		// downloads_auto_add: add it the normal way (default folder and
 		// pick rules, no search; the files are already in the client).
 		// ensureTitle reuses a copy added before a restart, so never twice.
