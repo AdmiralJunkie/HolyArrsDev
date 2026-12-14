@@ -266,6 +266,8 @@ test('accessibility: the list, the remove sheet and a copy in the editor with Ad
 	await sheet.getByRole('button', { name: 'Remove', exact: true }).click();
 	await expect(row('Standard copy')).toHaveCount(0);
 	await more('Standard', 'Make a copy');
+	// Wait for the editor: the list's own trait windows also hold a Name field.
+	await expect(page).toHaveURL(/\/settings\/pick-rules\/new\?from=\d+$/);
 	await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Standard copy');
 	await openAdvanced(page);
 	// The save bar rises in (opacity from 0); check its colours once it has settled.
