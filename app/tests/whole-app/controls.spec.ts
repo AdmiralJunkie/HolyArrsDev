@@ -140,7 +140,7 @@ test('both screens at phone width, and accessibility', async ({ browser }) => {
 	const phone = await ctx.newPage();
 	await signIn(phone, owner());
 	for (const [path, heading] of [
-		['/settings/parts', 'Parts'],
+		['/settings/parts', 'Features'],
 		['/welcome', 'What do you use?']
 	]) {
 		await phone.goto(path);
