@@ -195,8 +195,8 @@
 		width: min(380px, calc(100vw - 32px));
 		pointer-events: none;
 	}
-	/* Inside an open window the top right holds its close button, so the toasts sit at the bottom centre of the screen instead. */
-	.toasts.in-win { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+	/* Inside an open window the top right holds its close button and the bottom its answer buttons (a toast there sat over them, and hovering it to click held it there), so the toasts sit at the top centre of the screen instead. */
+	.toasts.in-win { top: calc(16px + env(safe-area-inset-top, 0px)); right: auto; left: 50%; transform: translateX(-50%); bottom: auto; }
 	@media (max-width: 767px) {
 		.toasts { left: 12px; right: 12px; width: auto; top: calc(var(--topbar, 56px) + 8px + env(safe-area-inset-top, 0px)); }
 		/* A full-screen window on a phone keeps its answer buttons at the bottom; drop in under its top controls. */
