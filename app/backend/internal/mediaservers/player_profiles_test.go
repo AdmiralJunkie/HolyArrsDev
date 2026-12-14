@@ -65,8 +65,8 @@ func TestPlayerProfilesRemux(t *testing.T) {
 			t.Fatalf("codec profiles %s\nmissing %s", cp, want)
 		}
 	}
-	if strings.Contains(cp, "DOVI") {
-		t.Fatal("Dolby Vision stays a transcode")
+	if strings.Contains(cp, "|DOVI|") || strings.Contains(cp, "DOVIWithEL") {
+		t.Fatal("Dolby Vision without an HDR base layer stays a transcode")
 	}
 	dp := profileJSON(t, directPlayProfiles(c))
 	if !strings.Contains(dp, `"VideoCodec":"h264,hevc,av1"`) || !strings.Contains(dp, `"AudioCodec":"opus","Container":"webm","Type":"Video","VideoCodec":"av1,vp9"`) {
