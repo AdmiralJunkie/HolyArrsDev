@@ -54,7 +54,7 @@ func (a *Auth) inviteMediaServers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, m := range plex {
-		v := inviteMediaView{mediaServerView: mediaServerView{m.ID, m.Name, m.Kind}, Libraries: []AccountLibrary{}}
+		v := inviteMediaView{mediaServerView: mediaServerView{ID: m.ID, Name: m.Name, Kind: m.Kind}, Libraries: []AccountLibrary{}}
 		if libs, err := a.plexSections(r.Context(), m.ID); err != nil {
 			log.Printf("auth: libraries of %s: %v", m.Name, err)
 			v.Error = "the plex server did not answer"
