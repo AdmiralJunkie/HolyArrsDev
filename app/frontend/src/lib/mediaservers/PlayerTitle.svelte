@@ -25,16 +25,25 @@
 		const id = setTimeout(() => (waited = true), 2500);
 		return () => clearTimeout(id);
 	});
+	// A dark logo's white copy, drawn once on a canvas (a blob address, let go with the logo).
+	let white = $state<string | null>(null);
 	$effect(() => {
 		void logo;
 		failed = false;
 		dark = false;
+		return () => {
+			if (white) URL.revokeObjectURL(white);
+			white = null;
+		};
 	});
 	const shown = $derived(logo && !failed ? logo : null);
 	const showName = $derived(!shown && (known || waited || failed));
 
 	// Dark logos vanish on a dark picture, so they turn white (as on the title page): a tiny canvas tells black from light.
+	// The white copy is drawn rather than made by a CSS filter. Over an HDR video on Android a filtered layer
+	// flashed as the controls came and went. Nothing here has a filter or a drop shadow for the same reason.
 	function checkDark(img: HTMLImageElement) {
+		if (white) return;
 		try {
 			const c = document.createElement('canvas');
 			c.width = 48;
@@ -51,9 +60,31 @@
 				lit += (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
 			}
 			dark = seen > 20 && lit / seen < 0.22;
+			if (dark) whiten(img);
 		} catch {
 			dark = false;
 		}
+	}
+
+	function whiten(img: HTMLImageElement) {
+		const w = img.naturalWidth;
+		const h = img.naturalHeight;
+		if (!w || !h) return;
+		const c = document.createElement('canvas');
+		const k = Math.min(1, 840 / w, 168 / h);
+		c.width = Math.max(1, Math.round(w * k));
+		c.height = Math.max(1, Math.round(h * k));
+		const g = c.getContext('2d');
+		if (!g) return;
+		g.drawImage(img, 0, 0, c.width, c.height);
+		g.globalCompositeOperation = 'source-in';
+		g.fillStyle = '#fff';
+		g.fillRect(0, 0, c.width, c.height);
+		const from = img.src;
+		c.toBlob((b) => {
+			if (!b || img.src !== from || white) return;
+			white = URL.createObjectURL(b);
+		});
 	}
 </script>
 
@@ -61,7 +92,7 @@
 	<button bind:this={button} type="button" class="back" aria-label={t('mediaservers.player.close')} title={t('mediaservers.player.close')} onclick={onclose} data-testid="player-close"><Icon name="back" size={22} /></button>
 	<div class="words">
 		{#if shown}
-			<img class="logo" class:dark src={shown} alt={name} decoding="async" onload={(e) => checkDark(e.currentTarget as HTMLImageElement)} onerror={() => (failed = true)} data-testid="player-logo" />
+			<img class="logo" class:dark src={white ?? shown} alt={name} decoding="async" onload={(e) => checkDark(e.currentTarget as HTMLImageElement)} onerror={() => (failed = true)} data-testid="player-logo" />
 		{:else if showName}
 			<span class="name" dir="auto" data-testid="player-name">{name}</span>
 		{/if}
@@ -77,15 +108,14 @@
 	.back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.words { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding-top: 2px; }
 	/* The logo keeps its own shape within a box: wide ones by width, tall ones by height. */
-	.logo { display: block; width: auto; height: auto; max-width: min(420px, 38vw); max-height: clamp(44px, 9vh, 84px); object-fit: contain; object-position: left center; filter: drop-shadow(0 2px 12px rgb(0 0 0 / 50%)); }
-	.logo.dark { filter: brightness(0) invert(1) drop-shadow(0 2px 12px rgb(0 0 0 / 50%)); }
+	.logo { display: block; width: auto; height: auto; max-width: min(420px, 38vw); max-height: clamp(44px, 9vh, 84px); object-fit: contain; object-position: left center; }
 	/* U5: no logo: the whole name, large, wrapping onto more lines rather than cut off. */
 	.name { max-width: min(620px, 60vw); font: 700 clamp(22px, 2.6vw, 34px) / 1.12 var(--font-ui); letter-spacing: -0.01em; text-shadow: 0 1px 3px rgb(0 0 0 / 75%); overflow-wrap: anywhere; }
 	.ep { max-width: min(620px, 60vw); font: 500 15px/1.3 var(--font-ui); color: rgb(255 255 255 / 86%); text-shadow: 0 1px 3px rgb(0 0 0 / 75%); }
-	/* U6: phones (upright, or sideways and short): a bare arrow with a shadow, and everything smaller. */
+	/* U6: phones (upright, or sideways and short): a bare arrow (the top shade behind it keeps it clear), and everything smaller. */
 	@media (max-width: 640px), (max-height: 500px) {
 		.ptitle { gap: 4px; }
-		.back { border: 0; background: transparent; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 70%)); }
+		.back { border: 0; background: transparent; }
 		.back:hover { background: rgb(255 255 255 / 14%); }
 		.words { gap: 6px; padding-top: 7px; }
 		.logo { max-width: min(260px, 52vw); max-height: 40px; }
