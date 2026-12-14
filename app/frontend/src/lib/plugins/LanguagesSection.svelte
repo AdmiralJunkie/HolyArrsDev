@@ -1,20 +1,19 @@
-<!-- The Languages tab of Add-ons: one tile per language with its own Install or Remove. English is built in; any
-     number of packs can be installed or removed at any time, and installed ones show in the language picker. -->
+<!-- The Languages tab of Add-ons: every language with its own Install or Remove. Any number
+     of packs can be installed or removed at any time, and installed ones show in the language picker. -->
 <script lang="ts">
 	import { t, type Locale } from '#lib/core/i18n/i18n.svelte.ts';
 	import { listLanguages, installLanguage, removeLanguage, packs, type LanguageRow } from '#lib/core/i18n/language-packs.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { message } from '#lib/core/api.ts';
-	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import { api, message } from '#lib/core/api.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { topLanguages } from '#lib/accounts/index.ts';
+	import AddOnHub from './AddOnHub.svelte';
 	import { englishName, languageAction, matchLanguage, ownName, sortLanguageRows } from './languages.ts';
-	import { tick } from 'svelte';
 
-	let { term = '', count = $bindable({ shown: 0, total: 0 }) }: { term?: string; count?: { shown: number; total: number } } = $props();
 
 	let rows = $state<LanguageRow[]>([]);
 	let loaded = $state(false);
@@ -24,11 +23,14 @@
 	// The order is set when the page opens, so a card doesn't jump away from the button just pressed.
 	let order = $state<Locale[]>([]);
 	const byCode = $derived(new Map(rows.map((r) => [r.code, r])));
-	const shown = $derived(order.map((c) => byCode.get(c)).filter((r): r is LanguageRow => !!r && matchLanguage(r.code, term)));
-	const packRows = $derived(rows.filter((r) => r.code !== 'en'));
-	$effect(() => {
-		count = { shown: shown.length, total: rows.length };
-	});
+	const sizeOf = (r: LanguageRow) => (r.size ? t('plugins.languageSize', { n: Math.max(1, Math.round(r.size / 1024)) }) : '');
+	const stateOf = (r: LanguageRow) => t(r.state === 'built_in' ? 'plugins.languageBuiltIn' : r.state === 'installed' ? 'plugins.languageInstalled' : r.state === 'failed' ? 'plugins.languageFailed' : 'plugins.stateNotInstalled');
+	const items = $derived(
+		order
+			.map((c) => byCode.get(c))
+			.filter((r): r is LanguageRow => !!r)
+			.map((r) => ({ key: r.code, name: ownName(r.code), about: englishName(r.code), mark: r.code.split('-')[0].toUpperCase(), group: stateOf(r), fact: sizeOf(r), installed: r.state === 'built_in' || r.state === 'installed', lang: r.code, row: r }))
+	);
 	// The row's button is swapped (Install <-> Remove) when its state changes; put focus back on the new one.
 	// Busy buttons stay focusable (aria-disabled), so focus never falls to the page meanwhile.
 	async function refocus(code: Locale) {
@@ -43,7 +45,12 @@
 		} catch (err) {
 			error = message(err);
 		}
-		if (!order.length) order = sortLanguageRows(rows).map((r) => r.code);
+		if (!order.length) {
+			// Installed first, then the most used, then the rest.
+			const has = (r: LanguageRow) => r.state === 'built_in' || r.state === 'installed';
+			const rank = (r: LanguageRow) => (has(r) ? 0 : topLanguages.includes(r.code) ? 1 : 2);
+			order = sortLanguageRows(rows).sort((a, b) => rank(a) - rank(b)).map((r) => r.code);
+		}
 		loaded = true;
 	}
 	async function add(code: Locale) {
@@ -65,67 +72,47 @@
 		await load();
 		await refocus(code);
 	}
+	// The owner's Refresh fetches the signed lists now, as on Plugins.
+	async function refresh() {
+		const before = JSON.stringify(rows);
+		try {
+			if (owner) await api.post('/plugins/refresh');
+			await load();
+			if (error) throw new Error(error);
+			const changed = JSON.stringify(rows) !== before;
+			toasts.push(t(changed ? 'plugins.listUpdated' : 'plugins.listSame'), changed ? 'ok' : 'info');
+		} catch {
+			toasts.push(t('plugins.refreshFailed'), 'fail');
+		}
+	}
 	onMount(load);
 </script>
 
-<div class="langs" data-testid="plugins-languages">
-	{#if !loaded}
-		<SkSettings rows={2} />
-	{:else if !rows.length}
-		<LoadError hasData={false} message={error} onretry={load} />
-	{:else if !shown.length}
-		<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} />
-	{:else}
-		<p class="lead small muted">{t('plugins.languagesIntro')} {t('plugins.languagePacksAbout', { n: packRows.length, i: packRows.filter((r) => r.state === 'installed').length })}</p>
-		<ul class="ltiles">
-			{#each shown as r (r.code)}
-				{@const name = ownName(r.code)}
-				{@const wait = packs.busy === r.code || r.state === 'installing'}
-				<li class="ltile" data-testid="language-row" data-code={r.code}>
-					<span class="nm">
-						<span class="own" lang={r.code} dir="auto">{name}</span>
-						<span class="en muted">{englishName(r.code)}{#if r.size}{' · '}{t('plugins.languageSize', { n: Math.max(1, Math.round(r.size / 1024)) })}{/if}</span>
-					</span>
-					<span class="act">
-						{#if r.state === 'built_in'}
-							<span class="st muted">{t('plugins.languageBuiltIn')}</span>
-						{:else if r.state === 'installed'}
-							<span class="st ok" title={t('plugins.languageInstalled')}><Icon name="check" size={14} /><span class="sr-only">{t('plugins.languageInstalled')}</span></span>
-							{#if owner}<button type="button" class="get ic plain" aria-label={t('plugins.removeName', { name })} title={t('plugins.remove')} aria-disabled={removing === r.code} onclick={() => drop(r.code)} data-testid="language-remove">{#if removing === r.code}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="x" size={14} />{/if}</button>{/if}
-						{:else}
-							{#if r.state === 'failed'}<span class="st bad" title={t('plugins.languageFailed')}><Icon name="info" size={14} /><span class="sr-only">{t('plugins.languageFailed')}</span></span>{/if}
-							<button type="button" class="get ic" aria-label={r.state === 'failed' ? t('accounts.language.retry') : t('plugins.installName', { name })} title={t(r.state === 'failed' ? 'accounts.language.retry' : 'plugins.install')} aria-disabled={wait} onclick={() => add(r.code)} data-testid="language-install">{#if wait}<span class="spin" aria-hidden="true"></span>{:else}<Icon name={r.state === 'failed' ? 'refresh' : 'plus'} size={15} />{/if}</button>
-						{/if}
-					</span>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-</div>
+{#snippet action(i: (typeof items)[number])}
+	{@const r = i.row}
+	{@const wait = packs.busy === r.code || r.state === 'installing'}
+	{#if r.state === 'built_in'}<span class="get step"><Icon name="check" size={14} />{t('plugins.languageBuiltIn')}</span>
+	{:else if r.state === 'installed'}{#if owner}<button type="button" class="get" aria-label={t('plugins.removeName', { name: i.name })} aria-disabled={removing === r.code} onclick={() => drop(r.code)} data-testid="language-remove">{#if removing === r.code}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="x" size={14} />{/if}{t('plugins.remove')}</button>{/if}
+	{:else}<button type="button" class="get" aria-label={r.state === 'failed' ? t('accounts.language.retry') : t('plugins.installName', { name: i.name })} aria-disabled={wait} onclick={() => add(r.code)} data-testid="language-install">{#if wait}<span class="spin" aria-hidden="true"></span>{:else}<Icon name={r.state === 'failed' ? 'refresh' : 'plus'} size={14} />{/if}{t(r.state === 'failed' ? 'accounts.language.retry' : 'plugins.install')}</button>{/if}
+{/snippet}
 
-<style>
-	.langs { container-type: inline-size; }
-	.lead { margin: 0 0 var(--s-4); }
-	/* As many across as fit, 1 on a phone. */
-	.ltiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 6px; }
-	.ltile { display: flex; align-items: center; gap: var(--s-2); min-width: 0; min-height: 40px; padding: 3px 4px 3px 12px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
-	.nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-	/* Names are never cut short: a long one wraps inside its cell. */
-	.own { font-size: 14px; line-height: 1.2; font-weight: 600; letter-spacing: normal; color: var(--text); overflow-wrap: anywhere; }
-	.en { font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
-	.act { flex: none; display: flex; align-items: center; gap: 4px; }
-	.st { display: inline-flex; align-items: center; gap: 4px; font: var(--t-footnote); white-space: nowrap; }
-	.st.ok { color: var(--ok, var(--text)); }
-	.st.bad { color: var(--fail); }
-	.get { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 var(--s-3); border: 0; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text); font: var(--t-footnote); font-weight: 600; cursor: pointer; white-space: nowrap; }
-	.get:hover:not([aria-disabled='true']) { filter: brightness(1.08); }
-	.get[aria-disabled='true'] { cursor: default; opacity: 0.6; }
-	.get:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
-	.get.plain { background: none; box-shadow: 0 0 0 1px var(--line); }
-	/* Icon buttons: 32px with a mouse, 44px to tap. */
-	.get.ic { min-width: 32px; min-height: 32px; width: 32px; height: 32px; padding: 0; }
-	@media (pointer: coarse), (max-width: 600px) { .get.ic { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } }
-	.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: lspin 0.8s linear infinite; }
-	@keyframes lspin { to { transform: rotate(1turn); } }
-	@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s; } }
-</style>
+{#if !loaded}
+	<SkSettings rows={2} />
+{:else if !rows.length}
+	<LoadError hasData={false} message={error} onretry={load} />
+{:else}
+	<AddOnHub
+		{items}
+		{action}
+		chips={[{ id: 'top', label: t('accounts.language.top') }]}
+		fits={(i) => topLanguages.includes(i.key)}
+		match={(i, term) => matchLanguage(i.key, term)}
+		firstSort={t('accounts.language.top')}
+		groupLabel={t('downloads.fact.status')}
+		factLabel={t('downloads.fact.size')}
+		search={t('plugins.searchLanguages')}
+		rowid="language-row"
+		testid="languages"
+		onrefresh={refresh}
+	/>
+{/if}

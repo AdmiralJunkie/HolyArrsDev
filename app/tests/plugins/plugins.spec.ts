@@ -1152,10 +1152,18 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
 		await page.waitForTimeout(400);
 		await page.screenshot({ path: test.info().outputPath(`languages-tab-${width}.png`) });
 		// No language name or sub-line is ever cut short.
-		const cut = await page.locator('[data-testid=language-row] .own, [data-testid=language-row] .en').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis').map((e) => e.textContent));
+		const cut = await page.locator('[data-testid=language-row] .pname, [data-testid=language-row] .one').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent));
 		expect(cut, 'cut-off language names').toEqual([]);
-		await noSidewaysScroll(page);
-		await page.locator('input[placeholder="Search"]:visible').fill('german');
+		// The same three views as Plugins and Themes, from the same filter menu.
+		for (const [name, box] of [['List', 'languages-list'], ['Large', 'languages-grid'], ['Cards', 'languages-grid']] as const) {
+			await page.getByTestId('languages-filter').getByRole('button').click();
+			await page.getByRole('menuitemradio', { name, exact: true }).or(page.getByRole('menuitemcheckbox', { name, exact: true })).or(page.getByRole('menuitem', { name, exact: true })).first().click();
+			await expect(page.getByTestId(box)).toBeVisible();
+			await page.waitForTimeout(300);
+			await page.screenshot({ path: test.info().outputPath(`languages-${name}-${width}.png`) });
+			await noSidewaysScroll(page);
+		}
+		await page.locator('input[placeholder="Search languages"]:visible').fill('german');
 		await expect(rows).toHaveCount(1);
 		await expect(rows).toContainText('Deutsch');
 		await page.context().close();
@@ -1174,17 +1182,25 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
 		await page.goto('/add-ons');
 		await page.getByTestId('addons-tabs').getByRole('link', { name: 'Indexers' }).click();
 		await expect(page).toHaveURL(/\/add-ons\/indexers$/);
-		const row = (id: string) => page.locator(`[data-testid=site-row][data-site="${id}"]`);
+		const row = (id: string) => page.locator(`[data-testid=site-row][data-id="${id}"]`);
 		await expect(row('yts').getByRole('link')).toHaveAttribute('href', /\/settings\/sources\/4$/);
 		await row('knaben').getByRole('button', { name: 'Add Knaben' }).click();
 		await expect(row('knaben').getByRole('link', { name: 'Knaben: Added' })).toBeFocused();
 		expect(sent.map((x) => x.site)).toEqual(['knaben']);
 		await page.waitForTimeout(400);
 		await page.screenshot({ path: test.info().outputPath(`indexers-tab-${width}.png`) });
-		await noSidewaysScroll(page);
-		await page.locator('input[placeholder="Search"]:visible').fill('nyaa');
+		// The same three views as Plugins and Themes, from the same filter menu.
+		for (const [name, box] of [['List', 'indexers-list'], ['Large', 'indexers-grid'], ['Cards', 'indexers-grid']] as const) {
+			await page.getByTestId('indexers-filter').getByRole('button').click();
+			await page.getByRole('menuitemradio', { name, exact: true }).or(page.getByRole('menuitemcheckbox', { name, exact: true })).or(page.getByRole('menuitem', { name, exact: true })).first().click();
+			await expect(page.getByTestId(box)).toBeVisible();
+			await page.waitForTimeout(300);
+			await page.screenshot({ path: test.info().outputPath(`indexers-${name}-${width}.png`) });
+			await noSidewaysScroll(page);
+		}
+		await page.locator('input[placeholder="Search Indexers"]:visible').fill('nyaa');
 		await expect(page.getByTestId('site-row')).toHaveCount(1);
-		await page.locator('input[placeholder="Search"]:visible').fill('');
+		await page.locator('input[placeholder="Search Indexers"]:visible').fill('');
 		// A site that asks for an account opens the add form with it filled in.
 		await row('iptorrents').getByRole('link', { name: 'Add IPTorrents' }).click();
 		await expect(page.locator('#so-site')).toHaveValue('iptorrents');

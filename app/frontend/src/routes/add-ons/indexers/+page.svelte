@@ -1,15 +1,11 @@
 <!-- Add-ons › Indexers: the sites HolyArrs can search by itself, each added with one press. -->
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import { pluginScope } from '#lib/core/search-field.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import { SitesSection } from '#lib/sources/index.ts';
 	import AddOnsTabs from '../AddOnsTabs.svelte';
-	import AddOnFind from '../AddOnFind.svelte';
 	import '../../(frame)/settings-content.css';
-
-	let count = $state({ shown: 0, total: 0 });
 </script>
 
 <svelte:head><title>{t('core.settings.sources.label')} · {t('plugins.title')} · HolyArrs</title></svelte:head>
@@ -17,8 +13,7 @@
 {#if session.s.role === 'owner'}
 	<AddOnsTabs />
 	<div data-testid="addons-indexers">
-		<AddOnFind shown={count.shown} total={count.total} testid="indexers-find" />
-		<SitesSection term={pluginScope.term} bind:count />
+		<SitesSection />
 	</div>
 {:else}
 	<EmptyState icon="shield" title={t('plugins.title')} text={t('plugins.ownerOnly')} />

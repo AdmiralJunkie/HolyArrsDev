@@ -104,6 +104,8 @@
 		// Add-ons › Indexers links here for a site that asks for an account: its form opens filled in.
 		const site = page.url.searchParams.get('add');
 		if (site && builtInSites.some((x) => x.id === site)) pickAccountSite(site);
+		// Its + button opens an empty form.
+		else if (site === 'own') startAdd();
 		load();
 		void loadLimits();
 		loadDownloaders();

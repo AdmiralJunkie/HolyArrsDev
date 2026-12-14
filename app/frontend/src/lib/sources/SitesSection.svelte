@@ -1,40 +1,46 @@
 <script lang="ts">
 	// Every built-in site, the added ones marked: one press adds a site, and one that asks for an account opens the add form with it filled in.
 	import { onMount, tick } from 'svelte';
-	import Button from '../ui/Button.svelte';
-	import EmptyState from '../ui/EmptyState.svelte';
+	import { AddOnHub } from '../plugins/index.ts';
+	import Icon from '../ui/Icon.svelte';
 	import LoadError from '../ui/LoadError.svelte';
-	import SegmentedControl from '../ui/SegmentedControl.svelte';
 	import { SkSettings } from '../ui/sk/index.ts';
 	import { api } from '../core/api.ts';
 	import { t } from '../core/i18n/i18n.svelte.ts';
 	import { to } from '../core/paths.ts';
 	import { plainMessage } from '../core/settings.ts';
+	import { toasts } from '../core/toasts.svelte.ts';
 	import { addSite, siteFacts } from './add-site.ts';
 	import { allSites, siteFits, siteTaken, type SiteFilter } from './api.ts';
 	import type { SourceView } from './types.ts';
-
-	let { term = '', count = $bindable({ shown: 0, total: 0 }) }: { term?: string; count?: { shown: number; total: number } } = $props();
 
 	// null until the Sources are read, so an added site never shows Add first.
 	let have = $state<SourceView[] | null>(null);
 	let error = $state('');
 	let adding = $state('');
-	let filter = $state<SiteFilter>('all');
-	let list = $state<HTMLElement>();
 	const sites = allSites();
-	const words = $derived(term.trim().toLocaleLowerCase());
-	const shown = $derived(sites.filter((s) => siteFits(s, filter) && (!words || s.name.toLocaleLowerCase().includes(words) || s.url.toLowerCase().includes(words))));
-	const filters = $derived<{ value: SiteFilter; label: string }[]>([
-		{ value: 'all', label: t('sources.suggest.all') },
-		{ value: 'movie', label: t('settings.sources.movies') },
-		{ value: 'tv', label: t('settings.sources.tvShows') },
-		{ value: 'music', label: t('settings.sources.music') },
-		{ value: 'anime', label: t('sources.suggest.anime') }
+	const items = $derived(
+		sites.map((s) => {
+			const mine = have ? siteTaken(s, have) : undefined;
+			return { key: s.id, name: s.name, about: siteFacts(s), mark: s.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), group: t(mine ? 'migrate.added' : 'sources.suggest.notAdded'), fact: host(s.url), installed: !!mine, site: s, mine };
+		})
+	);
+	const filters = $derived<{ id: SiteFilter; label: string }[]>([
+		{ id: 'movie', label: t('settings.sources.movies') },
+		{ id: 'tv', label: t('settings.sources.tvShows') },
+		{ id: 'music', label: t('settings.sources.music') },
+		{ id: 'anime', label: t('sources.suggest.anime') }
 	]);
-	$effect(() => {
-		count = { shown: shown.length, total: sites.length };
-	});
+	function host(url: string) {
+		return url ? new URL(url).hostname.replace(/^www\d*\./, '') : '';
+	}
+	async function refresh() {
+		const before = JSON.stringify(have);
+		await load();
+		if (error) return void toasts.push(error, 'fail');
+		const changed = JSON.stringify(have) !== before;
+		toasts.push(t(changed ? 'plugins.listUpdated' : 'plugins.listSame'), changed ? 'ok' : 'info');
+	}
 
 	async function load() {
 		try {
@@ -54,43 +60,34 @@
 		adding = '';
 		// The pressed button is replaced; focus stays on the same site.
 		await tick();
-		list?.querySelector<HTMLElement>(`[data-site="${id}"] :is(a, button)`)?.focus();
+		document.querySelector<HTMLElement>(`[data-testid="site-row"][data-id="${id}"] .st :is(a, button)`)?.focus();
 	}
 </script>
 
+{#snippet action(i: (typeof items)[number])}
+	{#if i.mine}<a class="get step" href={to(`/settings/sources/${i.mine.id}`)} aria-label="{i.name}: {t('migrate.added')}"><Icon name="check" size={14} />{t('migrate.added')}</a>
+	{:else if i.site.key}<a class="get" href={to(`/settings/sources?add=${i.key}`)} aria-label="{t('plugins.add')} {i.name}"><Icon name="plus" size={14} />{t('plugins.add')}</a>
+	{:else}<button type="button" class="get" aria-disabled={!!adding} onclick={() => add(i.key)} aria-label="{t('plugins.add')} {i.name}">{#if adding === i.key}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="plus" size={14} />{/if}{t('plugins.add')}</button>{/if}
+{/snippet}
+
 {#if have}
-	<div class="filter"><SegmentedControl size="sm" wrap options={filters} bind:value={filter} label={t('sources.suggest.filter')} testid="site-filter" /></div>
-	{#if shown.length}
-		<ul class="sites" bind:this={list} data-testid="sites-list">
-			{#each shown as s (s.id)}
-				{@const mine = siteTaken(s, have)}
-				<li data-testid="site-row" data-site={s.id}>
-					<span class="nm"><b dir="auto">{s.name}</b><small>{siteFacts(s)}</small></span>
-					{#if mine}
-						<Button size="sm" variant="plain" icon="check" href={to(`/settings/sources/${mine.id}`)} aria-label="{s.name}: {t('migrate.added')}">{t('migrate.added')}</Button>
-					{:else if s.key}
-						<Button size="sm" icon="plus" href={to(`/settings/sources?add=${s.id}`)} aria-label="{t('plugins.add')} {s.name}">{t('plugins.add')}</Button>
-					{:else}
-						<Button size="sm" icon="plus" busy={adding === s.id} disabled={!!adding && adding !== s.id} onclick={() => add(s.id)} aria-label="{t('plugins.add')} {s.name}">{t('plugins.add')}</Button>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	{:else}
-		<EmptyState icon="search" title={t('discover.catalog.nothingMatches')} />
-	{/if}
+	<AddOnHub
+		{items}
+		{action}
+		chips={filters}
+		fits={(i, f) => siteFits(i.site, f as SiteFilter)}
+		match={(i, term) => `${i.name} ${i.site.url}`.toLowerCase().includes(term.toLowerCase())}
+		firstSort={t('sources.suggest.title')}
+		groupLabel={t('downloads.fact.status')}
+		factLabel={t('settings.sources.address')}
+		search={t('plugins.searchIndexers')}
+		rowid="site-row"
+		testid="indexers"
+		onrefresh={refresh}
+		add={{ label: t('settings.sources.add'), href: to('/settings/sources?add=own') }}
+	/>
 {:else if error}
 	<LoadError hasData={false} message={error} onretry={load} />
 {:else}
 	<SkSettings rows={2} />
 {/if}
-
-<style>
-	.filter { margin-block-end: var(--s-4); }
-	.sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
-	li { display: flex; align-items: center; gap: var(--s-3); min-width: 0; min-height: 60px; padding: 8px 10px 8px 14px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
-	.nm { flex: 1; min-width: 0; display: grid; gap: 2px; }
-	b { font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-	small { color: var(--text-muted); font: var(--t-footnote); overflow-wrap: anywhere; }
-	li :global(.ui-btn) { flex: none; }
-</style>

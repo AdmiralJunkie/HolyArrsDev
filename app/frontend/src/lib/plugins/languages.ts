@@ -33,5 +33,5 @@ export function matchLanguage(code: string, term: string): boolean {
 
 /** The Install or Remove button in a language's card, to take focus back after the card changes. */
 export function languageAction(root: ParentNode, code: string): HTMLElement | null {
-	return root.querySelector<HTMLElement>(`[data-testid="language-row"][data-code="${code.replace(/[^a-z0-9-]/gi, "")}"] button`);
+	return root.querySelector<HTMLElement>(`[data-testid="language-row"][data-id="${code.replace(/[^a-z0-9-]/gi, "")}"] .st button`);
 }

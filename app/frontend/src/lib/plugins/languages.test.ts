@@ -34,7 +34,7 @@ describe('language search and focus', () => {
 		const seen: string[] = [];
 		const root = { querySelector: (sel: string) => (seen.push(sel), null) } as unknown as ParentNode;
 		expect(languageAction(root, 'pt-br')).toBeNull();
-		expect(seen[0]).toContain('[data-code="pt-br"]');
+		expect(seen[0]).toContain('[data-id="pt-br"]');
 		expect(seen[0]).toContain('button');
 	});
 });
