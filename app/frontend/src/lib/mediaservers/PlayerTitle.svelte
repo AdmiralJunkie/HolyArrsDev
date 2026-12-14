@@ -1,6 +1,6 @@
 <!--
 	HolyArrsDev: the player's title, top left (design U2, with U5 and U6). The title's own logo stands in for its
-	name, as Fladder and the title page show it, beside a round frosted back button like the dock's. A title with
+	name, as Fladder and the title page show it, beside a round solid back button like the dock's. A title with
 	no logo shows its whole name in large type, wrapping rather than cut off (U5). On a phone the back button is a
 	bare arrow and everything is smaller (U6). The episode line sits under either.
 -->
@@ -71,7 +71,7 @@
 
 <style>
 	.ptitle { display: flex; align-items: flex-start; gap: 18px; min-width: 0; max-width: 100%; }
-	/* U2: the dock's round frosted button. */
+	/* U2: the dock's round solid button. */
 	.back { pointer-events: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid rgb(255 255 255 / 12%); background: rgb(18 18 26 / 74%); color: #fff; cursor: pointer; }
 	.back:hover { background: rgb(40 40 52 / 70%); }
 	.back:focus-visible { outline: none; box-shadow: var(--focus-ring); }

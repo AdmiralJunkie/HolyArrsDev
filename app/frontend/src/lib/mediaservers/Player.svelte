@@ -750,7 +750,7 @@
 	.pip-back { display: inline-flex; align-items: center; gap: 8px; height: 44px; margin-top: 4px; padding: 0 20px 0 14px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 600 15px/1 var(--font-ui); cursor: pointer; }
 	.pip-back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (prefers-reduced-motion: reduce) { .top, .dock-wrap { transition: none; } .spin { animation-duration: 2.4s; } }
-	/* Next episode: the close button's frosted look, as a pill on the right. */
+	/* Next episode: the close button's solid look, as a pill on the right. */
 	.note { position: absolute; margin: 0; padding: 0 24px; text-align: center; font: var(--t-body); }
 	.failed, .ask { display: grid; gap: 16px; justify-items: center; max-width: 480px; }
 	.ask { background: rgb(0 0 0 / 0.7); padding: 24px; border-radius: 16px; }
