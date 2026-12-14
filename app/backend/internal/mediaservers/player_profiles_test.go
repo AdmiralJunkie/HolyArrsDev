@@ -58,7 +58,7 @@ func TestPlayerProfilesRemux(t *testing.T) {
 	}
 	cp := profileJSON(t, codecProfiles(c))
 	for _, want := range []string{
-		`{"Codec":"hevc","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"10"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR|HDR10|HDR10Plus|HLG"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"2160"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoProfile","Value":"main|main 10"}],"Type":"Video"}`,
+		`{"Codec":"hevc","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"10"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR|HDR10|HDR10Plus|HLG"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"2160"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoProfile","Value":"main|main 10"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoLevel","Value":"153"}],"Type":"Video"}`,
 		`{"Codec":"av1","Conditions":[{"Condition":"LessThanEqual","IsRequired":false,"Property":"VideoBitDepth","Value":"8"},{"Condition":"EqualsAny","IsRequired":false,"Property":"VideoRangeType","Value":"SDR"},{"Condition":"LessThanEqual","IsRequired":false,"Property":"Height","Value":"1080"}],"Type":"Video"}`,
 	} {
 		if !strings.Contains(cp, want) {
@@ -121,5 +121,22 @@ func TestPlayerRemuxRequest(t *testing.T) {
 	}
 	if first := profileJSON(t, b[0]["DeviceProfile"]); !strings.Contains(first, `"DirectPlayProfiles":[{"AudioCodec":"aac","Container":"mp4,m4v","Type":"Video","VideoCodec":"h264,hevc"}]`) {
 		t.Fatalf("direct profile: %s", first)
+	}
+}
+
+// A 4K Blu-ray's HEVC is level 5.1 (153): without the browser's level Jellyfin
+// caps the stream at 5.0 (150) when it starts and transcodes instead of copying.
+func TestPlayerProfilesHEVCLevel(t *testing.T) {
+	for _, c := range []struct {
+		limit codecLimit
+		want  string
+	}{
+		{codecLimit{Height: 2160, Bits: 10, HDR: true}, `"Property":"VideoLevel","Value":"153"`},
+		{codecLimit{Height: 1080, Bits: 8}, `"Property":"VideoLevel","Value":"120"`},
+	} {
+		cp := profileJSON(t, codecProfiles(browserCan{Video: []string{"h264", "hevc"}, Limits: map[string]codecLimit{"hevc": c.limit}}))
+		if !strings.Contains(cp, c.want) {
+			t.Errorf("%+v: %s", c.limit, cp)
+		}
 	}
 }
