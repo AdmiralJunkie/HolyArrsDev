@@ -12,9 +12,11 @@ test.describe.configure({ mode: 'serial', timeout: 120_000 });
 const lib = join(tmp, 'restyle-library');
 let page: Page;
 
-function put(folder: string, name: string) {
+// size: a bigger stand-in, so a folder's main video is the biggest, as on a real disk
+// (the biggest video becomes the File; equal sizes would leave it to name order).
+function put(folder: string, name: string, size = 64) {
 	mkdirSync(join(lib, folder, name, '..'), { recursive: true });
-	writeFileSync(join(lib, folder, name), 'stand-in '.repeat(64));
+	writeFileSync(join(lib, folder, name), 'stand-in '.repeat(size));
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -22,7 +24,7 @@ test.beforeAll(async ({ browser }) => {
 	put('Garnet Sextant (2013)', 'Garnet.Sextant.2013.1080p.WEB-DL.H264-HOLYARRS.mkv');
 	put('Garnet Sextant (2013)', 'poster.jpg');
 	put('Garnet Sextant (2013)', 'Extras/making of.mkv');
-	put('Tamarind Quay (2013)', 'Tamarind.Quay.2013.720p.BluRay.x264-OLD.mkv');
+	put('Tamarind Quay (2013)', 'Tamarind.Quay.2013.720p.BluRay.x264-OLD.mkv', 128);
 	put('Tamarind Quay (2013)', 'Old copy/Tamarind.Quay.2013.480p.DVDRip.mkv');
 	page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 	await signIn(page, owner());
@@ -65,7 +67,10 @@ test('Jellyfin style, then Rename files renames the folder with its extras', asy
 	expect(existsSync(join(lib, moved()!, 'Extras', 'making of.mkv'))).toBe(true);
 	expect(existsSync(join(lib, 'Garnet Sextant (2013)'))).toBe(false);
 	// Tamarind Quay holds two videos: its folder keeps its name.
-	expect(readdirSync(join(lib, 'Tamarind Quay (2013)')).sort()).toEqual(['Old copy', 'Tamarind.Quay.2013.720p.BluRay.x264-OLD.mkv']);
+	// Its File is renamed where it is; the other video stays untouched.
+	expect(readdirSync(join(lib, 'Tamarind Quay (2013)')).sort()).toEqual(['Old copy', expect.stringMatching(/^Tamarind Quay \(2013\) \[tmdbid-\d+\].*\.mkv$/)]);
+	expect(readdirSync(join(lib, 'Tamarind Quay (2013)', 'Old copy'))).toEqual(['Tamarind.Quay.2013.480p.DVDRip.mkv']);
+	expect(readdirSync(lib).filter((d) => d.startsWith('Tamarind Quay (2013) ['))).toEqual([]);
 
 	// The folder-extras run before this one left Marble Comet in a {quality}
 	// folder whose Extras video a scan has since noted: it moves too, whole.

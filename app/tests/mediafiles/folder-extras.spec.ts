@@ -13,9 +13,11 @@ test.describe.configure({ mode: 'serial' });
 const lib = join(tmp, 'extras-library');
 let page: Page;
 
-function put(folder: string, name: string) {
+// size: a bigger stand-in, so a folder's main video is the biggest, as on a real disk
+// (the biggest video becomes the File; equal sizes would leave it to name order).
+function put(folder: string, name: string, size = 64) {
 	mkdirSync(join(lib, folder, name, '..'), { recursive: true });
-	writeFileSync(join(lib, folder, name), 'stand-in '.repeat(64));
+	writeFileSync(join(lib, folder, name), 'stand-in '.repeat(size));
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -25,7 +27,7 @@ test.beforeAll(async ({ browser }) => {
 	put('Marble Comet (2014)', 'poster.jpg');
 	put('Marble Comet (2014)', 'Extras/making of.mkv');
 	put('Marble Comet (2014)', 'notes.txt');
-	put('Cinder Waltz (2012)', 'Cinder.Waltz.2012.720p.BluRay.x264-OLD.mkv');
+	put('Cinder Waltz (2012)', 'Cinder.Waltz.2012.720p.BluRay.x264-OLD.mkv', 128);
 	put('Cinder Waltz (2012)', 'Old copy/Cinder.Waltz.2012.480p.DVDRip.mkv');
 	page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 	await signIn(page, owner());
