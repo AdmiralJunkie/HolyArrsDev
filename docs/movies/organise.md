@@ -175,7 +175,7 @@ When HolyArrs did not download the file, so there is no download name, both give
 | `{release}` | `[www.UIndex.org] - Heat.1995.1080p.BluRay.x264-GRP` | `Heat.1995.1080p.BluRay.x264-GRP.mkv` |
 | `{release_torrent}` | `[www.UIndex.org] - Copper.Valley.S01.1080p.WEB-GRP` | `Copper.Valley.S01E02.1080p.WEB-GRP.mkv` |
 
-A group tag such as `[SubsPlease]` is not a site, so it stays. New in 1.3.33: files named before keep their name until you run **Rename files**.
+A group tag such as `[SubsPlease]` is not a site, so it stays. New in 1.4.0: files named before keep their name until you run **Rename files**.
 
 A bracket whose words are all empty drops out: `[imdbid-{imdb}]` without an IMDb id leaves nothing.
 A bracket shared by two words, as in Radarr's `{[Mediainfo AudioCodec}{ Mediainfo AudioChannels]}`, stays closed when one is empty: `[FLAC]`. When the release name has no audio codec, channels or HDR kind, the import and **Rename files** read them from the file, so a mono file is named `[FLAC 1.0]`.
