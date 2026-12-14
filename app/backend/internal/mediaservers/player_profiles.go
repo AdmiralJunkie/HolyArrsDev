@@ -146,6 +146,9 @@ func codecProfiles(c browserCan) []any {
 				profiles = "main|main 10"
 			}
 			conds = append(conds, cond("EqualsAny", "VideoProfile", profiles))
+			if l.Height > 0 {
+				conds = append(conds, cond("LessThanEqual", "VideoLevel", hevcLevel(l)))
+			}
 		}
 		out = append(out, map[string]any{"Type": "Video", "Codec": v, "Conditions": conds})
 	}
@@ -175,6 +178,18 @@ func dvRanges(dv, codec string) string {
 		return "|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid"
 	}
 	return ""
+}
+
+// hevcLevel is the highest HEVC level the browser decodes, from the size it
+// passed (player-caps.ts asks for 4K as level 5.1, L153, and 1080p as level
+// 4, L120, as Jellyfin's web app does). Without it Jellyfin plans a copy but
+// its stream start caps HEVC at level 5.0 (150) and refuses to copy a 4K
+// Blu-ray (level 5.1), encoding the whole picture again instead.
+func hevcLevel(l codecLimit) string {
+	if l.Height >= 2160 {
+		return "153"
+	}
+	return "120"
 }
 
 // videoReasons are Jellyfin's transcode reasons that mean the picture itself
