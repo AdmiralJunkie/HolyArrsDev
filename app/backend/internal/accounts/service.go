@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
@@ -186,18 +187,6 @@ type failure struct {
 	last time.Time
 }
 
-// sameHostRedirect stops Go's http.Client from copying X-Plex-Token across
-// redirects to a different host or a different scheme.
-func sameHostRedirect(req *http.Request, via []*http.Request) error {
-	if len(via) >= 10 {
-		return errors.New("stopped after 10 redirects")
-	}
-	if len(via) > 0 && (!strings.EqualFold(req.URL.Host, via[0].URL.Host) || !strings.EqualFold(req.URL.Scheme, via[0].URL.Scheme)) {
-		return http.ErrUseLastResponse
-	}
-	return nil
-}
-
 // New makes Auth and loads its settings.
 func New(s *database.Store, opt Options) *Auth {
 	a := &Auth{s: s, now: opt.Now, hash: normalHash, fails: map[string]*failure{}, hosts: map[string]bool{"localhost": true},
@@ -211,9 +200,9 @@ func New(s *database.Store, opt Options) *Auth {
 	if a.http == nil {
 		a.http = &http.Client{Timeout: 15 * time.Second}
 	}
-	plex := *a.http
+	plex := *a.http // its calls carry X-Plex-Token
 	if plex.CheckRedirect == nil {
-		plex.CheckRedirect = sameHostRedirect
+		plex.CheckRedirect = outbound.SameOriginRedirect
 	}
 	a.http = &plex
 	server := *a.http

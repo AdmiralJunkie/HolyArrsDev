@@ -54,7 +54,7 @@ func TestOutsideRedirectBlocksCrossHostAndSchemeChange(t *testing.T) {
 
 	// Cross-host redirect must stop before reaching evil.
 	var out map[string]any
-	status, err := a.fetch(ctx, http.MethodGet, origin.URL+"/cross", map[string]string{"X-Plex-Token": "secret-token"}, nil, &out)
+	status, err := a.fetch(ctx, http.MethodGet, origin.URL+"/cross", map[string]string{"X-Plex-Token": "PLEX_TOKEN"}, nil, &out)
 	if err != nil {
 		t.Fatalf("cross-host fetch err: %v", err)
 	}
@@ -68,20 +68,20 @@ func TestOutsideRedirectBlocksCrossHostAndSchemeChange(t *testing.T) {
 	// Scheme downgrade on the same host must also stop.
 	httpsURL, _ := url.Parse("https://plex.tv/api/v2/user")
 	httpURL, _ := url.Parse("http://plex.tv/api/v2/user")
-	if err := sameHostRedirect(&http.Request{URL: httpURL}, []*http.Request{{URL: httpsURL}}); err != http.ErrUseLastResponse {
+	if err := a.http.CheckRedirect(&http.Request{URL: httpURL}, []*http.Request{{URL: httpsURL}}); err != http.ErrUseLastResponse {
 		t.Fatalf("scheme downgrade err = %v, want http.ErrUseLastResponse", err)
 	}
 
 	// Same-host, same-scheme redirect succeeds and keeps the header.
 	out = nil
-	status, err = a.fetch(ctx, http.MethodGet, origin.URL+"/same", map[string]string{"X-Plex-Token": "secret-token"}, nil, &out)
+	status, err = a.fetch(ctx, http.MethodGet, origin.URL+"/same", map[string]string{"X-Plex-Token": "PLEX_TOKEN"}, nil, &out)
 	if err != nil {
 		t.Fatalf("same-host fetch err: %v", err)
 	}
 	if status != http.StatusOK || out["user"] != "ok" {
 		t.Fatalf("same-host status=%d out=%v", status, out)
 	}
-	if got, _ := sameHostToken.Load().(string); got != "secret-token" {
-		t.Fatalf("same-host token = %q, want secret-token", got)
+	if got, _ := sameHostToken.Load().(string); got != "PLEX_TOKEN" {
+		t.Fatalf("same-host token = %q, want PLEX_TOKEN", got)
 	}
 }
