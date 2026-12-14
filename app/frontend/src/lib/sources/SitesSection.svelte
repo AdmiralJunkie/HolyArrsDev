@@ -26,7 +26,8 @@
 		{ id: 'movie', icon: 'film', label: t('settings.sources.movies') },
 		{ id: 'tv', icon: 'tv', label: t('settings.sources.tvShows') },
 		{ id: 'music', icon: 'music', label: t('settings.sources.music') },
-		{ id: 'anime', icon: 'sparkle', label: t('sources.suggest.anime') }
+		{ id: 'book', icon: 'book', label: t('sources.sites.books') },
+		{ id: 'game', icon: 'gamepad', label: t('sources.sites.games') }
 	] as const);
 	const items = $derived(
 		sites.map((s) => {
@@ -88,9 +89,9 @@
 					<button type="button" class="open" aria-label={t('plugins.openDetails', { name: i.name })} onclick={() => show(i)}></button>
 					<span class="pic" aria-hidden="true">{i.mark}</span>
 					<span class="own">{i.name}</span>
-					<span class="c kinds">{#each kinds as k (k.id)}{@const on = siteFits(i.site, k.id)}<span class:off={!on} aria-hidden="true" title={k.label}><Icon name={k.icon} size={16} /></span>{#if on}<span class="sr">{k.label}</span>{/if}{/each}</span>
+					<span class="c kinds">{#each kinds as k (k.id)}{@const on = (i.site.kinds as readonly string[]).includes(k.id)}<span class:off={!on} aria-hidden="true" title={k.label}><Icon name={k.icon} size={16} /></span>{#if on}<span class="sr">{k.label}</span>{/if}{/each}</span>
 					<span class="c langs">{#each spoken[i.key] ?? ['en'] as c (c)}<span class="lg"><svg viewBox="0 0 30 20" aria-hidden="true">{@html flagOf(c)}</svg>{c.toUpperCase()}</span>{/each}</span>
-					<span class="c muted"><Icon name={i.site.key ? 'key' : 'globe'} size={14} />{t(i.site.key ? 'sources.suggest.account' : 'sources.sites.open')}</span>
+					<span class="c muted"><Icon name={i.site.key ? 'lock' : 'globe'} size={14} />{t(i.site.key ? 'sources.sites.private' : 'sources.sites.open')}</span>
 					<span class="c muted addr">{i.fact}</span>
 					<span class="st">{@render action(i)}</span>
 				</li>
@@ -125,7 +126,7 @@
 <style>
 	.sites { display: grid; gap: 4px; padding: 4px; }
 	ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-	.cols { display: grid; grid-template-columns: 32px minmax(0, 1.6fr) 120px minmax(120px, 1fr) minmax(0, 1fr) minmax(0, 1fr) 96px; align-items: center; gap: var(--s-3); padding: 0 12px 0 14px; }
+	.cols { display: grid; grid-template-columns: 32px minmax(0, 1.6fr) 150px minmax(150px, 1fr) minmax(0, 1fr) minmax(0, 1fr) 96px; align-items: center; gap: var(--s-3); padding: 0 12px 0 14px; }
 	.head { color: var(--text-muted); font: var(--t-footnote); }
 	li { position: relative; min-height: 50px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
 	li:hover { background: var(--surface-2); }
@@ -142,6 +143,6 @@
 	.lg svg { width: 18px; height: 12px; border-radius: 2px; }
 	.muted { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); font-size: 13px; }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-	@container (max-width: 800px) { .cols { grid-template-columns: 32px minmax(0, 1fr) 120px 96px; } .c:not(.kinds), .addr { display: none; } }
+	@container (max-width: 800px) { .cols { grid-template-columns: 32px minmax(0, 1fr) 150px 96px; } .c:not(.kinds), .addr { display: none; } }
 	@container (max-width: 480px) { .cols { grid-template-columns: 32px minmax(0, 1fr) auto; } .kinds, .head { display: none; } }
 </style>
