@@ -73,7 +73,7 @@ test('Settings > Subtitles: English and Spanish become the default languages; th
 	await expect(editor.getByTestId('wish-row')).toHaveCount(2);
 	await page.locator('#def-lang-0').selectOption('en');
 	await page.locator('#def-lang-1').selectOption('es');
-	await openAdvanced(page);
+	await openAll(page);
 	await expect(page.getByLabel('Pass mark for episodes')).toHaveValue('90');
 	await expect(page.getByLabel('Pass mark for movies')).toHaveValue('70');
 	await page.getByTestId('pass-mark-help').locator('summary').click();
@@ -91,7 +91,7 @@ test('Settings > Subtitles: English and Spanish become the default languages; th
 	await page.reload();
 	await expect(page.locator('#def-lang-0')).toHaveValue('en');
 	await expect(page.locator('#def-lang-1')).toHaveValue('es');
-	await openAdvanced(page);
+	await openAll(page);
 	await expect(page.getByLabel('Files per run, at most')).toHaveValue('50');
 	await expect(page.locator('#slow-down')).not.toBeChecked();
 	await expect(page.locator('#hi-suffix')).toHaveValue('sdh');
