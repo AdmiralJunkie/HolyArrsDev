@@ -188,7 +188,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 - the home screen app is named HolyArrs. ([#1859](https://github.com/HolyArrs/HolyArrs/issues/1859))
 - pages no longer mix English into other languages. ([#2053](https://github.com/HolyArrs/HolyArrs/issues/2053))
 ### Community plugins
-- [Whisper Subtitles 1.4.2](https://github.com/mandopatriot/whisper-subtitles) by [@mandopatriot](https://github.com/mandopatriot)
+- [Whisper Subtitles 1.4.4](https://github.com/mandopatriot/whisper-subtitles) by [@mandopatriot](https://github.com/mandopatriot)
 - [Discord 1.2.0](https://github.com/NotCavnfox/holyarrs-discord) by [@NotCavnfox](https://github.com/NotCavnfox)
 - [Navidrome Now Playing](https://github.com/sysdumped/holyarrs-navidrome) by [@sysdumped](https://github.com/sysdumped)
 - [Music Checks](https://github.com/futureaeons/holyarrs-music-checks) by [@futureaeons](https://github.com/futureaeons)

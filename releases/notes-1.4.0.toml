@@ -9,7 +9,7 @@ security = [
   "Built with Go 1.27.5 and golang.org/x/net 0.64.0, which fix eight security advisories. (#2098)",
 ]
 community_plugins = [
-  {name = "Whisper Subtitles 1.4.2", repo = "https://github.com/mandopatriot/whisper-subtitles", github = "mandopatriot"},
+  {name = "Whisper Subtitles 1.4.4", repo = "https://github.com/mandopatriot/whisper-subtitles", github = "mandopatriot"},
   {name = "Discord 1.2.0", repo = "https://github.com/NotCavnfox/holyarrs-discord", github = "NotCavnfox"},
   {name = "Navidrome Now Playing", repo = "https://github.com/sysdumped/holyarrs-navidrome", github = "sysdumped"},
   {name = "Music Checks", repo = "https://github.com/futureaeons/holyarrs-music-checks", github = "futureaeons"},
