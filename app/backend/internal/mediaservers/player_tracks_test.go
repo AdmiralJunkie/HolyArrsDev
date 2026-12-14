@@ -32,11 +32,14 @@ func (ts *trackServer) serve(w http.ResponseWriter, r *http.Request) bool {
 		ts.bodies = append(ts.bodies, body)
 		ts.mu.Unlock()
 		audio, sub, frDelivery := 1, 3, "External"
-		if v, ok := body["AudioStreamIndex"].(float64); ok {
-			audio = int(v)
-		}
-		if v, ok := body["SubtitleStreamIndex"].(float64); ok {
-			sub = int(v)
+		// As Jellyfin: picked tracks count only for the media source named.
+		if body["MediaSourceId"] == "mv-9" {
+			if v, ok := body["AudioStreamIndex"].(float64); ok {
+				audio = int(v)
+			}
+			if v, ok := body["SubtitleStreamIndex"].(float64); ok {
+				sub = int(v)
+			}
 		}
 		if sub == 4 {
 			frDelivery = "Encode"
@@ -149,7 +152,7 @@ func TestPlayerTracks(t *testing.T) {
 	// Another audio track, the French subtitles and 4 Mbps: asked for, and the subtitles come burned in.
 	s = startTracks(t, me, w.title, `{"start_ticks":900000000,"transcode":true,"audio":2,"subtitle":4,"max_bitrate":4000000}`)
 	b := ts.asked()[len(ts.asked())-1]
-	if b["AudioStreamIndex"] != float64(2) || b["SubtitleStreamIndex"] != float64(4) || b["MaxStreamingBitrate"] != float64(4000000) {
+	if b["AudioStreamIndex"] != float64(2) || b["SubtitleStreamIndex"] != float64(4) || b["MaxStreamingBitrate"] != float64(4000000) || b["MediaSourceId"] != "mv-9" {
 		t.Fatalf("asked: %v", b)
 	}
 	if !s.Tracks.Burned || s.Tracks.AudioIndex != 2 || s.Tracks.SubtitleIndex != 4 || s.Tracks.MaxBitrate != 4000000 {

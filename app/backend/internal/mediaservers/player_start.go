@@ -58,8 +58,14 @@ type playbackInfo struct {
 }
 
 // withTracks adds the audio and subtitle tracks asked for to a PlaybackInfo
-// request (none: the server picks, from the person's profile).
+// request (none: the server picks, from the person's profile). Jellyfin takes
+// AudioStreamIndex and SubtitleStreamIndex only for the media source named by
+// MediaSourceId (MediaInfoHelper.SetDeviceSpecificData), so it goes with them;
+// without it a picked track was dropped for the person's default.
 func withTracks(req map[string]any, want playWant) map[string]any {
+	if (want.audio != nil || want.subtitle != nil) && want.source != "" {
+		req["MediaSourceId"] = want.source
+	}
 	if want.audio != nil {
 		req["AudioStreamIndex"] = *want.audio
 	}
@@ -487,6 +493,7 @@ func jellyfinOpen(ctx context.Context, w http.ResponseWriter, tg playerTarget, p
 func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget, ps *playSession, want playWant) (mediaSource, bool) {
 	in := ps.in
 	base := strings.TrimRight(tg.server.URL, "/")
+	want.source = tg.item
 	var answered mediaSource
 	// Played as it is when the browser can (step 4), else transcoded.
 	if req := directRequest(in.AccountID, want); req != nil && !want.transcode {

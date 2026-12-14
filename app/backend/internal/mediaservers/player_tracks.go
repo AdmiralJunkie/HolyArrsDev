@@ -47,6 +47,7 @@ type playWant struct {
 	audio     *int       // the audio track (the server's stream index); nil: the server's pick
 	subtitle  *int       // the subtitle track, -1 none; nil: the server's pick
 	like      *trackLike // the tracks the episode before used (a show's next episode)
+	source    string     // the item on the server, sent with picked tracks (Jellyfin ignores them without it)
 }
 
 // directCap is the most a file played as it is may use.
