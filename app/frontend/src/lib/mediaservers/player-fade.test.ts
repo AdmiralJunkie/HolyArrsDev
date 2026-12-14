@@ -32,3 +32,10 @@ describe('the still test switch', () => {
 		expect(readFileSync(new URL('./player-fade.ts', import.meta.url), 'utf8')).toMatch(/if \(typeof document === 'undefined' \|\| stillPlayer\(\)\) return;/);
 	});
 });
+
+describe('the page under the player', () => {
+	it('is hidden while the player is open, and the player shows itself', () => {
+		const p = readFileSync(new URL('./Player.svelte', import.meta.url), 'utf8');
+		expect(p).toMatch(/:global\(html:has\(\[data-holyarrs-player\]\) body\) \{ visibility: hidden; \}\s*\.player \{ visibility: visible; \}/);
+	});
+});
