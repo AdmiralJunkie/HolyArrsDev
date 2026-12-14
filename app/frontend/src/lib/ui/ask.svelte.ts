@@ -1,9 +1,9 @@
 // In-app yes/no question for Remove, Restore, Stop and similar actions, in place of the browser's own confirm() box.
-// `yes` names the action on the button ("Remove", "Restore"); `danger` paints it red for actions that lose something;
+// `yes` names the action on the button ("Remove", "Restore"); `danger` paints it red for actions that lose something.
+// `no` names the second button; resolve gets true (yes), false (the second button) or null (the sheet closed).
 // `warn` adds a line in red under the question for what else it will do (HolyArrsDev).
-export type AskOptions = { yes?: string; no?: string; danger?: boolean; warn?: string; center?: boolean };
-// resolve gets true (yes), false (the second button) or null (the sheet closed).
-type Asked = { message: string; yes?: string; no?: string; danger: boolean; warn?: string; center?: boolean; resolve: (said: boolean | null) => void };
+export type AskOptions = { yes?: string; no?: string; danger?: boolean; center?: boolean; warn?: string };
+type Asked = { message: string; yes?: string; no?: string; danger: boolean; center?: boolean; warn?: string; resolve: (said: boolean | null) => void };
 
 export const asking = $state<{ now: Asked | null }>({ now: null });
 
@@ -15,12 +15,12 @@ export function ask(message: string, opts: AskOptions = {}): Promise<boolean> {
 	});
 }
 
-// HolyArrsDev: like ask, for a question whose second button is an action of its own (opts.no, e.g. "Restore partly
+// like ask, for a question whose second button is an action of its own (opts.no, e.g. "Restore partly
 // kept"): resolves true (yes), false (that button) or null (the sheet closed: do neither).
 export function choose(message: string, opts: AskOptions = {}): Promise<boolean | null> {
 	asking.now?.resolve(null);
 	return new Promise((resolve) => {
-		asking.now = { message, yes: opts.yes, no: opts.no, danger: opts.danger ?? false, warn: opts.warn, center: opts.center, resolve };
+		asking.now = { message, yes: opts.yes, no: opts.no, danger: opts.danger ?? false, center: opts.center, warn: opts.warn, resolve };
 	});
 }
 

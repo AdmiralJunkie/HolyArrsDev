@@ -15,11 +15,11 @@
 	$effect(() => {
 		if (asking.now) {
 			said = asking.now.message;
-			warn = asking.now.warn ?? '';
 			yes = asking.now.yes || t('ui.confirm.confirm');
 			no = asking.now.no || t('ui.confirm.cancel');
 			danger = asking.now.danger;
 			center = !!asking.now.center;
+			warn = asking.now.warn ?? '';
 			open = true;
 		}
 	});
