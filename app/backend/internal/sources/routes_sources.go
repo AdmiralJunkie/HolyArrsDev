@@ -228,6 +228,7 @@ func (h *Handlers) deleteSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.search().ForgetSource(id)
+	h.handoff.forget(id)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -278,20 +279,26 @@ func (h *Handlers) trySource(w http.ResponseWriter, r *http.Request) {
 		sourceError(w, err)
 		return
 	}
-	if x.State == "paused" {
-		y, err := SetPaused(r.Context(), h.Store, id, false, actorOf(r))
-		if err != nil {
-			sourceError(w, err)
-			return
-		}
-		x = y
-	}
 	h.runTest(w, r, x, true)
 }
 
 // runTest checks a Source and writes the answer. repause puts a failing
 // Source back on its back-off pause.
 func (h *Handlers) runTest(w http.ResponseWriter, r *http.Request, x domain.Source, repause bool) {
+	h.runTestWith(w, r, x, repause, actorOf(r), map[string]any{})
+}
+
+// runTestWith is runTest for a given person, with fields of the caller's own in the answer.
+func (h *Handlers) runTestWith(w http.ResponseWriter, r *http.Request, x domain.Source, repause bool, by domain.Actor, out map[string]any) {
+	wasFailing := resting(x)
+	if repause && x.State == "paused" {
+		y, err := SetPaused(r.Context(), h.Store, x.ID, false, by)
+		if err != nil {
+			sourceError(w, err)
+			return
+		}
+		x = y
+	}
 	var sec SecretReader
 	if h.Vault != nil {
 		sec = h.Vault
@@ -308,7 +315,7 @@ func (h *Handlers) runTest(w http.ResponseWriter, r *http.Request, x domain.Sour
 	items, err := New(cfg).Test(ctx)
 	took := time.Since(start)
 	Record(context.WithoutCancel(r.Context()), h.Store, x.ID, "test", took, err)
-	out := map[string]any{"ok": err == nil, "ms": took.Milliseconds()}
+	out["ok"], out["ms"] = err == nil, took.Milliseconds()
 	if err != nil {
 		// Worked out once, outside the database write: it may look at the address.
 		dial := probeDialOf(x)
@@ -339,9 +346,13 @@ func (h *Handlers) runTest(w http.ResponseWriter, r *http.Request, x domain.Sour
 		}
 	} else {
 		if x.Extra[extraTestFailed] != "" {
-			if h.Store.Write(r.Context(), func(tx *sql.Tx) error { return recoverSourceTx(tx, r.Context(), x.ID) }) == nil &&
-				database.Get(r.Context(), h.Store.Read(), "sources", x.ID, &x) == nil {
-				h.PublishSource(x)
+			if err := h.Store.Write(r.Context(), func(tx *sql.Tx) error { return recoverSourceTx(tx, r.Context(), x.ID) }); err != nil {
+				sourceError(w, err)
+				return
+			}
+			if err := database.Get(r.Context(), h.Store.Read(), "sources", x.ID, &x); err != nil {
+				sourceError(w, err)
+				return
 			}
 		}
 		out["text"] = "The Source answered."
@@ -350,10 +361,17 @@ func (h *Handlers) runTest(w http.ResponseWriter, r *http.Request, x domain.Sour
 		}
 		out["items"] = items
 		if x.State == "paused" {
-			if y, err := SetPaused(r.Context(), h.Store, x.ID, false, actorOf(r)); err == nil {
+			if y, err := SetPaused(r.Context(), h.Store, x.ID, false, by); err == nil {
 				x = y
-				h.PublishSource(x)
 			}
+		}
+		if wasFailing && HealthOf(x).State == StateWorking {
+			if h.Search != nil {
+				if search := h.search(); search != nil && search.OnRecovered != nil {
+					search.OnRecovered(r.Context())
+				}
+			}
+			h.PublishSource(x)
 		}
 	}
 	out["health"] = HealthOf(x)

@@ -26,7 +26,7 @@
 <ul class="wants" data-testid="wish-editor">
 	{#each wants as w, i (i)}
 		{@const name = langName(w.language, langs) || t('subtitles.wants.thisLanguage')}
-		<li class="want" data-testid="wish-row">
+		<li class="want row-fields" data-testid="wish-row">
 			<div class="field">
 				<label for="{id}-lang-{i}">{t('subtitles.wants.language')}</label>
 				<select id="{id}-lang-{i}" class="input" bind:value={w.language}>
@@ -74,7 +74,9 @@
 <style>
 	/* Empty list: a full row like the other empty lines in Settings. */
 	.none { display: flex; align-items: center; min-height: 52px; color: var(--text-muted); font: 400 14px/1.35 var(--font-ui); }
+	/* The row stacks by the width it is given (Settings, the title page's subtitle panel, the first-run wizard), not the screen's. */
 	.wants {
+		container-type: inline-size;
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
@@ -111,18 +113,22 @@
 		padding: 0 !important;
 		border-top: 0 !important;
 	}
+	.want .field label {
+		align-self: flex-start !important;
+	}
 	.forced {
 		min-height: 40px;
 		margin: 0;
 		padding-bottom: 1px;
+		border-top: 0 !important;
 		white-space: nowrap;
 	}
 	.add {
 		margin-top: var(--s-3);
 	}
-	@media (max-width: 600px) {
+	@container (max-width: 760px) {
 		.want {
-			grid-template-columns: 1fr auto;
+			grid-template-columns: minmax(0, 1fr) auto;
 			padding: var(--s-3);
 		}
 		.want .field,
@@ -131,16 +137,26 @@
 			grid-row: auto;
 			grid-column: 1 / -1;
 		}
-		.want :global(.input),
-		.forced {
-			min-height: 44px;
-		}
 		.forced {
 			white-space: normal;
 			min-width: 0;
 		}
+	}
+	/* Touch screens (tablets too) keep a 44px target, as the other Settings rows do. */
+	@media (pointer: coarse) {
+		.want :global(.input),
+		.forced {
+			min-height: 44px;
+		}
+	}
+	@media (max-width: 600px) {
 		.add :global(.ui-btn) {
 			width: 100%;
 		}
 	}
+	/* Inside Settings the shared label-left rows must not reach into a language row: each field stacks its label over its menu. */
+	:global(.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings) .want .field { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px; padding: 0 !important; min-height: 0 !important; grid-template-columns: none !important; }
+	:global(.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings) .want .field > label { align-self: flex-start !important; width: auto !important; max-width: none !important; text-align: start !important; justify-self: start !important; font: var(--t-footnote) !important; color: var(--text-muted) !important; }
+	:global(.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings) .want .field > select { width: 100% !important; max-width: none !important; }
+	:global(.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings) .want .checkline { display: inline-flex !important; grid-template-columns: none !important; align-items: center; gap: 8px; padding: 0 !important; width: auto !important; }
 </style>
