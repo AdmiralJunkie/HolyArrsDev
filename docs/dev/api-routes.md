@@ -1005,9 +1005,11 @@ The Auth column is the permission a caller needs, as pinned in the snapshot. The
 | GET | `/api/v1/sources` | manage_library |  |
 | POST | `/api/v1/sources` | settings |  |
 | POST | `/api/v1/sources/check` | settings |  |
+| POST | `/api/v1/sources/handoff` | public | a browser add-on sends a site cookie with a one-time code, so the code is the key |
 | GET | `/api/v1/sources/sites` | manage_library |  |
 | PUT | `/api/v1/sources/{id}` | settings |  |
 | DELETE | `/api/v1/sources/{id}` | settings |  |
+| POST | `/api/v1/sources/{id}/handoff` | settings | makes the one-time code a browser add-on sends with a site cookie |
 | POST | `/api/v1/sources/{id}/pause` | settings |  |
 | POST | `/api/v1/sources/{id}/resume` | settings |  |
 | GET | `/api/v1/sources/{id}/stats` | manage_library |  |
