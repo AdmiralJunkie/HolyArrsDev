@@ -1,4 +1,4 @@
-﻿version = "1.4.2"
+version = "1.4.2"
 theme = "TorrentDay, plugin graphics, playback per Library and a faster Home."
 images = [
   {registry = "Docker Hub", name = "holyarrs/holyarrs"},
@@ -67,9 +67,10 @@ Music = [
 Plugins = [
   "Plugins can work on a download before it is imported. (#2273)",
   "Plugins can change new files after import. (#2256)",
+  "Fixed: a plugin's version link opens its real release page. (#2293)",
 ]
 
 [stats]
-issues_done = 15
+issues_done = 16
 still_building = 3
 people_credited = 14
