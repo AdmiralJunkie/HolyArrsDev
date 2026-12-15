@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Embed from '../(home)/Embed.svelte';
 	import Schedules from '../schedules/+page.svelte';
-	import Storage from '../storage/+page.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import Field from '#lib/ui/Field.svelte';
@@ -206,10 +205,9 @@
 	{/if}
 {/if}
 
-<!-- Maintenance also holds the job timers and the storage settings, each under its own heading. -->
+<!-- Maintenance also holds the job timers under their own heading; Storage has its own page. -->
 <Embed>
 	<div id="jobs" tabindex="-1"><Schedules /></div>
-	{#if session.can('owner')}<div id="storage" tabindex="-1"><Storage /></div>{/if}
 </Embed>
 
 <style>

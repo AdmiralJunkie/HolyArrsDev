@@ -57,6 +57,17 @@ test('the owner can open Folders from Libraries and Storage from System', async 
 	}
 });
 
+test('Storage has one home: search opens its own page, Maintenance keeps only the jobs', async () => {
+	await page.goto('/settings');
+	await page.getByTestId('search-box').fill('disk space');
+	await page.getByRole('link', { name: 'Storage System · page' }).click();
+	await expect(page).toHaveURL('/settings/storage');
+	await expect(page.getByRole('heading', { name: 'What is using space', exact: true })).toBeVisible();
+	await page.goto('/settings/health');
+	await expect(page.locator('#jobs')).toBeAttached();
+	await expect(page.locator('#storage')).toHaveCount(0);
+});
+
 test('leaving Profile for Settings shows the cards, with no sheet left over the page', async () => {
 	// Profile is not one of the home's cards, so the sheet that covers the page for the move back has nothing to shrink into.
 	await page.goto('/settings/account');
