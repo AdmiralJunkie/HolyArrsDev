@@ -62,9 +62,10 @@ Downloads = [
   "Fixed: a long job queue no longer slows the next job. (#2185)",
 ]
 Indexers = [
-  "Built-in sites can now sign in with your browser cookie, ready for TorrentDay. (#2245)",
+  "Built-in sites can sign in with your browser cookie, like TorrentDay. (#2245)",
   "Fixed: a language in the release name beats the Source's tag. (#2161)",
   "Fixed: show, album and feed searches are faster. (#2190)",
+  "Fixed: sites keep their built-in card if the daily list's fails. (#2249)",
 ]
 Health = [
   "Fixed: the schedules list loads fast with a long history. (#2174)",
@@ -88,6 +89,9 @@ Plugins = [
   "Fixed: plugins keep folder access after the Unraid mover runs. (#2165)",
   "Fixed: small fixes to the plugin window and phone search. (#2198)",
   "Fixed: Add-ons alert titles follow your language. (#2207)",
+]
+Themes = [
+  "Update the Christmas theme to keep its Santa hat. (#2252)",
 ]
 Apps = [
   "AI apps can see why a download or Source is failing. (#1872)",
