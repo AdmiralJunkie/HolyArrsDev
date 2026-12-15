@@ -64,17 +64,53 @@
 	});
 	// Beside a panel on a narrower screen (a tablet, a foldable's inner screen) one row has no room: everything but the
 	// bar takes about 580px (a show's Episodes button 40 more), and the bar should keep 160px. There the dock takes the
-	// upright phone's two rows (H1). It stays so until the dock has grown back after the panel closes, so the one row
-	// never squeezes into a dock still narrow.
+	// upright phone's two rows (H1) while the panel is open.
 	const PANEL_W = 392;
 	let vw = $state(typeof window === 'undefined' ? 0 : window.innerWidth);
-	const tight = $derived(vw > 640 && Math.min(1000, vw - 32 - PANEL_W) < (onepisodes ? 740 : 700) && (episodesOpen || !!panel || sliding));
+	const tight = $derived(vw > 640 && Math.min(1000, vw - 32 - PANEL_W) < (onepisodes ? 740 : 700) && (episodesOpen || !!panel));
+	// Closing the panel from two rows (design V2, Glide): the row goes straight to one row at the width the dock grows
+	// to, and each control glides from its two-row place to its one-row place while the frame's width and height ease
+	// together (FLIP: where it was, where it lands, a transform between). Only the controls move, never the video.
+	let rowEl = $state<HTMLDivElement>();
+	let gliding = $state(false);
+	let from: Map<Element, DOMRect> | null = null;
+	let wasTight = false;
+	const GLIDE_MS = 600;
+	const parts = () => (rowEl ? [...rowEl.querySelectorAll<HTMLElement>('.b, .seekbar, .time')] : []);
+	$effect.pre(() => {
+		const now = tight;
+		if (wasTight && !now && rowEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) from = new Map(parts().map((el) => [el, el.getBoundingClientRect()]));
+		wasTight = now;
+	});
+	$effect(() => {
+		void tight;
+		const was = from;
+		if (!was) return;
+		from = null;
+		gliding = true;
+		requestAnimationFrame(() => {
+			const easing = 'cubic-bezier(.2, .8, .2, 1)';
+			for (const el of parts()) {
+				const a = was.get(el);
+				const b = el.getBoundingClientRect();
+				if (!b.width) continue;
+				if (!a?.width) {
+					el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: GLIDE_MS / 2, delay: GLIDE_MS / 3, easing: 'ease', fill: 'backwards' });
+					continue;
+				}
+				const sx = el.classList.contains('seekbar') ? a.width / b.width : 1;
+				el.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scaleX(${sx})`, transformOrigin: 'left top' }, { transform: 'none', transformOrigin: 'left top' }], { duration: GLIDE_MS, easing });
+			}
+		});
+		const t = setTimeout(() => (gliding = false), GLIDE_MS + 50);
+		return () => clearTimeout(t);
+	});
 </script>
 
 <svelte:window bind:innerWidth={vw} />
 <div class="dockbox" class:tight data-dock-tight={tight || undefined}>
-<div class="dock" class:stub class:quiet class:sliding role="group" aria-label={t('mediaservers.player.controls')} style:--stub-w="{stubW}px" data-testid="player-dock">
-	<div class="row" class:skipping={!!skip} inert={stub} bind:clientWidth={rowW} style:--slot-w="{skip ? btnW + 12 : 0}px">
+<div class="dock" class:stub class:quiet class:sliding class:gliding role="group" aria-label={t('mediaservers.player.controls')} style:--stub-w="{stubW}px" data-testid="player-dock">
+	<div class="row" class:skipping={!!skip} inert={stub} bind:this={rowEl} bind:clientWidth={rowW} style:--slot-w="{skip ? btnW + 12 : 0}px">
 		<span class="lead" bind:clientWidth={leadW}>
 			<button type="button" class="b main" aria-label={t(media.playing ? 'mediaservers.player.pause' : 'mediaservers.player.play')} title={t(media.playing ? 'mediaservers.player.pause' : 'mediaservers.player.play')} onclick={() => media.toggle()} data-testid="player-toggle"><PlayerIcon name={media.playing ? 'pause' : 'play'} /></button>
 			<button type="button" class="b skip" aria-label={t('mediaservers.player.back10', { n: SKIP })} title={t('mediaservers.player.back10', { n: SKIP })} onclick={() => media.skip(-SKIP)} data-testid="player-back"><PlayerIcon name="back10" size={26} /></button>
@@ -124,10 +160,16 @@
 	   width inside it, centred, so nothing reflows while the frame narrows. */
 	/* Where the dock sits and how tall it is, shared with the bubble over the bar, which lies just above it. */
 	.dockbox { display: contents; --dock-b: calc(env(safe-area-inset-bottom, 0px) + 28px); --dock-h: 62px; }
-	.dock { --w: min(1000px, calc(100cqw - 32px - var(--side, 0px))); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: calc(50% - var(--side, 0px) / 2); bottom: var(--dock-b); transform: translateX(-50%); width: var(--w); height: var(--dock-h); box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 74%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease), height 0.3s var(--ease), border-radius 0.3s var(--ease); }
+	.dock { --w-full: min(1000px, calc(100cqw - 32px)); --w: min(1000px, calc(100cqw - 32px - var(--side, 0px))); --ease: cubic-bezier(.2, .8, .2, 1); position: absolute; left: calc(50% - var(--side, 0px) / 2); bottom: var(--dock-b); transform: translateX(-50%); width: var(--w); height: var(--dock-h); box-sizing: border-box; overflow: hidden; border-radius: 999px; background: rgb(18 18 26 / 74%); border: 1px solid rgb(255 255 255 / 12%); color: #fff; transition: width 0.6s var(--ease), height 0.6s var(--ease), border-radius 0.6s var(--ease); }
 	.dock.stub { width: var(--stub-w); }
 	.dock.quiet, .dock.quiet .row, .dock.quiet .skipb, .dock.quiet .lab { transition: none; }
-	.dock.sliding, .dock.sliding .skipb { transition: none; }
+	/* Only the width's own easing stops (it follows --side); the height and corners keep easing, as the dock takes two
+	   rows or goes back to one. */
+	.dock.sliding { transition: height 0.6s var(--ease), border-radius 0.6s var(--ease); }
+	.dock.sliding .skipb { transition: none; }
+	/* Gliding back to one row (V2): the row already has the width the dock grows to, so each control lands where it
+	   stays (the frame clips what is still outside it). */
+	.gliding .row { width: calc(var(--w-full) - 2px); }
 	.row { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: calc(var(--w) - 2px); box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; transition: opacity 0.18s 0.12s; }
 	.row, .lab { will-change: opacity; }
 	.stub .row { opacity: 0; transition: opacity 0.18s; }
@@ -177,18 +219,16 @@
 	/* H4, a phone turned sideways: one smaller row, close to the bottom edge. */
 	@media (max-height: 500px) and (min-width: 641px) {
 		.dockbox { --dock-b: calc(env(safe-area-inset-bottom, 0px) + 16px); --dock-h: 56px; }
-		.dock { --w: calc(100cqw - 32px - var(--side, 0px)); }
+		.dock { --w-full: calc(100cqw - 32px); --w: calc(100cqw - 32px - var(--side, 0px)); }
 		.row { gap: 2px; padding: 5px 8px 5px 5px; }
 		.lead { gap: 2px; }
 		.time { margin: 0 6px; font-size: 12px; }
 		.skipb { top: 9px; }
 		.vol, .pip { display: none; }
 	}
-	/* Tight (beside a panel with no room for one row): H1's two rows. The frame's height eases quickly (0.3s) as it
-	   narrows, and back down once it has grown back after the panel closes. */
+	/* Tight (beside a panel with no room for one row): H1's two rows; the frame's height eases with its width. */
 	.dockbox.tight { --dock-h: 118px; }
 	.tight .dock { border-radius: 26px; }
-	.tight .dock.sliding { transition: height 0.3s var(--ease), border-radius 0.3s var(--ease); }
 	.tight .row { flex-wrap: wrap; align-content: center; justify-content: space-between; row-gap: 0; column-gap: 0; padding: 10px 10px 8px; }
 	.tight .lead { display: contents; }
 	.tight .b { order: 3; }
@@ -196,7 +236,8 @@
 	.tight .time { order: 2; flex: 0 0 calc((100% - var(--slot-w)) / 2); margin: 2px 0 6px; padding: 0 6px; box-sizing: border-box; font-size: 12px; color: rgb(255 255 255 / 80%); }
 	.tight .left { text-align: right; }
 	.tight .slot { order: 2; height: 36px; margin: 0 6px 6px; }
-	.tight .vol, .tight .pip { display: none; }
+	/* Volume stays out (the device's buttons do it); Picture in picture fits. */
+	.tight .vol { display: none; }
 	.tight .dock:not(.stub) .skipb { left: 50% !important; top: 31px !important; translate: -50% 0; }
 	/* The bubble: above the dock, outside its frame (the frame clips), over the pointer or the knob. */
 	.peek { position: absolute; z-index: 1; bottom: calc(var(--dock-b) + var(--dock-h) + 10px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }

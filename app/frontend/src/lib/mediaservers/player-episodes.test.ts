@@ -58,12 +58,26 @@ describe('player episodes panel', () => {
 });
 
 describe('the dock beside a panel on a narrower screen', () => {
-	it('takes two rows when one has no room, until it has grown back', () => {
+	it('takes two rows when one has no room', () => {
 		const d = readFileSync(new URL('./PlayerDock.svelte', import.meta.url), 'utf8');
-		expect(d).toMatch(/const tight = \$derived\(vw > 640 && Math\.min\(1000, vw - 32 - PANEL_W\) < \(onepisodes \? 740 : 700\) && \(episodesOpen \|\| !!panel \|\| sliding\)\);/);
+		expect(d).toMatch(/const tight = \$derived\(vw > 640 && Math\.min\(1000, vw - 32 - PANEL_W\) < \(onepisodes \? 740 : 700\) && \(episodesOpen \|\| !!panel\)\);/);
 		expect(d).toMatch(/\.dockbox\.tight \{ --dock-h: 118px; \}/);
 		expect(d).toMatch(/\.tight \.seekbar \{ order: 1; flex: 0 0 100%;/);
-		expect(d).toMatch(/\.tight \.vol, \.tight \.pip \{ display: none; \}/);
+		// Picture in picture fits in the two rows; only Volume stays out.
+		expect(d).toMatch(/\.tight \.vol \{ display: none; \}/);
+		expect(d).not.toMatch(/\.tight \.pip/);
 		expect(readFileSync(new URL('./PlayerSubtitles.svelte', import.meta.url), 'utf8')).toMatch(/:global\(\[data-holyarrs-player\]:has\(\[data-dock-tight\]\)\) \.subs\.lifted \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 156px\); \}/);
+	});
+});
+
+describe('closing the panel from two rows (V2, Glide)', () => {
+	it('records where each control was, then glides it to its one-row place while the frame eases', () => {
+		const d = readFileSync(new URL('./PlayerDock.svelte', import.meta.url), 'utf8');
+		expect(d).toMatch(/\$effect\.pre\(\(\) => \{\s*const now = tight;\s*if \(wasTight && !now && rowEl/);
+		expect(d).toMatch(/el\.animate\(\[\{ transform: `translate\(\$\{a\.left - b\.left\}px, \$\{a\.top - b\.top\}px\) scaleX\(\$\{sx\}\)`/);
+		expect(d).toMatch(/\.gliding \.row \{ width: calc\(var\(--w-full\) - 2px\); \}/);
+		expect(d).toMatch(/\.dock\.sliding \{ transition: height 0\.6s var\(--ease\), border-radius 0\.6s var\(--ease\); \}/);
+		// Never the video: only the dock's own controls are animated.
+		expect(d).toMatch(/rowEl\.querySelectorAll<HTMLElement>\('\.b, \.seekbar, \.time'\)/);
 	});
 });
