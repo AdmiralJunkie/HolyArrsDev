@@ -286,5 +286,6 @@ export type { BulkRemove, RelinkCopy, RelinkResult } from './bulk.ts';
 export { eachTitle, bulkReport, refreshTitle, relinkReport } from './library-actions.ts';
 export { default as LibraryCards } from './LibraryCards.svelte';
 export { removeCopy, stopItems } from './version-stop.ts';
+export { createLibraryMarks, rememberMine, remembersMine } from './my-stuff.svelte.ts';
 // HolyArrsDev: the title page's clean-up Keep shield button (in place of the Leaving badge's tick box).
 export { default as CleanupKeepButton } from './CleanupKeepButton.svelte';
