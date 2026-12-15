@@ -78,6 +78,7 @@
  ],
  "new": [
   "network.forward",
+  "sources.import-replace",
   "system.gpu"
  ],
  "routes": {

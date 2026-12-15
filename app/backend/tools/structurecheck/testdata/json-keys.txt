@@ -1036,6 +1036,7 @@ imdb_votes
 implementation
 import_check_hold
 import_file
+import_files
 import_folder
 import_lists
 import_min_track_kb
@@ -1800,6 +1801,8 @@ problem
 proc
 process_recipe
 processes
+processing
+processing_note
 production_companies
 profile
 profile_id
@@ -2630,6 +2633,8 @@ wait_minutes_usenet
 wait_other_minutes
 wait_since
 waiting
+waiting_on
+waiting_reason
 want
 wanted
 warmed

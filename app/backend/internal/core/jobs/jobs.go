@@ -113,6 +113,7 @@ type Run struct {
 	prepared any
 	app      context.Context // the queue's own context: done when the app stops
 	ctx      context.Context // this attempt's context
+	again    time.Duration   // set by RunAgain
 }
 
 type preparedJob struct {
@@ -704,7 +705,7 @@ func (q *Queue) run(ctx context.Context, j Job) {
 		slowJobLog("job %s #%d took %s", j.Kind, j.ID, took.Round(time.Second))
 	}
 	logs.Verbosef("job %s #%d: finished (ok %t, cancelled %t)", j.Kind, j.ID, err == nil, cancelled)
-	q.finish(j, r.result, err, code, cancelled)
+	q.end(r, j, err, code, cancelled)
 }
 
 // slowJobLog writes the line for a Job that ran past slowPass, the same
