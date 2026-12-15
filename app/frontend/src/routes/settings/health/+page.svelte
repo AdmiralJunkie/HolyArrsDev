@@ -16,7 +16,7 @@
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
-	import { feedWarning, serverWords } from '#lib/core/i18n/server-words.ts';
+	import { indexerCheck, serverWords } from '#lib/core/i18n/server-words.ts';
 	import { live } from '#lib/core/live.svelte.ts';
 	import { ago } from '#lib/core/format.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -146,12 +146,12 @@
 		{:else}
 			<ul class="rows checks">
 				{#each checks.checks as c (c.key)}
-					{@const feed = c.key === 'sources:feed' ? feedWarning() : null}
+					{@const ix = indexerCheck(c.key)}
 					{@const nm = c.key === 'backups:key' ? { label: t('settings.backups.key'), subject: '' } : checkName(c.kind, c.subject)}
 					<li data-testid="health-check" data-state={c.state}>
 						<span class="grow small">
-							{#if feed}
-								<b>{feed.label}</b>{': '}<span class="muted">{feed.message}</span>
+							{#if ix}
+								<b>{ix.label}</b><br /><span class="muted">{ix.message}</span>
 							{:else}
 								<b>{nm.label}</b>{#if nm.subject}{' '}<span class="subj" title={nm.subject}>{shortPath(nm.subject)}</span>{/if}
 								{#if c.message}<br /><span class="muted">{serverWords(c.message)}</span>{/if}

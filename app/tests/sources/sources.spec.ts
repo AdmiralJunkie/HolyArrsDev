@@ -59,7 +59,9 @@ test('the feed setting and its health warning use the same words from the langua
 		'server.migrate.sources': 'Quellen',
 		'settings.sources.newest': 'RSS-Überwachung',
 		'settings.sources.newestHint': 'HolyArrs prüft diesen Indexer regelmäßig auf neue Releases.',
-		'health.check.feed': 'Bei keinem aktiven Indexer ist die {setting} aktiviert. Neue Releases werden daher nur über Suchanfragen gefunden. Aktiviere sie bei mindestens einem Indexer.'
+		'health.check.feed': 'Bei keinem aktiven Indexer ist die {setting} aktiviert. Neue Releases werden daher nur über Suchanfragen gefunden. Aktiviere sie bei mindestens einem Indexer.',
+		'settings.sources.auto': 'Automatische Suche',
+		'health.check.auto': 'Kein aktiver Indexer nutzt die {setting}. Aktiviere sie bei mindestens einem Indexer.'
 	};
 	await page.route('**/api/v1/languages/de/pack', (route) => route.fulfill({ json: { keys: Object.keys(words), values: Object.values(words) } }));
 	await page.route('**/api/v1/my/profile', (route) => route.fulfill({ json: { language: 'de', display_name: '' } }));
@@ -68,9 +70,16 @@ test('the feed setting and its health warning use the same words from the langua
 	await expect(page.getByRole('checkbox', { name: /RSS-Überwachung/ })).toHaveAccessibleName(/prüft diesen Indexer regelmäßig/);
 
 	const feed = { key: 'sources:feed', kind: 'source', subject: 'Sources', state: 'warning', message: 'No turned-on Source watches its newest list, so new releases are found only by searches', since: new Date().toISOString() };
-	await page.route('**/api/v1/health/checks', (route) => route.fulfill({ json: { checks: [feed], worst: 'warning' } }));
+	// The newer server wording, under its newer subject.
+	const auto = { ...feed, key: 'sources:auto', subject: 'Indexers', message: 'No enabled Indexer is used for automatic searches, so missing titles are never searched for on their own. Turn on Automatic searches for at least one enabled Indexer.' };
+	await page.route('**/api/v1/health/checks', (route) => route.fulfill({ json: { checks: [feed, auto], worst: 'warning' } }));
 	await page.goto('/settings/health');
-	await expect(page.getByTestId('health-check').locator('.grow')).toHaveText('Indexer: ' + words['health.check.feed'].replaceAll('{setting}', 'RSS-Überwachung'));
+	const rows = page.getByTestId('health-check').locator('.grow');
+	// Like every other row: the heading, then the message on its own line.
+	await expect(rows.nth(0).locator('b')).toHaveText('Indexer');
+	await expect(rows.nth(0).locator('.muted')).toHaveText(words['health.check.feed'].replaceAll('{setting}', 'RSS-Überwachung'));
+	await expect(rows.nth(0).locator('br')).toHaveCount(1);
+	await expect(rows.nth(1).locator('.muted')).toHaveText(words['health.check.auto'].replaceAll('{setting}', 'Automatische Suche'));
 });
 
 test('an rss feed is read and its passkey stays hidden', async () => {

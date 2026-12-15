@@ -555,13 +555,14 @@ func sourceCoverage(ss []domain.Source) []Result {
 	}
 	// Like the old apps: with Sources on, say when none watch their newest
 	// list or none search on their own, since that half then never runs.
+	// The words match the app's health.check.feed and health.check.auto, so Alerts say the same.
 	if anyOn && !hasFeed {
-		out = append(out, Result{Key: "sources:feed", Kind: "source", Subject: "Sources", State: Warning,
-			Message: "No turned-on Source watches its newest list, so new releases are found only by searches"})
+		out = append(out, Result{Key: "sources:feed", Kind: "source", Subject: "Indexers", State: Warning,
+			Message: "No enabled Indexer checks for new Releases, so only searches find them. Turn on RSS monitoring for at least one enabled Indexer."})
 	}
 	if anyOn && !hasAuto {
-		out = append(out, Result{Key: "sources:auto", Kind: "source", Subject: "Sources", State: Warning,
-			Message: "No turned-on Source is used for automatic search, so missing items are never searched for on their own"})
+		out = append(out, Result{Key: "sources:auto", Kind: "source", Subject: "Indexers", State: Warning,
+			Message: "No enabled Indexer is used for automatic searches, so missing titles are never searched for on their own. Turn on Automatic searches for at least one enabled Indexer."})
 	}
 	return out
 }

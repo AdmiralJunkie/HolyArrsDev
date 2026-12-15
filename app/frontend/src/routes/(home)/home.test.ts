@@ -40,6 +40,13 @@ describe('home', () => {
 		expect(groups[0].items[0].detail).toBe(`Indexers: ${groups[0].reason}`);
 	});
 
+	it('shows the automatic search warning the same way', () => {
+		const groups = groupAttention(attention({ failed: [], decisions: [], health: [{ ...check('sources:auto', 'warning'), subject: 'Indexers' }] }));
+		expect(groups[0]).toMatchObject({ title: 'Indexers', href: '/settings/sources' });
+		expect(groups[0].reason).toContain('Turn on Automatic searches');
+		expect(groups[0].items[0].cause).toBe('health:sources:auto');
+	});
+
 	it('puts the title and the reason on one line, in the glossary words', () => {
 		const items = attention({
 			failed: [{ id: 1, title: 'Gladiator', title_id: 2, text: 'The Downloader says error.' }, { id: 2, title: 'Alien', title_id: 3, text: '' }],

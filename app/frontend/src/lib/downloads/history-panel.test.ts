@@ -180,6 +180,16 @@ describe('panelView', () => {
 		}
 	});
 
+	it('names Indexers for the automatic search warning, old and new wording, and by its check key', () => {
+		const old = 'No turned-on Source is used for automatic search, so missing items are never searched for on their own';
+		const now = 'No enabled Indexer is used for automatic searches, so missing titles are never searched for on their own. Turn on Automatic searches for at least one enabled Indexer.';
+		for (const [Summary, subject] of [[old, 'Sources'], [`Sources: ${old}`, 'Sources'], [now, 'Indexers']]) {
+			const v = panelView(one(ev('health_broken', { Summary, Data: { state: 'warning', subject, check: 'sources:auto' } })), ctx);
+			expect(v.title).toBe('Indexers');
+			expect(v.line).toMatch(/^No enabled Indexer.*Turn on Automatic searches/);
+		}
+	});
+
 	it('a health problem: its subject as title, the rest as the line, no Why', () => {
 		const v = panelView(one(ev('health_broken', { Summary: 'Downloader NZBGet (homelab test) does not answer: context deadline exceeded', Actor: { kind: 'system' }, Data: { kind: 'downloader', subject: 'NZBGet (homelab test)', state: 'error', message: 'Downloader NZBGet (homelab test) does not answer: context deadline exceeded' } })), ctx);
 		expect([v.verb.word, v.title, v.line]).toEqual(['Failed', 'Downloader NZBGet (homelab test)', 'Does not answer: context deadline exceeded']);

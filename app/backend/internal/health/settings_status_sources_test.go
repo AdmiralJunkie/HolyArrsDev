@@ -72,7 +72,7 @@ func TestSettingsStatusSourceRecovery(t *testing.T) {
 	}
 	// The live read can precede the asynchronous update to the saved check.
 	w.exec(t, "UPDATE sources SET state = 'enabled', pause_reason = NULL")
-	if got := status(); len(got) != 2 || !strings.Contains(got[0].Text, "newest list") || !strings.Contains(got[1].Text, "automatic search") {
+	if got := status(); len(got) != 2 || !strings.Contains(got[0].Text, "RSS monitoring") || !strings.Contains(got[1].Text, "Automatic searches") {
 		t.Fatalf("expected just the two configuration warnings: %+v", got)
 	}
 	w.e.Status.answer = &StatusAnswer{}
@@ -92,5 +92,22 @@ func TestSettingsStatusSourceRecovery(t *testing.T) {
 	w.exec(t, `UPDATE sources SET use_for = '{"feed":true,"auto_search":true}'`)
 	if got := status(); len(got) != 0 {
 		t.Fatalf("restored coverage: %+v", got)
+	}
+}
+
+// #2234: both all-Indexers warnings share the subject Indexers and must both be listed.
+func TestSettingsStatusBothIndexerChecks(t *testing.T) {
+	t.Parallel()
+	feed, auto := check("source", "Indexers", "warning", "feed line"), check("source", "Indexers", "warning", "auto line")
+	feed.Key, auto.Key = "sources:feed", "sources:auto"
+	a := SettingsStatus(StatusInput{Checks: []domain.HealthCheck{feed, auto}, Now: time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)})
+	n := 0
+	for _, i := range a.Items {
+		if i.Text == "Indexers: feed line" || i.Text == "Indexers: auto line" {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Fatalf("want both Indexer warnings, got %+v", a.Items)
 	}
 }

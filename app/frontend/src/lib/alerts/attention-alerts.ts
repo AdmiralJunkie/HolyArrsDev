@@ -1,5 +1,5 @@
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
-import { feedWarning, isFeedWarning } from '#lib/core/i18n/server-words.ts';
+import { indexerCheck, indexerCheckOf } from '#lib/core/i18n/server-words.ts';
 import { isProblem, type Attention, type StatusAnswer } from './settings-status.ts';
 import { markCopiesExpected } from './copies-expected.ts';
 
@@ -19,7 +19,7 @@ export function pinned(items: Attention[], pages: { href: string; label: string 
 	return items.map((i) => {
 		const label = pages.find((p) => p.href === i.href)?.label ?? t('alerts.fallback.settings');
 		let text = i.text.trim();
-		const feed = isFeedWarning(text) ? feedWarning() : null;
+		const feed = indexerCheck(indexerCheckOf(text));
 		if (text.toLowerCase().startsWith(`${label.toLowerCase()}: `)) text = text.slice(label.length + 2);
 		const cut = text.indexOf(': ');
 		const title = feed?.label ?? upper((cut > 0 ? text.slice(0, cut) : text).replace(/\.$/, ''));
