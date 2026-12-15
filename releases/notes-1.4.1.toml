@@ -25,6 +25,7 @@ credits = [
   {github = "maiis", link = "https://github.com/HolyArrs/HolyArrs/issues/2166", issues = [2166]},
   {github = "futureaeons", link = "https://github.com/HolyArrs/HolyArrs/issues/2165", issues = [2165]},
   {github = "nisodex", link = "https://github.com/HolyArrs/HolyArrs/issues/2220", issues = [2220]},
+  {github = "lightningdocfd", link = "https://github.com/HolyArrs/HolyArrs/issues/2245", issues = [2245]},
   {name = "misterdohl", forum = true, link = "https://community.holyarrs.com/t/411", issues = [993]},
 ]
 
@@ -61,6 +62,7 @@ Downloads = [
   "Fixed: a long job queue no longer slows the next job. (#2185)",
 ]
 Indexers = [
+  "Built-in sites can now sign in with your browser cookie, ready for TorrentDay. (#2245)",
   "Fixed: a language in the release name beats the Source's tag. (#2161)",
   "Fixed: show, album and feed searches are faster. (#2190)",
 ]
@@ -95,6 +97,6 @@ Translations = [
 ]
 
 [stats]
-issues_done = 29
+issues_done = 30
 still_building = 0
-people_credited = 15
+people_credited = 16
