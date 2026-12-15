@@ -4,6 +4,42 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-14
+### Added
+- Season packs can import each episode as soon as it finishes. ([#993](https://github.com/HolyArrs/HolyArrs/issues/993)) [@wai-lau, misterdohl]
+- Watch playback from Jellyfin and Emby, with all servers together. ([#1128](https://github.com/HolyArrs/HolyArrs/issues/1128)) [@spupuz]
+- Owners can pin plugin pages to the sidebar and pick where. ([#2147](https://github.com/HolyArrs/HolyArrs/issues/2147)) [@merlinmarijn]
+- The list stays fast, even with many jobs waiting. ([#2182](https://github.com/HolyArrs/HolyArrs/issues/2182)) [@jcharette]
+- My Stuff filter, and an optional personal Calendar for members. ([#1280](https://github.com/HolyArrs/HolyArrs/issues/1280)) [@NotCavnfox]
+- ntfy alerts show the poster; topic readers see who asked. ([#2166](https://github.com/HolyArrs/HolyArrs/issues/2166)) [@maiis]
+- AI apps can see why a download or Source is failing. ([#1872](https://github.com/HolyArrs/HolyArrs/issues/1872)) [@NotCavnfox]
+### Fixed
+- Rename preview is faster on big Libraries. ([#2201](https://github.com/HolyArrs/HolyArrs/issues/2201)) [@jcharette]
+- Storage counts a large picture cache faster. ([#2199](https://github.com/HolyArrs/HolyArrs/issues/2199)) [@jcharette]
+- Opening title pages no longer makes other work wait. ([#2179](https://github.com/HolyArrs/HolyArrs/issues/2179)) [@jcharette]
+- Grabs through RundfunkArr work. ([#2164](https://github.com/HolyArrs/HolyArrs/issues/2164)) [@kerniger]
+- Remove plugin downloads, or several on any Downloader. ([#2203](https://github.com/HolyArrs/HolyArrs/issues/2203)) [@alanwcurry-dev]
+- Live updates stop copying the whole download list. ([#2187](https://github.com/HolyArrs/HolyArrs/issues/2187)) [@jcharette]
+- Downloads and Calendar stay quick with big lists. ([#2193](https://github.com/HolyArrs/HolyArrs/issues/2193)) [@jcharette]
+- A long job queue no longer slows the next job. ([#2185](https://github.com/HolyArrs/HolyArrs/issues/2185)) [@jcharette]
+- A language in the release name beats the Source's tag. ([#2161](https://github.com/HolyArrs/HolyArrs/issues/2161)) [@NotCavnfox]
+- Show, album and feed searches are faster. ([#2190](https://github.com/HolyArrs/HolyArrs/issues/2190)) [@jcharette]
+- The schedules list loads fast with a long history. ([#2174](https://github.com/HolyArrs/HolyArrs/issues/2174)) [@jcharette]
+- Missed searches retry when the network comes up late. ([#2204](https://github.com/HolyArrs/HolyArrs/issues/2204)) [@flaggz]
+- Settings buttons, help lines and Glass themes lay out right. ([#2224](https://github.com/HolyArrs/HolyArrs/issues/2224)) [@sittingmongoose, @grtn91, @jcharette]
+- An added artist picks up files already in its folder. ([#2210](https://github.com/HolyArrs/HolyArrs/issues/2210)) [@JamesSallee]
+- Albums with very many editions load their Pressings. ([#2211](https://github.com/HolyArrs/HolyArrs/issues/2211)) [@JamesSallee]
+- Edited quality sets say what they really pick. ([#2209](https://github.com/HolyArrs/HolyArrs/issues/2209)) [@JamesSallee]
+- A title's subtitle list loads faster. ([#2176](https://github.com/HolyArrs/HolyArrs/issues/2176)) [@jcharette]
+- Plugins keep folder access after the Unraid mover runs. ([#2165](https://github.com/HolyArrs/HolyArrs/issues/2165)) [@futureaeons]
+- Small fixes to the plugin window and phone search. ([#2198](https://github.com/HolyArrs/HolyArrs/issues/2198))
+- Add-ons alert titles follow your language. ([#2207](https://github.com/HolyArrs/HolyArrs/issues/2207))
+- More leftover English lines show in your language. ([#2220](https://github.com/HolyArrs/HolyArrs/issues/2220)) [@nisodex]
+### Security
+- Plex sign-in no longer sends your Plex token to another address. ([#2195](https://github.com/HolyArrs/HolyArrs/issues/2195)) [@jcharette]
+### Thanks
+Thanks to [@jcharette](https://github.com/HolyArrs/HolyArrs/issues/2182), [@JamesSallee](https://github.com/HolyArrs/HolyArrs/issues/2210), [@NotCavnfox](https://github.com/HolyArrs/HolyArrs/issues/1280), [@alanwcurry-dev](https://github.com/HolyArrs/HolyArrs/issues/2203), [@flaggz](https://github.com/HolyArrs/HolyArrs/issues/2204), [@futureaeons](https://github.com/HolyArrs/HolyArrs/issues/2165), [@grtn91](https://github.com/HolyArrs/HolyArrs/issues/2224), [@kerniger](https://github.com/HolyArrs/HolyArrs/issues/2164), [@maiis](https://github.com/HolyArrs/HolyArrs/issues/2166), [@merlinmarijn](https://github.com/HolyArrs/HolyArrs/issues/2147), [@nisodex](https://github.com/HolyArrs/HolyArrs/issues/2220), [@sittingmongoose](https://github.com/HolyArrs/HolyArrs/issues/2224), [@spupuz](https://github.com/HolyArrs/HolyArrs/issues/1128), [@wai-lau](https://github.com/HolyArrs/HolyArrs/issues/993), [misterdohl (forum)](https://community.holyarrs.com/t/411) for the reports, ideas and fixes.
+
 ## [1.4.0] - 2026-12-14
 ### Added
 - Settings has a side panel, clear sections and search. ([#2154](https://github.com/HolyArrs/HolyArrs/pull/2154))
