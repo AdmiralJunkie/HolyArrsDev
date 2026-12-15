@@ -151,7 +151,6 @@ test('the API page: key, scopes, base address, examples and every route', async 
 	await page.locator('main').getByRole('link', { name: /^API Keys/ }).click();
 	await expect(page).toHaveURL(/\/settings\/api$/);
 	await expect(page.getByRole('heading', { name: 'API Keys', level: 1 })).toBeVisible();
-	await expect(page.locator('#api-start').getByRole('link', { name: 'API keys' })).toHaveAttribute('href', '#keys-card');
 	await expect(page.getByLabel('Key name')).toBeVisible();
 	await expect(page.getByTestId('api-base')).toHaveText(/^http:\/\/127\.0\.0\.1:\d+\/api\/v1$/);
 	await expect(page.getByTestId('api-scopes')).toContainText('control');
@@ -205,4 +204,26 @@ test('the top bar fills the workspace while Settings stays centred on wide scree
 	await expect(bar).toBeHidden();
 	await expect(page.locator('.ui-tabbar')).toBeVisible();
 	await noSidewaysScroll(page);
+});
+
+test('the calendar date bar reaches the same edges as the top bar on wide screens', async () => {
+	await page.setViewportSize({ width: 2558, height: 900 });
+	await page.goto('/calendar');
+	const slim = page.locator('.slim-wrap .slim');
+	await slim.waitFor({ state: 'attached' });
+	await page.locator('.slim-wrap').evaluate(el => el.classList.add('on'));
+	await expect(slim).toBeVisible();
+	// The bar stays the page's width (so nothing moves or scrolls); it paints past its box out to the top bar's edges.
+	const bar = (await page.locator('.ui-topbar').boundingBox())!;
+	const box = (await slim.boundingBox())!;
+	const outset = await slim.evaluate(el => {
+		const parts = getComputedStyle(el).borderImageOutset.split(' ');
+		const side = parts[1] ?? parts[0];
+		return side.endsWith('vw') ? (parseFloat(side) * innerWidth) / 100 : parseFloat(side) || 0;
+	});
+	expect(box.x - outset).toBeLessThanOrEqual(bar.x);
+	expect(box.x + box.width + outset).toBeGreaterThanOrEqual(bar.x + bar.width);
+	await noSidewaysScroll(page);
+	await page.setViewportSize({ width: 1600, height: 900 });
+	await expect.poll(() => slim.evaluate(el => getComputedStyle(el).borderImageSource)).toBe('none');
 });

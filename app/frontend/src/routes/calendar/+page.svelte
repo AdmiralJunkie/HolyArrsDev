@@ -504,26 +504,28 @@
 
 <svelte:head><title>{t('discover.calendar.calendarHolyArrs')}</title></svelte:head>
 
-<PageHeader title={t('discover.calendar.calendar')}>
+<div class="cal-head"><PageHeader title={t('discover.calendar.calendar')}>
 	{#snippet actions()}
-		{@render viewSeg(true)}
-		<span class="wide-only">{@render todayBtn('md')}</span>
+		<span class="phone-only">{@render viewSeg(false)}</span>
 		<span class="phone-only"><IconButton icon="calendarDay" tipSide="below-end" label={t('discover.calendar.pickADay2')} variant="tinted" aria-haspopup="dialog" onclick={() => (sheetOpen = true)} /></span>
 	{/snippet}
-</PageHeader>
+</PageHeader></div>
 
 <section class="tools" aria-label={t('discover.calendar.calendarControls')}>
 		<div class="month-nav">{@render rangeNav(true, false)}</div>
 		<div class="segs">{@render typeSeg(true)}</div>
 		<span class="wide-only" data-testid="cal-follows">{@render followsMenu()}</span>
 		<span class="wide-only">{@render monthBtn(true)}</span>
+		<span class="wide-only view-seg">{@render viewSeg(true)}</span>
+		<span class="wide-only view-ico"><IconButton icon={view === 'cards' ? 'menu' : 'grid'} tipSide="below-end" label={view === 'cards' ? t('discover.calendar.showAsList') : t('discover.calendar.showAsCards')} variant="tinted" onclick={() => scroller.pickView(view === 'cards' ? 'list' : 'cards')} data-testid="cal-view-row" /></span>
 		<span class="phone-only">{@render followsPhone()}</span>
-		{@render searchMissingBtn(true)}
+		{@render searchMissingBtn(false)}
+		<span class="wide-only today-slot">{@render todayBtn('sm')}</span>
 </section>
 <span class="head-end" bind:this={headEnd} aria-hidden="true"></span>
 
 <!-- The slim bar sits under the app's top bar once the controls above have scrolled away and stays there; Today shows in it only once today has left the screen. -->
-<div class="slim-wrap" class:on={barOn} inert={!barOn} data-testid="cal-slim">
+<div class="slim-wrap" class:on={barOn} inert={!barOn} data-owns-top={barOn && !narrow ? '' : undefined} data-testid="cal-slim">
 	<div class="slim" role="toolbar" aria-label={t('discover.calendar.calendarControls')}>
 		{@render rangeNav(false, true)}
 		<!-- Cards or List stays at hand in the bar once the header has scrolled away. -->
@@ -597,6 +599,19 @@
 <style>
 	.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 18px; }
 	.month-nav { margin-right: auto; }
+	/* Wide screens: one row like the scrolled bar. The week is the heading; "Calendar" stays for screen readers and in the top bar. */
+	@media (min-width: 768px) {
+		.cal-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+		.tools { padding-top: 12px; }
+	}
+	/* Up to 1440px the row stays one line: Which dates keeps its icon (the name is in its menu). */
+	.tools .view-ico { display: none; }
+	@media (min-width: 768px) and (max-width: 1440px) {
+		.tools { column-gap: 10px; }
+		.tools [data-testid='cal-follows'] :global(.trigger > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	}
+	/* Wider than a phone: week, kinds, follows and month picker stay on one row. */
+	@media (min-width: 900px) { .tools { flex-wrap: nowrap; column-gap: 12px; } .tools > * { flex: none; } .tools .segs :global(.ui-seg button) { padding-inline: 8px; } }
 	.range-nav { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.range { min-width: 9.5ch; font: var(--t-title2); letter-spacing: var(--t-title2-track); text-align: center; white-space: nowrap; }
 	/* Small phones: Today keeps only its icon (its label stays for screen readers), so the week keeps its room. */
@@ -642,6 +657,13 @@
 	.slim { display: flex; align-items: center; gap: 12px; padding: 8px var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 10px 24px color-mix(in srgb, var(--shade, #000) 25%, transparent);
 		opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in), visibility 0s linear var(--dur-fast); }
 	.slim-wrap.on .slim { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), visibility 0s; }
+	/* Ultrawide: the page is a centred column but the top bar spans the workspace, so the date bar paints its colour, line and shadow
+	   out to the same edges: one border-image drawn past the box, so no width, click area or sideways scroll changes. The poster
+	   wall's glass cannot blur past the box, so it is near-solid there. */
+	@media (min-width: 2100px) {
+		.slim { border-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--shade, #000) 8%, transparent) 12px, color-mix(in srgb, var(--shade, #000) 25%, transparent) 30px, var(--line) 30px 31px, var(--bg) 31px) fill 0 / 0 / 0 100vw 30px; box-shadow: none; }
+		:global(html:has([data-poster-wall])) .slim { border-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--shade, #000) 8%, transparent) 12px, color-mix(in srgb, var(--shade, #000) 25%, transparent) 30px, color-mix(in srgb, var(--text) 8%, transparent) 30px 31px, color-mix(in srgb, var(--bg) 92%, transparent) 31px) fill 0 / 0 / 0 100vw 30px; }
+	}
 	.slim .slim-view { margin-right: auto; }
 	/* One line, never squeezed: each control keeps its size; on narrower screens the extras step out (Cards or List first, then the kinds). */
 	@media (min-width: 1024px) { .slim > :global(*) { flex: none; } .slim .range { overflow: visible; } }
@@ -797,4 +819,6 @@
 		.showing button { transition: none; }
 		.slim, .slim-wrap.on .slim, .slim-wrap { transition: none; }
 	}
+	/* 768-1200: the Cards/List control shrinks to one icon so the row stays on one line. */
+	@media (min-width: 768px) and (max-width: 1200px) { .tools .view-seg { display: none; } .tools .view-ico { display: inline-flex; } }
 </style>
