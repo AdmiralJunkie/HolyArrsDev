@@ -469,7 +469,7 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 		return nil, err
 	}
 	if sf != nil {
-		rows.seedLiveFolders(sf.folders)
+		rows.liveFolders = sf.folders
 		if err := sf.preloadBusy(ctx, db, ns, titles, rows); err != nil {
 			return nil, err
 		}
@@ -495,7 +495,7 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 
 // planTitle plans the main Files of one Title. folders, when set, holds
 // the new show folder of each Version (by id) or why it keeps its own.
-func planTitle(ctx context.Context, db Reader, ns mediafiles.NamingSettings, t mediafiles.Title, files []mediafiles.File, claimed map[string]int64, folders map[int64]folderChoice, rows planRows) ([]RenameStep, error) {
+func planTitle(ctx context.Context, db Reader, ns mediafiles.NamingSettings, t mediafiles.Title, files []mediafiles.File, claimed map[string]int64, folders map[int64]folderChoice, rows *planRows) ([]RenameStep, error) {
 	out := []RenameStep{}
 	{
 		taken := map[string]bool{}
@@ -530,12 +530,16 @@ func planTitle(ctx context.Context, db Reader, ns mediafiles.NamingSettings, t m
 				to = path.Join(v.FolderName, importer.NameWithEdition(ns, mediafiles.FileName(ns, facts), facts.Edition))
 			}
 			if t.Kind == "movie" {
-				moved, why, restyle := movieFolderMoveWith(ns, t, v, lf.Path, f.RelativePath, to, facts, &rows)
+				moved, why, restyle := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts, rows)
 				st.FolderKept, st.restyle = why, restyle
 				if moved != to {
 					// Two Versions never move into one new folder.
 					k := strings.ToLower(lf.Path + "|" + path.Dir(moved))
-					if rows.folderUsedByOther(ctx, db, lf.ID, v.ID, path.Dir(moved)) {
+					used, err := rows.folderUsedByOther(ctx, db, lf.ID, v.ID, path.Dir(moved))
+					if err != nil {
+						return nil, err
+					}
+					if used {
 						st.FolderKept = "the folder keeps its name " + path.Base(v.FolderName) + ": another movie or copy already uses the folder " + path.Base(path.Dir(moved))
 					} else if other, ok := claimed[k]; !ok || other == v.ID {
 						claimed[k] = v.ID
@@ -667,14 +671,6 @@ const openSubtitleSavesBatchSQL = `SELECT f.version_id, COUNT(*)
 	CROSS JOIN files f ON f.id = ss.file_id
 	WHERE f.version_id IN (SELECT value FROM json_each(?))
 	GROUP BY f.version_id`
-
-// openSubtitleSaves counts the subtitle saves of a Version's files still open.
-func openSubtitleSaves(ctx context.Context, db Reader, versionID int64) (int, error) {
-	var n int
-	err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM subtitle_saves
-		WHERE file_id IN (SELECT id FROM files WHERE version_id = ?)`, versionID).Scan(&n)
-	return n, err
-}
 
 // openSubtitleSavesByVersion counts open subtitle saves per Version ID in one query.
 func openSubtitleSavesByVersion(ctx context.Context, db Reader, versionIDs []int64) (map[int64]int, error) {

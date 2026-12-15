@@ -15,11 +15,7 @@ import (
 // true when the move comes only from words already on the Title (not from
 // file facts such as quality): an import never makes that change by itself.
 // A folder shared with other movies keeps its name.
-func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string, facts mediafiles.NameFacts) (string, string, bool) {
-	return movieFolderMoveWith(ns, t, v, root, from, to, facts, nil)
-}
-
-func movieFolderMoveWith(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string, facts mediafiles.NameFacts, rows *planRows) (string, string, bool) {
+func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string, facts mediafiles.NameFacts, rows *planRows) (string, string, bool) {
 	dir := v.FolderName
 	if dir == "" {
 		return to, "", false
@@ -59,22 +55,12 @@ func movieFolderMoveWith(ns mediafiles.NamingSettings, t mediafiles.Title, v med
 		}
 	}
 	dirAbs := filepath.Join(root, filepath.FromSlash(dir))
-	var ents []os.DirEntry
-	if rows != nil {
-		var ok bool
-		ents, ok = rows.dirEntries(dirAbs)
-		if !ok {
-			return to, keep + "the folder cannot be read", restyle
-		}
-	} else {
-		var err error
-		ents, err = os.ReadDir(dirAbs)
-		if err != nil {
-			return to, keep + "the folder cannot be read", restyle
-		}
+	d := rows.index(dirAbs)
+	if d == nil {
+		return to, keep + "the folder cannot be read", restyle
 	}
 	stem := strings.TrimSuffix(path.Base(from), path.Ext(from))
-	for _, e := range ents {
+	for _, e := range d.ents {
 		n := e.Name()
 		if n == path.Base(from) || e.Type().IsRegular() && (subtitleNames().IsBeside(stem, n) || isOwnIDFile(filepath.Join(dirAbs, n))) {
 			continue

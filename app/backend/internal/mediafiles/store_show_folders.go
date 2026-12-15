@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
@@ -50,31 +49,10 @@ func LiveVersionFolders(ctx context.Context, q database.Lister) ([]FolderUse, er
 	return out, rows.Err()
 }
 
-// TitleVersions lists a title's Versions in id order.
-func TitleVersions(ctx context.Context, q database.Lister, titleID int64) ([]Version, error) {
-	return database.Select[Version](ctx, q, "versions", "title_id = ? ORDER BY id", titleID)
-}
-
-// ShowFolderBusy says what keeps a Version's folder from moving now: a
-// present file it did not import or adopt (its path), and how many rename
-// steps of its files are still open.
-func ShowFolderBusy(ctx context.Context, q database.Querier, versionID int64) (found string, pending int, err error) {
-	err = q.QueryRowContext(ctx, `SELECT relative_path FROM files WHERE version_id = ? AND state = 'present'
-		AND origin NOT IN ('imported', 'adopted') LIMIT 1`, versionID).Scan(&found)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return "", 0, err
-	}
-	if err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM rename_steps WHERE state = 'pending'
-		AND file_id IN (SELECT id FROM files WHERE version_id = ?)`, versionID).Scan(&pending); err != nil {
-		return "", 0, err
-	}
-	return found, pending, nil
-}
-
 const (
-	ShowFoldersFoundBatchSQL = `SELECT version_id, relative_path FROM files
+	ShowFoldersFoundBatchSQL = `SELECT version_id, relative_path, MIN(id) FROM files
 		WHERE version_id IN (SELECT value FROM json_each(?)) AND state = 'present'
-		AND origin NOT IN ('imported', 'adopted') ORDER BY id`
+		AND origin NOT IN ('imported', 'adopted') GROUP BY version_id`
 	ShowFoldersPendingBatchSQL = `SELECT f.version_id, COUNT(*)
 		FROM rename_steps rs
 		CROSS JOIN files f ON f.id = rs.file_id
@@ -106,15 +84,13 @@ func ShowFoldersBusyBatch(ctx context.Context, q database.Lister, versionIDs []i
 	}
 	for rows.Next() {
 		var vid int64
+		var first int64
 		var rel string
-		if err := rows.Scan(&vid, &rel); err != nil {
+		if err := rows.Scan(&vid, &rel, &first); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		if cur := out[vid]; cur.Found == "" {
-			cur.Found = rel
-			out[vid] = cur
-		}
+		out[vid] = FolderBusy{Found: rel}
 	}
 	err = rows.Err()
 	rows.Close()
