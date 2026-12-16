@@ -3,6 +3,7 @@
 export type * from './types.ts';
 export { activeCount } from './table.ts';
 export { airedEpisodes } from './table.ts';
+export { allEpisodes } from './library-state.ts';
 export { autoFolder } from './title-defaults.ts';
 export { bulkSearchBody } from './table.ts';
 export { folderFor } from './table.ts';
@@ -20,10 +21,12 @@ export { barOf } from './poster.ts';
 export { blocker } from './import-files.ts';
 export type { FolderList, ImportMode } from './import-files.ts';
 export { default as FolderPicker } from './FolderPicker.svelte';
+export { default as FolderProcess } from './FolderProcess.svelte';
 export { builtInDefaults } from './title-defaults.ts';
 export { canAdopt } from './organise.ts';
 export { changedParts } from './title-defaults.ts';
 export { choices } from './organise.ts';
+export { allChosen } from './releases.ts';
 export { chooseWarnings } from './releases.ts';
 export { chosenColumns } from './table.ts';
 export { codecLabel } from './copies.ts';
@@ -287,5 +290,8 @@ export { eachTitle, bulkReport, refreshTitle, relinkReport } from './library-act
 export { default as LibraryCards } from './LibraryCards.svelte';
 export { removeCopy, stopItems } from './version-stop.ts';
 export { createLibraryMarks, rememberMine, remembersMine } from './my-stuff.svelte.ts';
+export { MoviePages, movieGridQuery, type MovieSelection } from './movie-pages.svelte.ts';
+export { LibrarySelection } from './library-selection.svelte.ts';
+export { libraryIndexedSearch } from './library-indexed-search.svelte.ts';
 // HolyArrsDev: the title page's clean-up Keep shield button (in place of the Leaving badge's tick box).
 export { default as CleanupKeepButton } from './CleanupKeepButton.svelte';

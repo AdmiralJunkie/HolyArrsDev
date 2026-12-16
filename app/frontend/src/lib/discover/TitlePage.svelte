@@ -25,10 +25,10 @@
 	import AskedByLine from '#lib/ui/AskedByLine.svelte';
 	import { audienceOf, titleStatus } from '#lib/ui/title-status.ts';
 	import TitleScores from './TitleScores.svelte';
-	import TitleTrailers from './TitleTrailers.svelte';
+	import TitleTrailers from './TitleTrailers.svelte'; import HeroKeepBell from './HeroKeepBell.svelte'; // HolyArrsDev: kept bell, clean-up shield
 	import { createOwnedTitle } from './title-owned.svelte.ts';
 	import { NoDownloaderNote } from '#lib/downloads/index.ts';
-	import { EpisodeCardPlay, PlayMenu } from '#lib/mediaservers/index.ts';
+	import { EpisodeCardPlay, PlayMenu } from '#lib/mediaservers/index.ts';  // HolyArrsDev: the hero's Play menu (where Open in was) and Play on episode cards
 	import TitleLibrary from './TitleLibrary.svelte';
 	import TitleOwnedSheets from './TitleOwnedSheets.svelte';
 	import { type NeverAddEntry, SearchOutcomeLine, keptSeasons, completeSeasons, seasonsToAsk, QuickAsk, AddMovieDialog, AddShowDialog, AskShowDialog, AskMovieDialog, fourKReady, askQualities, copyMissing } from '#lib/requests/index.ts';
@@ -36,8 +36,7 @@
 	import { detailPath, fourKOffer, isDetailKind, loadDetails, metadataDownText, metadataDownTitle, metadataHealth, remembered, type TitleDetails } from '#lib/metadata/index.ts';
 	import type { GateDefaults } from '#lib/mediafiles/index.ts';
 	import type { ShowSettings } from '#lib/shows/index.ts';
-	import { CleanupKeepButton, savedDefaults } from '#lib/mediafiles/index.ts';
-	import HeroKeepBell from './HeroKeepBell.svelte'; // HolyArrsDev: the kept bell
+	import { savedDefaults } from '#lib/mediafiles/index.ts';
 	import { goto, replaceState, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
@@ -60,6 +59,7 @@
 	import { chosenToast, LeavingBadge } from '#lib/mediafiles/index.ts';
 	import type { Choice, ReleaseView } from '#lib/core/types.ts';
 	import { hiddenPill, type Hide } from './hidden.ts';
+	import { neverAddEntries } from './never-add.ts';
 	import { createLibraryLanding } from '#lib/ui/library-landing.ts';
 	const land = createLibraryLanding(() => own.landOnOpen);
 
@@ -336,7 +336,10 @@
 		allowing = true;
 		try {
 			const { never_add } = await api.get<{ never_add: NeverAddEntry[] }>('/never-add');
-			for (const n of never_add.filter((x) => (x.kind || 'movie') === d.kind && x.ids.tmdb === d.tmdb)) await api.del(`/never-add/${n.id}`);
+			// Owned: the Library title's ids too, so an entry brought over from an old app (TVDB or IMDb only) is found.
+			const hits = neverAddEntries(never_add, d.kind, { ...(owned?.ids ?? {}), tmdb: d.tmdb });
+			// None left (taken off elsewhere meanwhile): the title is allowed either way.
+			for (const n of hits) await api.del(`/never-add/${n.id}`);
 			if (details) details = { ...details, neverAdd: false };
 			toasts.push(t('settings.outsideLists.allowedAgain', { name: d.name }), 'ok');
 		} catch (err) {
@@ -551,13 +554,14 @@
 			{#snippet byline()}{#if ownedOn && serverCopy}<span data-testid="server-copy">{t('discover.titlePage.serverQuality', { server: ownedOn, quality: serverCopy.quality })}</span>{:else if owned}<AskedByLine {askers} /><LeavingBadge titleId={owned.id} />{#if ownState.kind !== 'have' && ownState.kind !== 'downloading'}<SearchOutcomeLine titleId={owned.id} />{/if}{/if}{/snippet}
 			{#snippet actions()}
 				{#if owned}
-					<!-- HolyArrsDev: Play in the built-in player when I can play it here. -->
 					<ActionButton icon={ownState.kind === 'have' ? 'check' : ownState.kind === 'failed' ? 'refresh' : ownState.kind === 'downloading' ? 'download' : 'search'} label={ownState.label} caption={ownState.kind === 'failed' && manage ? t('discover.titlePage.retry') : ownState.kind === 'missing' && manage ? t('discover.titlePage.searchNow') : ownState.label} primary onclick={() => (manage && (ownState.kind === 'failed' || ownState.kind === 'missing') ? own.ownRun('search') : own.setTab('library'))} data-testid="hero-library" />
-					<!-- HolyArrsDev: the Play menu (Play from my last server, others and Open in under ▾) where Open in was. -->
 					<PlayMenu titleId={owned.id} title={d.name} play={(d.kind === 'movie' || d.kind === 'show') && ownState.kind === 'have'} links={manage && ownState.kind !== 'missing'} />
 					{#if own.held.length}<ActionButton icon="star" pill label={t('mediafiles.heldBetter.title')} caption={t('mediafiles.filter.better')} onclick={() => (own.heldOpen = true)} data-testid="hero-better-copy" />{/if}
 					{#if ownShown || titleMenu.length}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={titleMenu} />{/if}
 					{#if mayAsk}{#if oneButton}{@render askCopyButton(d)}{:else}{@render ask4kButton(d)}{/if}{/if}
+					{#if manage && d.neverAdd && (d.kind === 'movie' || d.kind === 'show')}
+						<ActionButton icon="check" pill label={t('discover.titlePage.allowAgainLabel', { name: d.name })} caption={t('discover.titlePage.allowAgain')} disabled={allowing} onclick={() => allowAgain(d)} data-testid="hero-allow-again" />
+					{/if}
 					{#if mayAsk && d.kind === 'show' && d.show && !d.neverAdd && (askable.length > 0 || copyMissing(showCopyLines, d.copies ?? []))}
 						<ActionButton icon="wish" pill label={t('discover.titlePage.askFor', { name: d.name })} caption={t('discover.titlePage.request')} onclick={() => askShow?.open(d.show as LookupShow, kept, complete)} data-testid="hero-ask-seasons" />
 					{/if}
@@ -577,10 +581,7 @@
 						<ActionButton icon="wish" label={d.ask ? t('discover.titlePage.askForToo', { name: d.name }) : t('discover.titlePage.askFor', { name: d.name })} caption={d.ask ? t('discover.titlePage.requestToo') : t('discover.titlePage.request')} primary onclick={() => askShow?.open(d.show as LookupShow)} />
 					{/if}
 				{/if}
-				<HeroKeepBell {own} kind={d.kind} />
-				<!-- HolyArrsDev: clean-up Keep as a shield button (in place of the Leaving badge's tick box). -->
-				{#if owned && (d.kind === 'show' || d.kind === 'movie')}<CleanupKeepButton titleId={owned.id} />{/if}
-				{#if d.kind === 'show' || d.kind === 'movie'}<FollowButton titleId={owned?.id} tmdb={d.tmdb} kind={d.kind} />{/if}
+				<HeroKeepBell {own} kind={d.kind} />{#if d.kind === 'show' || d.kind === 'movie'}<FollowButton titleId={owned?.id} tmdb={d.tmdb} kind={d.kind} />{/if}
 				{#if !owned && notOwnedMenu.length}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={notOwnedMenu} />{/if}
 			{/snippet}
 		</TitleHero>
@@ -661,8 +662,7 @@
 			</dl>
 		</div>
 		{@render trailers()}
-		{#snippet epPlay(season: number, episode: number, name: string)}{#if owned}<EpisodeCardPlay titleId={owned.id} title={owned.name} {season} {episode} {name} />{/if}{/snippet}
-		{#if d.kind === 'show'}<SeasonFolds tmdb={d.tmdb} {seasons} fallback={d.backdrop} still={epPlay} />{/if}
+		{#snippet epPlay(season: number, episode: number, name: string)}{#if owned}<EpisodeCardPlay titleId={owned.id} title={owned.name} {season} {episode} {name} />{/if}{/snippet}{#if d.kind === 'show'}<SeasonFolds tmdb={d.tmdb} {seasons} fallback={d.backdrop} still={epPlay} />{/if}
 		{@render castRow()}
 		<PluginCards cards={pluginSections} testid="title-plugin-sections" />
 		<TitleRows kind={d.kind} tmdb={d.tmdb} bind:info band={false} quickAsk={QuickAsk} ownAsk={d.kind === 'movie' && d.ask?.mine ? d.ask.state : undefined} onasked={(a) => { if (details && !a.four_k) details = { ...details, ask: { id: a.id, state: a.state, state_label: a.state_label, mine: true, people: a.people.length } }; }} onadded={ownAdded} />

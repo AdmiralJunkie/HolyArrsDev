@@ -275,6 +275,10 @@ type Linker struct {
 	Delay time.Duration
 	// Paused (safe mode) keeps ReadWatchHistorySoon from reading.
 	Paused bool
+	// Hold may keep an Event back until the files it placed are changed
+	// after import, and give it later with deliver; it reports whether it
+	// kept it. nil keeps nothing.
+	Hold func(e domain.Event, deliver func(domain.Event)) bool
 	// PluginServer is the media server the plugin with this id serves; nil
 	// (or a nil answer) means plugin servers are not running.
 	PluginServer func(id string) Provider
@@ -357,7 +361,7 @@ func ChangeOf(e domain.Event) string {
 	switch e.Kind {
 	case "import_done", "import_partly_done":
 		return Created
-	case domain.EventRenamed:
+	case domain.EventRenamed, "file_processed":
 		return Modified
 	case "subtitle_saved", "subtitle_upgraded", "subtitle_synced", "subtitle_sync_undone", "subtitle_translated", "subtitle_cleaned":
 		return subtitleWritten
@@ -367,29 +371,6 @@ func ChangeOf(e domain.Event) string {
 		}
 	}
 	return ""
-}
-
-// Watch listens to stored Events and gathers the folders to tell about.
-func (l *Linker) Watch(ctx context.Context) {
-	l.Store.OnEvent(func(e domain.Event) {
-		if old, _ := e.Data["old_folder"].(string); e.Kind == domain.EventTitleMoved && old != "" && e.TitleID != nil {
-			// A show folder a rename moved: the old one is gone, the new one is new.
-			kind := mediafiles.TitleKind(ctx, l.Store.Read(), *e.TitleID)
-			l.queue(ctx, old, Deleted, kind)
-			for _, f := range l.Folders(ctx, *e.TitleID) {
-				l.queue(ctx, f, Modified, kind)
-			}
-			return
-		}
-		ch := ChangeOf(e)
-		if ch == "" || e.TitleID == nil {
-			return
-		}
-		kind := mediafiles.TitleKind(ctx, l.Store.Read(), *e.TitleID)
-		for _, f := range l.FoldersOf(ctx, e) {
-			l.queue(ctx, f, ch, kind)
-		}
-	})
 }
 
 // FoldersOf returns the folders an Event changed: for an artist, the album
@@ -631,13 +612,30 @@ func (l *Linker) record(ctx context.Context, m domain.MediaServer, sent []Update
 	}
 	paths := []string{}
 	for _, u := range sent {
-		paths = append(paths, u.Path)
+		if !strings.Contains(u.Path, "://") {
+			paths = append(paths, u.Path)
+		}
 	}
 	e := &domain.Event{Kind: domain.EventMediaRefreshed, Summary: fmt.Sprintf("Told %s about %d folders", m.Name, len(sent)),
 		Data: map[string]any{"media_server_id": m.ID, "paths": paths, "change": sent[0].Change}, GroupKey: "media_server:" + strconv.FormatInt(m.ID, 10)}
 	if sendErr != nil {
 		e.Kind, e.Summary = domain.EventMediaFailed, "Could not tell "+m.Name+": "+msg
 		e.Data["error"] = msg
+		var reply *serverReply
+		if errors.As(sendErr, &reply) {
+			e.Data["http_status"] = reply.status
+			if reply.code != "" {
+				e.Data["error_code"] = reply.code
+			}
+		}
+		var scan *siloScanFailure
+		if errors.As(sendErr, &scan) {
+			e.Data["media_server_kind"] = m.Kind
+			e.Data["change"] = scan.change
+			if reply != nil && scan.folder != "" {
+				e.Data["folder"] = scan.folder
+			}
+		}
 		log.Printf("media servers: %s: %s", m.Name, msg)
 	}
 	_ = l.Store.AddEvent(context.WithoutCancel(ctx), e)

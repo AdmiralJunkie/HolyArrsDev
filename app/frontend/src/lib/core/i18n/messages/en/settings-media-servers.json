@@ -107,6 +107,7 @@
 	"settings.mediaServers.playback.monitorHint": "Turning monitoring off keeps the saved history.",
 	"settings.mediaServers.playback.now": "Now playing",
 	"settings.mediaServers.playback.history": "Playback history",
+	"settings.mediaServers.playback.library": "Library",
 	"settings.mediaServers.playback.stale": "The media server is unavailable. Showing the last known streams.",
 	"settings.mediaServers.playback.idle": "Nothing is playing.",
 	"settings.mediaServers.playback.clear": "Clear playback history",
@@ -123,6 +124,15 @@
 	"settings.mediaServers.playback.plays.day": "Plays per day",
 	"settings.mediaServers.playback.plays.week": "Plays per week",
 	"settings.mediaServers.playback.plays.month": "Plays per month",
+	"settings.mediaServers.playback.tautulli.title": "Import from Tautulli",
+	"settings.mediaServers.playback.tautulli.url": "Tautulli address",
+	"settings.mediaServers.playback.tautulli.key": "Tautulli API key",
+	"settings.mediaServers.playback.tautulli.hint": "Adds the plays Tautulli kept for this server. The key is not saved. Keep this page open until it finishes.",
+	"settings.mediaServers.playback.tautulli.start": "Import",
+	"settings.mediaServers.playback.tautulli.progress": "{done} of {total} plays read",
+	"settings.mediaServers.playback.tautulli.done": "Import finished. Plays added: {added}",
+	"settings.mediaServers.playback.tautulli.stop": "Stop",
+	"settings.mediaServers.playback.tautulli.stopped": "Import stopped. Plays added: {added}. Run it again to continue.",
 	"settings.mediaServers.removeLinkedMany": "{count} people have linked their Jellyfin accounts. Removing the last Jellyfin server ends playing in HolyArrs for all of them, and each will need to reconnect in My account once a Jellyfin server is added again.",
 	"settings.mediaServers.removeLinkedOne": "1 person has linked their Jellyfin account. Removing the last Jellyfin server ends playing in HolyArrs for them, and they will need to reconnect in My account once a Jellyfin server is added again."
 }

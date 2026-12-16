@@ -155,11 +155,46 @@ The plugin asks for the `sources.import-check` action. The Plugins page shows it
 
 - `GET /api/v1/plugin-hooks/import-check` waits up to 25 seconds and answers `200` with a job, or `204` when none came. Ask again.
 - The job's `payload` has `download_id`, `release_id`, `protocol`, `kind` (`movie`, `show` or `album`), `title`; for an album also `artist`, `album` and `tracks` (`disc`, `number`, `title`, `seconds` when known, in order); and `files`: each file as `folder` and `path`, only where it sits in a folder the owner gave this plugin (the `access.folders` setting). A file outside every approved folder is not listed.
-- `POST /api/v1/plugin-hooks/import-check` with `{"job": "<id>", "data": {"answer": "pass" | "review" | "reject", "reason": "<short why>"}}`, or `{"job": "<id>", "error": "<why>"}`.
+- `POST /api/v1/plugin-hooks/import-check` with `{"job": "<id>", "data": {"answer": "pass" | "wait" | "replace" | "review" | "reject", "reason": "<short why>"}}`, or `{"job": "<id>", "error": "<why>"}`.
 
-`pass` imports as usual. `review` leaves the files where they are and puts the download in Review with the reason; a person importing it again skips the check. `reject` turns the Release down and searches again, like any other rejected import, and the reason names the plugin. With several plugins the strictest answer wins (reject, then review, then pass).
+`pass` imports as usual. `review` leaves the files where they are and puts the download in Review with the reason; a person importing it again skips the check. `reject` turns the Release down and searches again, like any other rejected import, and the reason names the plugin. With several plugins the strictest answer wins (reject, review, wait, replace, then pass).
 
 Every plugin is asked at once, and an import waits up to 10 minutes for the answers. When a plugin is stopped, too slow, or answers with an error or anything else, Health shows a warning for that plugin until its next good answer, and the import goes on unchecked. The owner can turn on **Hold downloads when it can't check them** for the plugin on the Plugins page; the download then waits in Review instead.
+
+### Working on a download first
+
+A plugin can change what is imported, for example by re-encoding the video. The download itself is never touched.
+
+`wait` says the plugin is still working. Nothing is placed, and HolyArrs asks again in a minute without holding anything up, so start the work and answer straight away. Ask by `download_id` whether it is done. A plugin that answered `wait` is still waited for while it restarts or answers with an error. After 48 hours the original is imported. Meanwhile the Downloads screen shows the download as **Processing**, followed by the first 60 characters of `reason`, so say there what you are doing, such as `encoding, 40%`.
+
+The job's `files` are everything in the download. `import_files` are the ones HolyArrs would import as it stands: the videos and the side files that go with them. Work on those only. It is empty when HolyArrs would not import every part the download was taken for, such as a fake, a sample or a file still being copied, so answer `pass`.
+
+`replace` hands back the files to import: `{"answer": "replace", "folder": "<name>", "path": "<folder inside it>"}`. It needs the `sources.import-replace` action as well, and `folder` must be a folder from `access.folders` with read and write access. Everything under `path` is imported as the download, so copy over the files you did not change. The files are moved into the Library, so do not hand back links into the download. If the original download is far smaller than its Release claimed, it is imported instead and refused as usual. It is enough to hand back what `import_files` listed. If HolyArrs would not import what you hand back for everything the download was taken for, it imports the originals. A plugin that is turned off or removed while waiting is no longer waited for.
+
+## File change hook
+
+Held back: it exists only while `process_files` is on (see [Setup](setup.md#turn-on-a-held-back-feature)).
+
+A plugin can change new files after import, for example to mark the audio track in the owner's language as default or to drop audio tracks they don't want. HolyArrs owns the timing, the check and the swap; the plugin only writes a new file.
+
+The plugin asks for the `files.process` action. The Plugins page shows it with the "Can replace your new videos" warning. It needs a folder in `access.folders` that holds the Library folder, with `"mode": "read_write"`, so it can write in the work folder. With several such plugins, the first by id serves.
+
+- `GET /api/v1/plugin-hooks/process` waits up to 25 seconds and answers `200` with a job, or `204` when none came. Ask again.
+- `POST /api/v1/plugin-hooks/process` with `{"job": "<id>", "data": {"name": "<file name>"}}`, or `{"job": "<id>", "error": "<why>"}`.
+
+The job's op is `"process"`:
+
+```json
+{"file_id": 4182, "file": {"folder": "media", "path": "movies/Arrival (2016)/Arrival (2016).mkv"},
+ "work": {"folder": "media", "path": "movies/.holyarrs-processing/4182"},
+ "audio": {"keep": [0, 1], "default": 1, "languages": ["en", "fr", "de"]}}
+```
+
+- `file` is the video, inside one of the plugin's folders. Read it; never change it.
+- `work` is an empty folder on the same disk. Write the new file there, with the same extension, and answer its name. HolyArrs empties the folder afterwards.
+- `audio.keep` lists the audio tracks to keep, in order, counted from 0 among the audio tracks only (ffmpeg's `0:a:N`). `audio.default` is the one to mark default, or `-1` to leave the marks. `audio.languages` is each original audio track's language, `""` when it names none. Copy every other track as it is.
+
+HolyArrs waits up to 6 hours, in a Job of its own. Then it checks the new file: a regular file in the work folder, the same video, a length within 1% of the original, the same number of subtitle tracks, and the audio tracks asked for, in order, with the right default. Only then does it rename the file into place and move the original to Recently deleted. Any other answer, an `error`, or a failed check leaves the original as it was, and History shows why; the Job is not tried again. A plugin that is stopped or restarting is asked again about once a minute, for a day.
 
 ## Subtitle site hook
 
@@ -294,6 +329,29 @@ HolyArrs waits up to 30 seconds for each answer. A plugin that has not asked for
 
 A watch history pass that comes back empty, or with under half the rows the last pass kept, is not saved: the old rows stay and the card says how many came back. So send the whole history in every pass, never only what changed.
 
+## Outside list hook
+
+A plugin can read Outside lists for HolyArrs, for example the lists of a site HolyArrs doesn't read itself. The plugin only fetches the entries. Everything after stays in HolyArrs: the Never-add list, Requests and who they are made as, 4K, the Library folder, Pick rules and the list's result line.
+
+This hook is held back. It works only on a server started with `plugin_lists` in `HOLYARRS_FLAGS`; see [Setup](setup.md#turn-on-a-held-back-feature).
+
+The plugin asks for the `requests.list-source` action. The owner then adds an Outside list of kind **From a plugin** (`"kind": "plugin_list"`) and picks one of the lists the plugin offers. The list is saved with the ref `plugin://<id>/<list>`, the last part being the plugin's own name for it.
+
+The plugin polls for work with its token and answers each job:
+
+- `GET /api/v1/plugin-hooks/lists` waits up to 25 seconds and answers `200` with a job, or `204` when none came. Ask again.
+- `POST /api/v1/plugin-hooks/lists` with `{"job": "<id>", "data": <answer>}`, or `{"job": "<id>", "error": "<why>"}`.
+
+| Op | Payload | Answer |
+| --- | --- | --- |
+| `lists` | none | `[{"ref": "ana/top", "name": "Ana's top", "title_kind": "movie"}]` |
+| `entries` | `{"ref": "ana/top", "title_kind": "movie", "since": "<time>"}` | `{"entries": [{"tmdb": "329865", "imdb": "tt2543164", "name": "Arrival"}], "unchanged": false}` |
+
+- **lists**: what the Outside list form offers. `title_kind` is `movie` or `show`; others and empty refs are skipped. Refs are up to 200 characters, names are cut to 80. At most 200 lists. HolyArrs waits 5 seconds and leaves out a plugin that doesn't answer.
+- **entries**: the list's movies or shows. Each entry has a `tmdb`, `imdb` or `tvdb` id; an id of another shape is dropped and an entry left with no id counts as skipped. At most 5000 entries; a longer answer is refused whole, so a read never adds half a list. `since` is when the list's last read with no failure started; after the list is edited it is left out. When it is there and nothing changed since, answer `{"unchanged": true}`: the list keeps its last result. Without `since`, send the whole list. HolyArrs waits up to 30 seconds.
+
+A plugin that has not asked for work in 90 seconds counts as not running. Its lists then say **plugin not running** and keep what they added.
+
 ## Plugin pages
 
 A plugin with the `pages.add` scope can add its own pages; each opens in a sandboxed frame. The frame fills the whole area under the top bar, edge to edge, and on phones it runs down to the tab bar. HolyArrs adds no padding around it, so give your page its own padding, and let the page itself scroll when its content is taller than the window.
@@ -404,6 +462,22 @@ How the network lock works: a seccomp user-notify filter catches every `connect(
 The memory, processor and process caps need cgroups v2 and a cgroup HolyArrs may write to. Docker's default setup mounts `/sys/fs/cgroup` read-only inside the container, so there the caps are not applied: the log says so at startup and each plugin's page shows it under the caps it asks for. Don't mount the host's `/sys/fs/cgroup` read-write to get around this: that hands the container the whole host's cgroup tree. The other locks (files, network, the process group stop) work either way.
 
 Stopping: HolyArrs sends the plugin's process group SIGTERM and waits up to 5 seconds, so it can finish writing its files and exit. Anything still running after that is killed with SIGKILL, along with everything it started. Handle SIGTERM in your plugin.
+
+### Graphics card
+
+A plugin that asks for the `system.gpu` action can use the graphics card once the owner approves it and HolyArrs runs with `HOLYARRS_PLUGIN_GPU=true`. Without that setting the plugin starts without the card, and the log says so. With it, the sandbox also lets the plugin:
+
+- open `/dev/nvidia*`, `/dev/dri` and `/dev/dxg` (Docker Desktop on Windows);
+- read and run files in the system library folders (`/lib`, `/lib64`, `/usr/lib`, `/usr/lib64`), so a driver and a dynamically linked program load;
+- read `/proc` and the hardware folders under `/sys` that drivers look at;
+- write files that already exist under `/proc`, because NVIDIA's library names its threads there. HolyArrs marks itself not dumpable while such a plugin runs, so its own files there belong to root and the plugin cannot change it. Other plugins of the same user stay reachable for small settings such as their thread names or which is stopped first when memory runs out, never their memory or files;
+- call `listen()`, which NVIDIA's library needs on a local socket as it starts. The filter cannot tell socket kinds apart, so HolyArrs makes such a plugin's TCP sockets itself, bound to the loopback address: a listening one can be reached only from the same machine (inside the container, unless HolyArrs uses the host's network), never from the network. Without the network lock (the owner turned it off) it can also accept network connections.
+
+HolyArrs gives no card while it runs as root (`PUID=0`): as root, `/proc` reaches the kernel's own settings.
+
+This reaches well beyond the normal sandbox, so ask for it only when the plugin needs the card.
+
+In Docker, also start HolyArrs with NVIDIA's container toolkit (`--gpus all`, or `runtime: nvidia`) and set `NVIDIA_VISIBLE_DEVICES=all` and `NVIDIA_DRIVER_CAPABILITIES=compute,video,utility`. The image has no system libraries: a plugin brings its own glibc.
 
 ## Developer mode
 

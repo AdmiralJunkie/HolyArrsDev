@@ -4,6 +4,62 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-16
+### Added
+- Bring your Plex playback history over from Tautulli. ([#1128](https://github.com/HolyArrs/HolyArrs/issues/1128))
+- Filter Explore by country of origin. ([#2162](https://github.com/HolyArrs/HolyArrs/issues/2162))
+- Tick several values in one Downloads filter. ([#2284](https://github.com/HolyArrs/HolyArrs/issues/2284))
+- TorrentLeech is built in. ([#2313](https://github.com/HolyArrs/HolyArrs/issues/2313))
+### Fixed
+- Movies loads faster on very big Libraries. ([#2227](https://github.com/HolyArrs/HolyArrs/issues/2227))
+- Approved requests and Below good enough read as what they are. ([#2297](https://github.com/HolyArrs/HolyArrs/issues/2297))
+- Adopted files are checked against imported Pick rules. Some titles may now look for a better copy. ([#2295](https://github.com/HolyArrs/HolyArrs/issues/2295))
+- Renaming uses the audio codec found in the file. ([#2290](https://github.com/HolyArrs/HolyArrs/issues/2290))
+- Files with more than 128 tracks are read. ([#2286](https://github.com/HolyArrs/HolyArrs/issues/2286))
+- Import works on NFS shares that refuse the system file copy. ([#2261](https://github.com/HolyArrs/HolyArrs/issues/2261))
+- A finished torrent imports even when Deluge removes it at its ratio. ([#1751](https://github.com/HolyArrs/HolyArrs/issues/1751))
+- NZBGet 21.1 finds the download HolyArrs just added. ([#2331](https://github.com/HolyArrs/HolyArrs/issues/2331))
+- A file that is not an NZB is read once, and NZBGet takes .nzb.gz. ([#2312](https://github.com/HolyArrs/HolyArrs/issues/2312))
+- Chosen albums are sent before queued searches. ([#2236](https://github.com/HolyArrs/HolyArrs/issues/2236))
+- A site cookie is never sent over plain http. ([#2346](https://github.com/HolyArrs/HolyArrs/issues/2346))
+- Settings show dangerous downloads are always turned down. ([#2353](https://github.com/HolyArrs/HolyArrs/issues/2353))
+- Packs named S01 & S02 count as both seasons. ([#2326](https://github.com/HolyArrs/HolyArrs/issues/2326))
+- An episode whose download failed is searched again. ([#2329](https://github.com/HolyArrs/HolyArrs/issues/2329))
+- A second season takes the next pack when one is taken. ([#2332](https://github.com/HolyArrs/HolyArrs/issues/2332))
+- Previously chosen releases no longer show as Chosen and Sent. ([#2296](https://github.com/HolyArrs/HolyArrs/issues/2296))
+- Each Silo profile is its own watch account. ([#2289](https://github.com/HolyArrs/HolyArrs/issues/2289))
+- History says when Silo rejects a folder scan. ([#2336](https://github.com/HolyArrs/HolyArrs/issues/2336))
+- More text is translated, and age ratings follow your country. ([#2220](https://github.com/HolyArrs/HolyArrs/issues/2220))
+- A removed theme no longer overrides other themes. ([#2301](https://github.com/HolyArrs/HolyArrs/issues/2301))
+- A plugin's version link opens its real release page. ([#2293](https://github.com/HolyArrs/HolyArrs/issues/2293))
+### Changed
+- Advanced sections say what is inside. ([#2305](https://github.com/HolyArrs/HolyArrs/issues/2305))
+
+## [1.4.2] - 2026-12-15
+### Added
+- TorrentDay is built in, and signs in with your browser cookie. ([#2245](https://github.com/HolyArrs/HolyArrs/issues/2245)) [@lightningdocfd]
+- Playback counts per Library for Plex, Jellyfin and Emby. ([#1128](https://github.com/HolyArrs/HolyArrs/issues/1128)) [@spupuz]
+- Plugins can use your graphics card, once you approve it. ([#2268](https://github.com/HolyArrs/HolyArrs/issues/2268)) [@roormonger]
+- Shows list their episodes and how many are in the Library. ([#1990](https://github.com/HolyArrs/HolyArrs/issues/1990)) [@thommonz]
+- Personal view: request status on Home, watch history in picks. ([#1280](https://github.com/HolyArrs/HolyArrs/issues/1280)) [@NotCavnfox]
+- Plugins can work on a download before it is imported. ([#2273](https://github.com/HolyArrs/HolyArrs/issues/2273)) [@roormonger]
+- Plugins can change new files after import. ([#2256](https://github.com/HolyArrs/HolyArrs/issues/2256)) [@baptiste-gislot]
+### Fixed
+- Movies and Home load faster on very big Libraries. ([#2227](https://github.com/HolyArrs/HolyArrs/issues/2227)) [@jcharette, @sittingmongoose]
+- A title on the Never-add list can be allowed again. ([#2258](https://github.com/HolyArrs/HolyArrs/issues/2258)) [@jt196]
+- Removed titles no longer block deleting a Pick rule. ([#2257](https://github.com/HolyArrs/HolyArrs/issues/2257)) [@daviddu26]
+- Sonarr imports place files that TMDB names only Episode N. ([#2274](https://github.com/HolyArrs/HolyArrs/issues/2274)) [@tydude001]
+- A qBittorrent Fails answer turns the release down. ([#2259](https://github.com/HolyArrs/HolyArrs/issues/2259)) [@espensgr]
+- A download's Log shows only its own events. ([#2265](https://github.com/HolyArrs/HolyArrs/issues/2265))
+- A healthy Indexer no longer shows Needs attention. ([#2232](https://github.com/HolyArrs/HolyArrs/issues/2232)) [@grtn91]
+- RSS monitoring is explained and its warning is translated. ([#2234](https://github.com/HolyArrs/HolyArrs/issues/2234)) [@grtn91]
+- Folders and Storage show in Settings navigation. ([#2233](https://github.com/HolyArrs/HolyArrs/issues/2233)) [@grtn91]
+- The top bar reaches the edges on very wide screens. ([#2235](https://github.com/HolyArrs/HolyArrs/issues/2235)) [@grtn91]
+- TheTVDB can be picked in Details from without an own key. ([#2254](https://github.com/HolyArrs/HolyArrs/issues/2254)) [@BuzzMoody]
+- Language and type pickers are readable in Settings. ([#2231](https://github.com/HolyArrs/HolyArrs/issues/2231)) [@grtn91]
+- Unmatched files name the closest song and offer a next step. ([#2266](https://github.com/HolyArrs/HolyArrs/issues/2266))
+- A plugin's version link opens its real release page. ([#2293](https://github.com/HolyArrs/HolyArrs/issues/2293))
+
 ## [1.4.1] - 2026-12-14
 ### Added
 - Built-in sites can sign in with your browser cookie, like TorrentDay. ([#2245](https://github.com/HolyArrs/HolyArrs/issues/2245)) [@lightningdocfd]

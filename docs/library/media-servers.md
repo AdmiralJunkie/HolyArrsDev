@@ -49,6 +49,7 @@ Silo is still before its first stable release, so its API may change. HolyArrs m
 People can [sign in with Silo](../users/sign-in.md#sign-in-with-silo-preview), and be linked to their Silo account. Silo also gets the [Open in Silo](#address-for-browsers) button and can [count libraries as owned](#count-libraries-as-owned).
 
 - **Watched**: Silo's API has no list of what each account marked as watched, so HolyArrs counts the plays Silo recorded as finished. A title marked as watched by hand in Silo, without playing it to the end, does not count.
+- **Profiles**: each Silo profile counts as its own watch account, so a clean-up rule's **Finished by** can pick one person on an account a household shares. The account's main profile keeps the account's name; another profile shows under its own name.
 
 ## Media servers from plugins
 
@@ -128,13 +129,15 @@ A title the server no longer has stops counting at the next read. Switching a li
 
 To see activity on a Plex, Jellyfin or Emby server, sign in as the HolyArrs owner. In **Settings > Media servers**, find **Monitor playback** and switch on each server that you want to track. Open **Playback** in the side menu or select **Playback** on the server card. If you monitor more than one server, the page opens on **All servers**; use the picker to see one. Together, the same name on two servers counts as one person.
 
-**Now playing** shows the last streams that the server reported. **Playback history** lists recorded movie and episode plays. Pick 7, 30 or 90 days or all time, or filter by title, person, or UTC start date. The chart shows plays per day, week or month, depending on the range. The totals and playback method breakdown follow those filters. The watch time comes from the intervals that HolyArrs observed while the server reported the stream as playing. A short stream can start and end between checks. Stopping a movie or episode and picking it up again within 30 minutes, from about where it stopped, stays one play. Missing intervals appear as gaps in history.
+**Now playing** shows the last streams that the server reported. **Playback history** lists recorded movie and episode plays. Pick 7, 30 or 90 days or all time, or filter by title, person, library, or UTC start date. The **Libraries** list shows plays and watch time per library, as the server names it; select one to see only its plays. The chart shows plays per day, week or month, depending on the range. The totals and playback method breakdown follow those filters. The watch time comes from the intervals that HolyArrs observed while the server reported the stream as playing. A short stream can start and end between checks. Stopping a movie or episode and picking it up again within 30 minutes, from about where it stopped, stays one play. Missing intervals appear as gaps in history.
 
 Monitoring starts off for each connection. Turning it off stops collection and keeps the saved history. Use **Clear playback history** to erase that server's recorded plays. A stream that is still active can appear again when monitoring is on. Jellyfin and Emby do not report buffering, so only Plex shows it. For those two, **LAN** means the viewer has a private network address; a reverse proxy that the server does not know about also shows as LAN.
 
 Open **Details** on a live card or a recorded play to see video, audio, and subtitle decisions and connection details when the server reports them. The bandwidth is the server's estimate. For Plex, HolyArrs counts observed transitions into buffering and estimates the duration between consecutive buffering samples. Brief interruptions can happen between checks.
 
 When the selected Plex file matches a present Library file, HolyArrs shows its version. Use the connection's path map if Plex and HolyArrs see the same files under different paths. A title match still links to the Library when a file match is unavailable.
+
+**Import from Tautulli.** If Tautulli has kept history for a Plex server, switch monitoring on for it, then select **Import from Tautulli** next to the server. Enter the address of Tautulli and its API key (in Tautulli: **Settings > Web Interface > API**). HolyArrs adds the finished movie and episode plays it does not already have, so running it again adds only new ones. The key is used for the import and is not saved. Keep the page open until it finishes; **Stop** ends it after the page being read, and running it again picks up the rest. Imported plays show the person, device, playback method and watch time, without stream details or a progress position. **Clear playback history** removes them too.
 
 ### Reach the local network
 
@@ -179,6 +182,7 @@ The card shows the last check or the last error. Each update also lands in [Hist
 | A title on the server does not show as owned | The server has no TMDB, TVDB or IMDb id for it (fix the match on the server), or its library is not counted as owned, or the next read has not run yet |
 | "only Plex, Jellyfin, Emby and Silo libraries can count as owned" | Kodi and Navidrome servers are only told to look again; they cannot count as owned |
 | The server scans, but nothing new shows | The paths differ. Set the path pair |
+| "Silo rejected the folder scan (HTTP 400)" in History | Open the Event and check **Folder** against the path inside Silo. If they differ, set the [path pair](#paths). A 400 can have other causes. Check the error code under **Why** if shown |
 | "Another app answered" when testing Silo | The address points at Silo's Jellyfin-compatible port. Use the port of Silo's web app |
 | "Key or password refused" when testing Silo | The key is scoped or not an admin's. Make a full-access key |
 

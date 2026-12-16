@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepLook, keepWords, libraryState, partlyKept, seasonLook } from './library-state.ts';
+import { isProblem, keepLook, keepWords, libraryState, partlyKept, seasonLook } from './library-state.ts';
 import type { TitleView, SlotView, ShowInfo } from '../core/types.ts';
 
 const now = Date.parse('2026-10-21T00:00:00Z');
@@ -18,10 +18,10 @@ describe('libraryState: movies', () => {
 		expect(label(movie([slot('downloading', { download: dl('paused', 0.48) })]))).toBe('Paused · 48%');
 		expect(label(movie([slot('stalled', { download: dl('stalled', 0.31) })]))).toBe('Stalled · 31%');
 	});
-	it('names a needed decision, a missing file and a better copy', () => {
+	it('names a needed decision, a missing file and a copy below good enough', () => {
 		expect(label(movie([slot('needs_a_decision')]))).toBe('Decision needed — no reason recorded; open the title for details');
 		expect(label(movie([slot('in_library', { file: { RelativePath: 'a', Size: 1, AddedAt: '', State: 'missing' } })]))).toBe('Missing file');
-		expect(label(movie([slot('better_wanted', { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 720 } } })]))).toBe('Better copy');
+		expect(label(movie([slot('better_wanted', { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 720 } } })]))).toBe('Below good enough');
 	});
 	it('says In library or Missing whether kept up to date or not, with asks and not out yet', () => {
 		// Not kept and nothing there: Missing (the quality is the Quality column's); still the quiet not_kept state, not a problem.
@@ -36,7 +36,7 @@ describe('libraryState: movies', () => {
 		expect(label(movie([slot('wanted')], fourK))).toBe('Missing');
 		expect(label(movie([slot('in_library', { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 2160 } } })]))).toBe('In library');
 		const ask = (state: string) => [{ state, title_id: 1 }] as unknown as TitleView['asks'];
-		expect(label(movie([slot('wanted')], { asks: ask('approved') }))).toBe('Searching');
+		expect(label(movie([slot('wanted')], { asks: ask('approved') }))).toBe('Approved');
 		expect(label(movie([slot('wanted')], { asks: ask('asked') }))).toBe('Waiting');
 		expect(label(movie([slot('wanted')], { asks: ask('turned_down') }))).toBe('Declined');
 		expect(label(movie([slot('not_out_yet')], { cinema_date: '2027-05-01T00:00:00Z' }))).toMatch(/^Upcoming · /);
@@ -50,6 +50,24 @@ describe('libraryState: movies', () => {
 });
 
 describe('libraryState: shows', () => {
+	const approved = { asks: [{ state: 'approved', title_id: 1 }] as TitleView['asks'] };
+	it('shows approval without implying a search or ownership before release', () => {
+		const upcoming = show({ in_library: 0, not_out_yet: 10, next_air_date: '2027-05-01' }, approved);
+		const state = libraryState(upcoming, now);
+		expect(state).toMatchObject({ key: 'approved', label: 'Approved', tone: 'idle' });
+		expect(isProblem(state)).toBe(false);
+		expect(libraryState(movie([slot('not_out_yet')], approved), now)).toMatchObject({ key: 'approved', label: 'Approved', tone: 'idle' });
+	});
+	it('counts only copies below good enough and keeps the more urgent states first', () => {
+		const owned = { episodes: 30, in_library: 30 };
+		const below = { ...owned, better_wanted: 17 };
+		const state = libraryState(show(below, approved), now);
+		expect(state).toMatchObject({ key: 'better_wanted', label: '17 · Below good enough', tone: 'wait', pill: 'in_library' });
+		expect(isProblem(state)).toBe(true);
+		expect(label(show({ ...below, in_library: 29, missing: 1 }, approved))).toBe('Missing · 1');
+		expect(label(show({ ...below, downloading: 2 }, approved))).toBe('Downloading · 2');
+		expect(libraryState(show(owned, approved), now)).toMatchObject({ key: 'in_library', label: 'In library · 30/30', tone: 'ok' });
+	});
 	it('shows episodes downloading and a show switched off with nothing there', () => {
 		expect(label(show({ downloading: 2, missing: 3 }))).toBe('Downloading · 2');
 		expect(label(show({ missing: 0, in_library: 0, not_out_yet: 37 }, { keep_up_to_date: false }))).toBe('Missing');
@@ -57,6 +75,12 @@ describe('libraryState: shows', () => {
 	// what is ticked is what is kept; the switch is on with every season after the specials full.
 	const se = (n: number, keep: boolean, kept = 0, aired = 10) => ({ number: n, name: '', keep_up_to_date: keep, kept, episodes: 10, aired, in_library: 0, missing: 0, not_out_yet: 0, better_wanted: 0 });
 	const off = { keep_up_to_date: false };
+	it('counts every episode of the show, the dot half only while an aired one is not there (#1990)', () => {
+		const ongoing = (have: number) => show({ in_library: have, seasons: [se(1, true, 10, 6)].map((x) => ({ ...x, in_library: have })) });
+		expect(label(ongoing(6))).toBe('In library · 6/10');
+		expect(libraryState(ongoing(6), now)?.half).toBeUndefined();
+		expect(libraryState(ongoing(4), now)).toMatchObject({ label: 'In library · 4/10', half: true });
+	});
 	it('reads kept from the ticks', () => {
 		expect(keepLook(show({ seasons: [se(1, true, 10), se(2, true, 10)] }))).toBe('on');
 		expect(keepLook(show({ seasons: [se(0, false), se(1, true, 10)] }))).toBe('on');
@@ -83,8 +107,8 @@ describe('libraryState: shows', () => {
 		expect(st(show({ in_library: 10, seasons: [se(1, true, 10), se(2, true, 10)] }))).toMatchObject({ key: 'in_library', label: 'In library · 10/20', half: true });
 		expect(st(show({ in_library: 20, seasons: [se(1, true, 10), se(2, true, 10)] }))?.half).toBeUndefined();
 		expect(label(show({ in_library: 20, status: 'ended', seasons: [se(1, true, 10), se(2, true, 10)] }))).toBe('In library · 20/20');
-		// Unaired episodes do not count; specials only when kept.
-		expect(label(show({ in_library: 3, seasons: [se(0, false, 0, 5), se(1, true, 10, 3)] }))).toBe('In library · 3/3');
+		// Unaired episodes are counted; specials only when kept.
+		expect(label(show({ in_library: 3, seasons: [se(0, false, 0, 5), se(1, true, 10, 3)] }))).toBe('In library · 3/10');
 		// Not kept with some episodes there, or a few ticked.
 		expect(label(show({ in_library: 1, seasons: [se(1, false)] }, off))).toBe('In library · 1/10');
 		expect(label(show({ in_library: 1, seasons: [se(1, false, 1)] }, off))).toBe('In library · 1/10');

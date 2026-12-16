@@ -155,11 +155,11 @@ export function lander(want: number, calm = 500, now = () => performance.now()):
 	};
 }
 
-export type Anchor = { id: number; top: number };
+export type Anchor = { id: number; top: number; offset?: number };
 
 /** Where a saved place goes back to: the same spot at the list width it was saved at. At another width (a turned phone, a resized window, the sidebar shown or hidden) rows hold other numbers of titles, so the row of the title kept with it (`a`), as high on screen as that title was (no lower than the middle of a screen `viewH` tall, which may be shorter now), once the list knows where that row is. */
-export function placeTop(p: { y: number; w?: number; a?: Anchor }, width: number, rowTop: (id: number) => number | null | undefined, viewH = Infinity): number {
-	const top = p.w !== undefined && p.a && p.w !== width ? rowTop(p.a.id) : null;
+export function placeTop(p: { y: number; w?: number; a?: Anchor }, width: number, rowTop: (id: number) => number | null | undefined, viewH = Infinity, preferAnchor = false): number {
+	const top = p.a && (preferAnchor || (p.w !== undefined && p.w !== width)) ? rowTop(p.a.id) : null;
 	return top == null || !p.a ? p.y : Math.max(0, top - Math.min(p.a.top, viewH / 2));
 }
 
@@ -354,8 +354,8 @@ export const isProgressCol = (c: Column) => c.id === 'episodes' || c.id === 'tra
 export const colPx = (c: Column) => Math.max(84, parseInt(c.width.replace(/^minmax\((\d+)px.*$/, '$1'), 10) || 150);
 
 /** A fact for the Rows view: counts for progress columns, "14 d ago" for dates that are recent by nature. */
-export function rowCell(t: TitleView, c: Column, p: { have: number; total: number }, series: string): string {
-	if (isProgressCol(c)) return p.total ? `${p.have}/${p.total}` : '';
+export function rowCell(t: TitleView, c: Column, p: { have: number; total: number; all?: number }, series: string): string {
+	if (isProgressCol(c)) return p.total ? `${p.have}/${p.all ?? p.total}` : '';
 	if (c.id === 'release' && t.kind === 'movie' && t.digital_date && Date.parse(t.digital_date) <= Date.now()) return date(t.digital_date);
 	if (c.id === 'added') return ago(t.added_at);
 	if (c.id === 'activity') return ago(t.last_activity);

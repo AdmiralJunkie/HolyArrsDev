@@ -30,6 +30,9 @@ type Searcher struct {
 	// SettleGone settles a Slot's download its Downloader no longer has, before a
 	// pick by hand is refused for it. Nil means never.
 	SettleGone func(ctx context.Context, slotID int64) bool
+	// NoDownloadWaited is the SQL that is true when the Slot's Download column col
+	// is one a missing search need not wait for. Nil means only an empty column.
+	NoDownloadWaited func(col string) string
 	// Secrets opens a Source's secret_ref, its API key. Nil means no keys.
 	Secrets SecretReader
 	// Queue takes the searches a missing search queues.
@@ -717,13 +720,14 @@ func (s *Searcher) recovered(ctx context.Context, src domain.Source) {
 	if s.Store.Write(ctx, func(tx *sql.Tx) error { return recoverSourceTx(tx, ctx, src.ID) }) != nil {
 		return
 	}
+	// Drop the cached Settings answer before the live event triggers a read.
+	if s.OnRecovered != nil {
+		s.OnRecovered(ctx)
+	}
 	// An open Sources page turns green without a reload, as it turns red on a pause.
 	var x domain.Source
 	if database.Get(ctx, s.Store.Read(), "sources", src.ID, &x) == nil {
 		s.publish("source", map[string]any{"id": x.ID, "health": HealthOf(x)})
-	}
-	if s.OnRecovered != nil {
-		s.OnRecovered(ctx)
 	}
 }
 

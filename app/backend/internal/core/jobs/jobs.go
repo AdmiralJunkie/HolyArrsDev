@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"strings"
 	"sync"
 	"time"
 
@@ -113,6 +112,7 @@ type Run struct {
 	prepared any
 	app      context.Context // the queue's own context: done when the app stops
 	ctx      context.Context // this attempt's context
+	again    time.Duration   // set by RunAgain
 }
 
 type preparedJob struct {
@@ -207,7 +207,7 @@ func (q *Queue) EnqueueIdleAt(ctx context.Context, kind string, subject *databas
 // Start puts Jobs left running by a crash back in the queue and starts the
 // workers.
 func (q *Queue) Start(ctx context.Context) error {
-	err := q.s.Write(ctx, func(tx *sql.Tx) error {
+	err := q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		// Schedules and automatic searches waiting between tries get all their
 		// tries again: the network may be slow to come up on this start too. A
 		// schedule starts at once; searches keep their spread-out times.
@@ -215,6 +215,10 @@ func (q *Queue) Start(ctx context.Context) error {
 			WHERE state = 'queued' AND attempt > 0 AND json_valid(params) AND json_extract(params, '$.by_hand') IS NOT 1
 			AND (json_extract(params, '$.scheduled') OR kind IN (?, ?, ?))`,
 			database.FormatTime(time.Now()), KindSearchSlot, KindSearchSeason, KindSearchAlbum); err != nil {
+			return err
+		}
+		// Sends queued before they had priority go ahead of the searches too.
+		if _, err := tx.Exec("UPDATE jobs SET priority = 'now' WHERE state IN ('queued', 'running') AND kind = ?", KindGrab); err != nil {
 			return err
 		}
 		_, err := tx.Exec("UPDATE jobs SET state = 'queued', progress_note = 'restarted after a stop', updated_at = ? WHERE state = 'running'",
@@ -273,7 +277,7 @@ func (r *Run) TakePrepared() any {
 // Progress records how far the Job is (0 to 1) with a short note.
 func (r *Run) Progress(ctx context.Context, p float64, note string) error {
 	p = min(max(p, 0), 1)
-	err := r.q.s.Write(ctx, func(tx *sql.Tx) error {
+	err := r.q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		_, err := tx.Exec("UPDATE jobs SET progress = ?, progress_note = ?, updated_at = ? WHERE id = ?",
 			p, note, database.FormatTime(time.Now()), r.Job.ID)
 		return err
@@ -309,7 +313,7 @@ func (r *Run) SaveResult(ctx context.Context, v map[string]any) error {
 	if err != nil {
 		return err
 	}
-	return r.q.s.Write(ctx, func(tx *sql.Tx) error {
+	return r.q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		_, err := tx.Exec("UPDATE jobs SET result = ?, updated_at = ? WHERE id = ?", string(res), database.FormatTime(time.Now()), r.Job.ID)
 		return err
 	})
@@ -318,7 +322,7 @@ func (r *Run) SaveResult(ctx context.Context, v map[string]any) error {
 // Cancel stops a queued or running Job.
 func (q *Queue) Cancel(ctx context.Context, id int64) error {
 	var state string
-	err := q.s.Write(ctx, func(tx *sql.Tx) error {
+	err := q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		if err := tx.QueryRow("SELECT state FROM jobs WHERE id = ?", id).Scan(&state); err != nil {
 			return err
 		}
@@ -365,12 +369,17 @@ func (q *Queue) enqueueAt(ctx context.Context, kind string, subject *database.Su
 	if runAfter.IsZero() {
 		runAfter = time.Now()
 	}
+	// A send is short and must not wait behind the searches queued before it: a
+	// Search now on many artists queues hundreds of them.
+	if kind == KindGrab {
+		priority = "now"
+	}
 	j := &Job{Kind: kind, Subject: subject, Params: params, Priority: priority, State: "queued",
 		MaxAttempts: q.opt.MaxAttempts, RunAfter: runAfter.UTC(), AskedBy: by}
 	if dedupeKey != "" {
 		j.DedupeKey = &dedupeKey
 	}
-	err = q.s.Write(ctx, func(tx *sql.Tx) error {
+	err = q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		if dedupeKey != "" {
 			err := tx.QueryRow("SELECT id FROM jobs WHERE dedupe_key = ? AND state IN ('queued', 'running')", dedupeKey).Scan(&id)
 			if err == nil {
@@ -492,7 +501,7 @@ func (q *Queue) claim(ctx context.Context, pool Pool) (Job, bool, error) {
 	if err != nil {
 		return j, false, err
 	}
-	err = q.s.Write(ctx, func(tx *sql.Tx) error {
+	err = q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		// A part may have been turned off since the check above, and a
 		// Job of it queued after that: claim through the gate instead.
 		if q.activeGate() != nil {
@@ -531,124 +540,6 @@ func (q *Queue) claim(ctx context.Context, pool Pool) (Job, bool, error) {
 		}
 		return j, false, nil
 	}
-	if found && err == nil {
-		q.notify(j)
-	}
-	return j, found && err == nil, err
-}
-
-// claimGated is claim while a part is off: it reads the next Jobs on the
-// read pool (leaving out in SQL the kinds held whatever their subject),
-// skips those the gate holds, page after page, and claims the first other
-// one only if it is still queued and still not held.
-func (q *Queue) claimGated(ctx context.Context, g Gate, kinds string, args []any) (Job, bool, error) {
-	var j Job
-	q.clearPreparedHeld(g)
-	if ok, has := g.(OffKinds); has {
-		if off := ok.OffKinds(); len(off) > 0 {
-			kinds += " AND kind NOT IN (" + strings.TrimSuffix(strings.Repeat("?, ", len(off)), ", ") + ")"
-			args = append([]any(nil), args...)
-			for _, k := range off {
-				args = append(args, k)
-			}
-		}
-	}
-	now := database.FormatTime(time.Now())
-	for _, prio := range claimPriorities {
-		afterCursor := false
-		var lastRunAfter string
-		var lastID int64
-		for {
-			c, nextRunAfter, nextID, more, err := q.gatedPage(ctx, g, prio, now, kinds, args, afterCursor, lastRunAfter, lastID)
-			if err != nil {
-				return j, false, err
-			}
-			if c != nil {
-				return q.claimHeldCheck(ctx, g, *c)
-			}
-			if !more {
-				break
-			}
-			afterCursor = true
-			lastRunAfter = nextRunAfter
-			lastID = nextID
-		}
-	}
-	return j, false, nil
-}
-
-// gatedPage reads one page of queued Jobs for a single priority and returns
-// the first the gate does not hold; more says a further page may hold one.
-func (q *Queue) gatedPage(ctx context.Context, g Gate, prio, now, kinds string, args []any, afterCursor bool, lastRunAfter string, lastID int64) (*gatedCand, string, int64, bool, error) {
-	db := q.s.Read()
-	qArgs := make([]any, 0, 6+len(args))
-	if afterCursor {
-		qArgs = append(qArgs, prio, lastRunAfter, now, lastRunAfter, lastID)
-	} else {
-		qArgs = append(qArgs, prio, now)
-	}
-	qArgs = append(qArgs, args...)
-	qArgs = append(qArgs, claimPage)
-	rows, err := db.QueryContext(ctx, gatedPageSQL(kinds, afterCursor), qArgs...)
-	if err != nil {
-		return nil, "", 0, false, err
-	}
-	type cand = gatedCand
-	var cs []cand
-	var tailRunAfter string
-	var tailID int64
-	for rows.Next() {
-		var c cand
-		var subj sql.NullString
-		var runAfter string
-		if err := rows.Scan(&c.id, &c.kind, &subj, &runAfter); err != nil {
-			rows.Close()
-			return nil, "", 0, false, err
-		}
-		if subj.Valid && subj.String != "" && subj.String != "null" {
-			c.subject = &database.Subject{}
-			if json.Unmarshal([]byte(subj.String), c.subject) != nil {
-				c.subject = nil
-			}
-		}
-		tailRunAfter = runAfter
-		tailID = c.id
-		cs = append(cs, c)
-	}
-	err = rows.Err()
-	rows.Close()
-	if err != nil {
-		return nil, "", 0, false, err
-	}
-	for _, c := range cs {
-		if !g.Held(ctx, db, c.kind, c.subject) {
-			return &c, tailRunAfter, tailID, false, nil
-		}
-	}
-	return nil, tailRunAfter, tailID, len(cs) == claimPage, nil
-}
-
-// claimHeldCheck claims c if it is still queued and, checked again inside
-// the write, still not held (a part may have been turned off meanwhile).
-func (q *Queue) claimHeldCheck(ctx context.Context, g Gate, c gatedCand) (Job, bool, error) {
-	var j Job
-	id := c.id
-	found := false
-	err := q.s.Write(ctx, func(tx *sql.Tx) error {
-		if g.Held(ctx, tx, c.kind, c.subject) {
-			return nil // turned off meanwhile: it waits
-		}
-		now := database.FormatTime(time.Now())
-		res, err := tx.Exec("UPDATE jobs SET state = 'running', attempt = attempt + 1, started_at = ?, updated_at = ? WHERE id = ? AND state = 'queued'", now, now, id)
-		if err != nil {
-			return err
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			return nil // another worker took it
-		}
-		found = true
-		return database.Get(ctx, tx, "jobs", id, &j)
-	})
 	if found && err == nil {
 		q.notify(j)
 	}
@@ -704,7 +595,7 @@ func (q *Queue) run(ctx context.Context, j Job) {
 		slowJobLog("job %s #%d took %s", j.Kind, j.ID, took.Round(time.Second))
 	}
 	logs.Verbosef("job %s #%d: finished (ok %t, cancelled %t)", j.Kind, j.ID, err == nil, cancelled)
-	q.finish(j, r.result, err, code, cancelled)
+	q.end(r, j, err, code, cancelled)
 }
 
 // slowJobLog writes the line for a Job that ran past slowPass, the same
@@ -732,7 +623,7 @@ func (q *Queue) finish(j Job, result map[string]any, runErr error, code string, 
 	q.clearPrepared(j.ID)
 	now := time.Now().UTC()
 	ctx := context.Background()
-	_ = q.s.Write(ctx, func(tx *sql.Tx) error {
+	_ = q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		ts := database.FormatTime(now)
 		switch {
 		case cancelled:

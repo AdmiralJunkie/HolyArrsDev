@@ -171,6 +171,25 @@ describe('panelView', () => {
 		const r = panelView(one(ev('report_reopened', { TitleID: 2, title_name: 'The Matrix', Actor: { kind: 'user', id: 5 }, actor_name: 'agent-check', Data: { kind: 'subtitles', reopened_by: 'agent-check' } })), ctx);
 		expect(r.line).toBe('Opened again · Subtitles');
 	});
+	it('names Indexers and explains how to turn on feed monitoring in stored warnings', () => {
+		const message = 'No turned-on Source watches its newest list, so new releases are found only by searches';
+		for (const Summary of [message, `Sources: ${message}`]) {
+			const v = panelView(one(ev('health_broken', { Summary, Data: { state: 'warning', subject: 'Sources' } })), ctx);
+			expect(v.title).toBe('Indexers');
+			expect(v.line).toMatch(/^No enabled Indexer.*Turn on RSS monitoring/);
+		}
+	});
+
+	it('names Indexers for the automatic search warning, old and new wording, and by its check key', () => {
+		const old = 'No turned-on Source is used for automatic search, so missing items are never searched for on their own';
+		const now = 'No enabled Indexer is used for automatic searches, so missing titles are never searched for on their own. Turn on Automatic searches for at least one enabled Indexer.';
+		for (const [Summary, subject] of [[old, 'Sources'], [`Sources: ${old}`, 'Sources'], [now, 'Indexers']]) {
+			const v = panelView(one(ev('health_broken', { Summary, Data: { state: 'warning', subject, check: 'sources:auto' } })), ctx);
+			expect(v.title).toBe('Indexers');
+			expect(v.line).toMatch(/^No enabled Indexer.*Turn on Automatic searches/);
+		}
+	});
+
 	it('a health problem: its subject as title, the rest as the line, no Why', () => {
 		const v = panelView(one(ev('health_broken', { Summary: 'Downloader NZBGet (homelab test) does not answer: context deadline exceeded', Actor: { kind: 'system' }, Data: { kind: 'downloader', subject: 'NZBGet (homelab test)', state: 'error', message: 'Downloader NZBGet (homelab test) does not answer: context deadline exceeded' } })), ctx);
 		expect([v.verb.word, v.title, v.line]).toEqual(['Failed', 'Downloader NZBGet (homelab test)', 'Does not answer: context deadline exceeded']);
@@ -242,5 +261,52 @@ describe('a pick that passed over the folder tags', () => {
 		const sent = ev('download_sent', { TitleID: 2, title_name: 'Dune', Data: { release: 'Dune.2021.1080p.WEB' } });
 		expect(panelView({ key: 'd1', head: sent, events: [sent, pick], steps: [{ key: 'sent', label: 'Sent', state: 'done' }] }, ctx).line).toContain(note);
 		expect(panelView(one(ev('release_chosen', { TitleID: 2, title_name: 'Dune', Summary: 'Chose Dune.2021.1080p.WEB out of 3 Releases' })), ctx).line).not.toContain('Source');
+	});
+});
+
+describe('media server failures', () => {
+	const view = (Data: Record<string, unknown>) => panelView(one(ev('media_server_failed', { Data })), ctx);
+
+	it('shows only the submitted Silo folder and suggests checking paths', () => {
+		const v = view({ media_server_kind: 'silo', http_status: 400, folder: '/mnt/tv/B', paths: ['/mnt/tv/A', '/mnt/tv/B/Deleted'], error_code: 'malformed_request', error: 'the server answered 400' });
+		expect(v.title).toBe('Silo rejected the folder scan (HTTP 400)');
+		expect(v.line).toContain('path mapping');
+		expect(facts(v).slice(1)).toEqual([['Folder', '/mnt/tv/B'], ['Why', 'malformed_request']]);
+	});
+
+	it('keeps an old HTTP answer without guessing a server or a failed path', () => {
+		const v = view({ error: 'the server answered 400', paths: ['/a', '/b'] });
+		expect(v.title).toBe('The media server answered with HTTP 400');
+		expect(v.line).toBe('');
+		expect(facts(v)).toHaveLength(1);
+	});
+
+	it('keeps connection failures and sign-in advice distinct', () => {
+		expect(view({ error: 'Certificate not trusted. Use the name on its certificate, or http:// if it has none.' }).title).toMatch(/^Could not reach the media server · Certificate not trusted/);
+		expect(view({ error: 'No answer in time. Check the address, and that no firewall is in the way.' }).title).toMatch(/^Could not reach the media server · No answer in time/);
+		const v = view({ media_server_kind: 'silo', http_status: 403, error: 'Key or password refused. Check them, then test again.' });
+		expect(v.title).toContain('HTTP 403 · Key or password refused');
+		expect(v.line).toBe('');
+	});
+
+	it('keeps safe music server advice and drops raw Kodi messages', () => {
+		const error = "the music server's user may not start a library scan; give it the admin role";
+		expect(view({ error }).title).toContain('give it the admin role');
+		expect(view({ error: 'Kodi refused the call: https://secret@host' }).title).toBe('Kodi refused the call');
+	});
+
+	it('keeps a plugin server\'s own words, but none with an address', () => {
+		expect(view({ error: 'the library is locked' }).title).toBe('Could not update the media server · the library is locked');
+		expect(view({ error: 'Get http://user:pw@host failed' }).title).toBe('Could not update the media server');
+		expect(view({ error: 'It speaks https, not http. Start the address with https://.' }).title).toMatch(/^Could not reach the media server/);
+	});
+
+	it('does not call an absent scan endpoint a folder rejection', () => {
+		expect(view({ media_server_kind: 'silo', http_status: 404 }).title).toBe('The media server answered with HTTP 404');
+	});
+
+	it('never repeats arbitrary response text, codes or URLs in the details', () => {
+		const v = view({ media_server_kind: 'silo', error: '<html>secret</html>', folder: 'https://secret@host/tv', error_code: 'sa_secret' });
+		expect(JSON.stringify(v)).not.toContain('secret');
 	});
 });

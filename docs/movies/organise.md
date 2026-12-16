@@ -11,7 +11,7 @@ Adopt movies you already have, tidy file names or remove a movie. Only the owner
 HolyArrs takes over a folder of movies as it is. It moves and renames nothing.
 
 1. Open **Library**, then **Import a library**.
-2. Pick a Library folder. If it is not listed, add it on **Settings > Library folders**.
+2. Pick a Library folder. If it is not listed, add it on **Settings > Libraries > Folders**.
 3. Press **Scan**. HolyArrs reads the name and year from each folder and looks the movie up on TMDB.
 4. Check the groups:
 
@@ -144,7 +144,7 @@ Fix: add it again. If you deleted its files, take them back from `.holyarrs-repl
 | `{title}`, `{sort_title}`, `{year}` | The title, the title with "The" moved to the end, the year | `Heat`, `Matrix, The`, `1995` |
 | `{title_first}` | The first letter of the sorted title. `0-9` for a digit, `#` for anything else. Use it for A to Z folders, like `{title_first}/{title} ({year})` | `M` for The Matrix |
 | `{quality}`, `{resolution}`, `{source}` | Resolution and source, or one of them | `2160p WEB`, `2160p`, `WEB` |
-| `{audio}` | The audio codec. Read from the file when the release name has none. | `EAC3`, `DTS-HD`, `TrueHD` |
+| `{audio}` | The audio codec. Read from the file when the release name has none or names a different codec. | `EAC3`, `DTS-HD`, `TrueHD` |
 | `{hdr}` | The HDR kind. Empty for SDR. | `DolbyVision`, `HDR10+`, `DolbyVisionHDR10` |
 | `{edition}`, `{group}` | The edition, the release group | `Director's Cut`, `GRP` |
 | `{release}`, `{release_torrent}` | The whole release name, or the name of the download. See below. | `Heat.1995.1080p.BluRay.x264-GRP` |

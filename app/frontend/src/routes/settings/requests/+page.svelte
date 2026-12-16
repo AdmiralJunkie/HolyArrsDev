@@ -202,7 +202,7 @@
 				</span>
 			</fieldset>
 		</SettingsCard>
-		<SettingsCard id="approved-asks" title={t('settings.requests.approved')}>
+		<SettingsCard id="approved-asks" title={t('settings.requests.approved')} advancedName={t('settings.requests.approvedAdvanced')}>
 			<Field id="ask-folder" label={t('settings.requests.movieFolder')}>
 				<select id="ask-folder" class="input" bind:value={settings.library_folder_id}>
 					<!-- 0 lets the storage groups pick when they hold a folder of the kind, else it is the first folder. -->
@@ -452,9 +452,11 @@
 		align-items: center;
 		column-gap: var(--s-4);
 	}
+	/* The three limits on one line, the shared hint under them (side by side the hint squeezed the limits to a letter wide). */
 	.kinds {
 		display: flex;
-		column-gap: var(--s-4);
+		flex-direction: column;
+		row-gap: var(--s-3);
 	}
 	.who {
 		flex: 1 1 160px;

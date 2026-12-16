@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/startup"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
@@ -94,10 +95,18 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/plugin-hooks/botcheck", h.answer(Botcheck))
 	m.HandleFunc("GET /api/v1/plugin-hooks/mediaserver", h.next(MediaServer))
 	m.HandleFunc("POST /api/v1/plugin-hooks/mediaserver", h.answer(MediaServer))
+	if startup.FeatureOn(startup.PluginLists) {
+		m.HandleFunc("GET /api/v1/plugin-hooks/lists", h.next(Lists))
+		m.HandleFunc("POST /api/v1/plugin-hooks/lists", h.answer(Lists))
+	}
 	m.HandleFunc("GET /api/v1/plugin-hooks/import-check", h.next(ImportCheck))
 	m.HandleFunc("POST /api/v1/plugin-hooks/import-check", h.answer(ImportCheck))
 	m.HandleFunc("GET /api/v1/plugin-hooks/subtitles", h.next(Subtitles))
 	m.HandleFunc("POST /api/v1/plugin-hooks/subtitles", h.answer(Subtitles))
+	if startup.FeatureOn(startup.ProcessFiles) {
+		m.HandleFunc("GET /api/v1/plugin-hooks/process", h.next(Process))
+		m.HandleFunc("POST /api/v1/plugin-hooks/process", h.answer(Process))
+	}
 	m.HandleFunc("GET /api/v1/plugin-hooks/release-policy", h.next(ReleasePolicy))
 	m.HandleFunc("POST /api/v1/plugin-hooks/release-policy", h.answerPolicy)
 	// App side.

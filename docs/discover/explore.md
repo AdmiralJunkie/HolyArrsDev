@@ -30,6 +30,7 @@ Press **Filters** (next to **Genres**) on **All**, **Movies** or **Shows**, pick
 | **Released** | From and to dates |
 | **TMDB score** | From and to, 0 to 10 |
 | **Original language** | Tap once to show a language (up to 5), twice to hide it |
+| **Country of origin** | Only titles from one country |
 
 Each pick shows as a chip over the grid; press its **x** to take it away, or **Clear all** to get the rows back. The picks are kept in the address, so you can bookmark them. With several genres, a title must have all of them.
 
@@ -44,6 +45,7 @@ Each pick shows as a chip over the grid; press its **x** to take it away, or **C
 | **Top picks for you** | You have 3 or more titles in your Library or asks |
 | **Because you asked for** | You have an open ask |
 | **Popular in your household** | 2 or more people on the server asked for things lately |
+| **Ready to watch** | [Personal view](../users/roles.md#show-a-member-only-their-own-titles) is on for you, you have a linked account, and the Library holds titles you have not watched |
 
 A new server with an empty Library still gets a full page: charts and popular genre and decade rows.
 

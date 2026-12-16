@@ -54,6 +54,7 @@ test('a Trakt list needs the Trakt key, then adds its movie', async () => {
 	const row = page.getByTestId('outside-list').filter({ hasText: 'Trakt favourites' });
 	await expect(row).toContainText('Trakt key', { timeout: 15_000 });
 
+	await page.locator('#trakt-card').getByTestId('card-fold').click();
 	await page.getByLabel('Paste the Trakt key').fill(traktKey);
 	await page.locator('form').filter({ has: page.locator('#trakt') }).getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText('Trakt key saved').first()).toBeVisible();
@@ -78,6 +79,7 @@ test('an MDBList list adds its movie without a key, then reads through the API o
 	await expect(row.getByTestId('list-result')).toContainText('1 added', { timeout: 15_000 });
 	expect((await hits()).api).toBe(0);
 
+	await card.getByTestId('card-fold').click();
 	await card.getByLabel('Paste your MDBList API key').fill(mdblistKey);
 	await card.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText('MDBList key saved').first()).toBeVisible();
@@ -136,6 +138,43 @@ test('a list can make Requests instead, without the Library choices', async () =
 	await expect(row).toContainText('Requests');
 	await expect(row.getByTestId('list-result')).toContainText('1 requested', { timeout: 15_000 });
 	if (shots) await page.screenshot({ path: `${shots}/row-desktop.png` });
+});
+
+// Lists from plugins are held back: the kind shows only once turned on, and
+// then offers the lists running plugins serve. The API is played here, so
+// nothing is saved and the serial lists above are left alone.
+test('a plugin list is offered only while turned on, and saves the picked list', async ({ browser }) => {
+	const p = await (await browser.newContext()).newPage();
+	await signIn(p, owner());
+	await p.goto('/settings/outside-lists');
+	await p.getByRole('button', { name: 'Add a list' }).first().click();
+	await expect(p.getByLabel('Kind').locator('option', { hasText: 'From a plugin' })).toHaveCount(0);
+
+	await p.route('**/api/v1/auth/me', async (route) => {
+		const me = await (await route.fetch()).json();
+		return route.fulfill({ json: { ...me, held: (me.held ?? []).filter((f: string) => f !== 'plugin_lists') } });
+	});
+	await p.route('**/api/v1/outside-lists/plugin-lists', (route) =>
+		route.fulfill({ json: { lists: [{ plugin: 'mdblist', plugin_name: 'MDBList', ref: 'plugin://mdblist/ana/top', name: "Ana's top", title_kind: 'movie' }] } })
+	);
+	const sent: Record<string, unknown>[] = [];
+	await p.route('**/api/v1/outside-lists', async (route) => {
+		if (route.request().method() !== 'POST') return route.fallback();
+		sent.push(route.request().postDataJSON());
+		return route.fulfill({ status: 201, json: { id: 999, ...route.request().postDataJSON() } });
+	});
+	await p.reload();
+	await p.getByRole('button', { name: 'Add a list' }).first().click();
+	await p.getByLabel('Name', { exact: true }).first().fill('Ana via plugin');
+	await p.getByLabel('Kind').selectOption('plugin_list');
+	// Picking the plugin's list takes its kind: a movie list sets Adds back to movies.
+	await p.getByLabel('Adds').selectOption('show');
+	await p.getByLabel('Which list').selectOption('plugin://mdblist/ana/top');
+	await expect(p.getByLabel('Adds')).toHaveValue('movie');
+	await p.locator('form.sc-form').getByRole('button', { name: 'Save', exact: true }).click();
+	await expect.poll(() => sent.length).toBe(1);
+	expect(sent[0]).toMatchObject({ kind: 'plugin_list', ref: 'plugin://mdblist/ana/top', title_kind: 'movie' });
+	await p.context().close();
 });
 
 // The Ask first list asked for Salt Choir and the owner's ask was approved: take

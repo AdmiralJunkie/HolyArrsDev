@@ -61,6 +61,27 @@ test('history: day by day, with a Filter, one title and a details panel', async 
 	for (const t of await page.getByTestId('history-title').allTextContents()) expect(t).toMatch(/^Cinder Waltz/);
 });
 
+test('history shows the rejected Silo folder and a path mapping hint', async () => {
+	const events = [{
+		ID: 1, Kind: 'media_server_failed', At: new Date().toISOString(), TitleID: null, Summary: 'Could not tell Silo',
+		Data: { media_server_kind: 'silo', http_status: 400, error: 'the server answered 400', error_code: 'malformed_request', paths: ['/tv/First', '/tv/Second'], folder: '/tv/Second' }
+	}];
+	await page.route('**/api/v1/events?*', (route) => route.fulfill({ json: { events, total: events.length } }));
+	try {
+		await page.goto('/downloads/history');
+		const row = page.getByTestId('history-row').first();
+		await expect(row).toContainText('Silo rejected the folder scan (HTTP 400)');
+		await row.click();
+		const panel = page.getByTestId('look-pane');
+		await expect(panel).toContainText('/tv/Second');
+		await expect(panel).not.toContainText('/tv/First');
+		await expect(panel).toContainText('malformed_request');
+		await expect(panel).toContainText('path mapping');
+	} finally {
+		await page.unroute('**/api/v1/events?*');
+	}
+});
+
 test('history on the movie page links to the movie in History', async () => {
 	await page.goto('/library');
 	await page.getByRole('link', { name: /Cinder Waltz/ }).first().click();
@@ -76,7 +97,7 @@ test('history on the movie page links to the movie in History', async () => {
 
 test('health: checks run on Maintenance, show on Home, and their settings are saved', async () => {
 	await page.goto('/settings/this-app');
-	await page.getByTestId('settings-nav').getByRole('link', { name: 'Maintenance', exact: true }).click();
+	await page.getByRole('link', { name: 'Maintenance', exact: true }).filter({ visible: true }).first().click();
 	await expect(page.getByRole('heading', { name: 'Maintenance', level: 1 })).toBeVisible();
 	await page.getByRole('button', { name: 'Check again' }).click();
 	const checks = page.getByTestId('health-check');

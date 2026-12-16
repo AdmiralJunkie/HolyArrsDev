@@ -35,8 +35,9 @@ describe('clean-up Keep', () => {
 		// The shield's outline always; kept fills it with the tick as a hole (evenodd, never a mask); not kept adds a clock.
 		expect(b).toMatch(/<path d="M12 2\.6 L19\.2 5\.3 V11\.3[^"]*Z" fill="none" stroke="currentColor"[^>]*\/>\s*\{#if kept\}\s*<path d="M12 2\.6 [^"]*Z M10\.19 [^"]*Z" fill="currentColor" fill-rule="evenodd" \/>\s*\{:else\}\s*<circle cx="12" cy="11\.7" r="3\.7"[^>]*\/>\s*<path d="M12 9\.6 V11\.7 L13\.5 12\.7"[^>]*\/>\s*\{\/if\}/);
 		expect(b).not.toMatch(/<mask/);
-		const page = read('../discover/TitlePage.svelte');
-		expect(page).toMatch(/\{#if owned && \(d\.kind === 'show' \|\| d\.kind === 'movie'\)\}<CleanupKeepButton titleId=\{owned\.id\} \/>\{\/if\}\n\t*\{#if d\.kind === 'show' \|\| d\.kind === 'movie'\}<FollowButton/);
+		// It sits right after the kept bell, inside HeroKeepBell (TitlePage's 800-line cap), so before Following.
+		expect(read('../discover/HeroKeepBell.svelte')).toMatch(/<\/ActionButton>\n\t<CleanupKeepButton titleId=\{owned\.id\} \/>\n\{\/if\}/);
+		expect(read('../discover/TitlePage.svelte')).toMatch(/<HeroKeepBell \{own\} kind=\{d\.kind\} \/>\{#if d\.kind === 'show' \|\| d\.kind === 'movie'\}<FollowButton/);
 	});
 	it('the badge under the hero only says when the title leaves; the tick box is gone', () => {
 		const badge = read('./LeavingBadge.svelte');

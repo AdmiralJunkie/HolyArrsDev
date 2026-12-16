@@ -130,7 +130,18 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 			if !ok && !asked {
 				asked, restarted = true, m.restartedAt(ctx, e, dr.ID)
 			}
-			if fromStore && !ok && !readAt.After(d.UpdatedAt) || !ok && empty && !forgotSince(d, restarted) {
+			unread := fromStore && !ok && !readAt.After(d.UpdatedAt)
+			held := !ok && empty && !forgotSince(d, restarted)
+			if !ok && !unread {
+				m.noteAbsent(d.ID)
+			}
+			if held {
+				// Removing the only torrent empties the list too: one that finished and
+				// left its files is not held.
+				_, done := m.completeOnDisk(d, dr)
+				held = !done
+			}
+			if unread || held {
 				// Missing from a snapshot no newer than the row means unknown, so a grab the
 				// client has not listed yet is never marked vanished.
 				active++
@@ -189,7 +200,11 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 				active++
 			}
 		}
-		if rows := finished[dr.ID]; len(rows) > 0 && !empty {
+		rows := finished[dr.ID]
+		if empty {
+			rows = m.goneRows(rows)
+		}
+		if len(rows) > 0 {
 			m.checkFinished(ctx, e, dr, rows, have, v, fromStore, readAt)
 		}
 	}
@@ -275,8 +290,17 @@ func (m *Manager) event(ctx context.Context, d *domain.Download, kind, summary s
 	m.eventWith(ctx, d, kind, summary, nil)
 }
 
+// eventAt is event stamped with a time taken earlier.
+func (m *Manager) eventAt(ctx context.Context, d *domain.Download, kind, summary string, at time.Time) {
+	m.eventFull(ctx, d, kind, summary, nil, at)
+}
+
 // eventWith is event with extra data keys for the History row.
 func (m *Manager) eventWith(ctx context.Context, d *domain.Download, kind, summary string, extra map[string]any) {
+	m.eventFull(ctx, d, kind, summary, extra, time.Time{})
+}
+
+func (m *Manager) eventFull(ctx context.Context, d *domain.Download, kind, summary string, extra map[string]any, at time.Time) {
 	id := d.ID
 	data := map[string]any{"state": d.State, "progress": d.Progress, "save_path": d.SavePath}
 	for k, v := range extra {
@@ -293,7 +317,7 @@ func (m *Manager) eventWith(ctx context.Context, d *domain.Download, kind, summa
 	if db.QueryRowContext(ctx, "SELECT name FROM downloaders WHERE id = ?", d.DownloaderID).Scan(&name) == nil {
 		data["downloader"] = name
 	}
-	e := &domain.Event{Kind: kind, DownloadID: &id, Summary: summary, Data: data}
+	e := &domain.Event{At: at, Kind: kind, DownloadID: &id, Summary: summary, Data: data}
 	if len(d.SlotIDs) > 1 {
 		data["slot_ids"] = d.SlotIDs // a pack: Alerts name every episode
 	}
@@ -485,6 +509,11 @@ func (m *Manager) applyPaused(ctx context.Context, dr domain.Downloader, d domai
 		return database.UpdateWhere(tx, "downloads", &next, domain.System, "state = ?", d.State)
 	}); err != nil {
 		return !errors.Is(err, database.ErrNotFound)
+	}
+	if !found && onDisk {
+		// Marked only once saved: the row ends as soon as its import is done.
+		on := true
+		m.fromDisk(d.ID, &on)
 	}
 	m.publish("download", next)
 	if next.State != d.State {
@@ -707,7 +736,9 @@ func (m *Manager) finishedFromSnapshots(ctx context.Context, db *sql.DB, rows ma
 		}
 		have := jobIndex(snapshotJobs(v, dr.Categories()))
 		if m.clientLooksEmpty(did, len(v.Items), len(list)) {
-			continue
+			if list = m.goneRows(list); len(list) == 0 {
+				continue
+			}
 		}
 		m.checkFinished(ctx, e, dr, list, have, v, true, v.ReadAt)
 	}

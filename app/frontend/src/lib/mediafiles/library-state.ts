@@ -43,7 +43,7 @@ const look: Record<LibStateKey, [LibTone, IconName, StatusKind]> = {
 	paused: ['idle', 'pause', 'downloading'],
 	downloading: ['info', 'download', 'downloading'],
 	queued: ['info', 'clock', 'downloading'],
-	approved: ['ok', 'waiting', 'approved'],
+	approved: ['idle', 'waiting', 'approved'],
 	waiting_approval: ['idle', 'waiting', 'requested'],
 	not_out_yet: ['idle', 'calendarDay', 'coming_soon'],
 	not_kept: ['idle', 'x', 'turned_down'],
@@ -91,6 +91,12 @@ export function airedEpisodes(s: ShowInfo): number {
 	return s.seasons.reduce((n, x) => n + (x.number > 0 || x.keep_up_to_date ? x.aired : 0), 0);
 }
 
+// Every episode the show page lists, aired or not, by the same specials rule.
+export function allEpisodes(s: ShowInfo): number {
+	if (!s.seasons?.length) return s.episodes;
+	return s.seasons.reduce((n, x) => n + (x.number > 0 || x.keep_up_to_date ? x.episodes : 0), 0);
+}
+
 // The quality a title is kept at (its quality profile), named on the kept bell. The status leaves it out: the
 // Quality column says it.
 export const wantedQuality = (t: Pick<TitleView, 'pick_rules_name'>): string | undefined => t.pick_rules_name || undefined;
@@ -117,7 +123,7 @@ export function keepWords(t: TitleView): string {
 	return q ? tr('mediafiles.keep.offQ', { q }) : tr('mediafiles.poster.notKept');
 }
 
-// Anything ranked at or above Better copy needs attention.
+// Anything ranked at or above Below good enough needs attention.
 export function isProblem(s: LibState | null): boolean {
 	return !!s && s.rank <= order.indexOf('better_wanted');
 }
@@ -141,7 +147,7 @@ function askOf(t: TitleView): 'asked' | 'approved' | 'turned_down' | null {
 
 // Maps a request answer to a state when nothing is owned yet.
 function askState(ask: ReturnType<typeof askOf>): LibState | null {
-	if (ask === 'approved') return make('approved', tr('mediafiles.state.searching'));
+	if (ask === 'approved') return make('approved', tr('ui.titleStatus.approved'));
 	if (ask === 'asked') return make('waiting_approval', tr('mediafiles.state.waiting'));
 	if (ask === 'turned_down') return make('declined', tr('mediafiles.state.declined'));
 	return null;
@@ -164,7 +170,7 @@ function movieState(t: TitleView, now: number): LibState {
 		return make('downloading', tr('mediafiles.state.downloadingPct', { p }), p);
 	}
 	if (slots.some((s) => s.file?.State === 'missing')) return make('missing_file', tr('mediafiles.state.missingFile'));
-	if (st('better_wanted')) return make('better_wanted', tr('mediafiles.state.betterCopy'));
+	if (st('better_wanted')) return make('better_wanted', tr('shows.list.belowGoodEnough'));
 	const has = slots.some((s) => s.state === 'in_library' || s.state === 'no_hardlink' || !!s.file);
 	// A file there is In library, kept up to date or not; the quality is the Quality column's to show.
 	if (has) return make('in_library', tr('mediafiles.state.inLibrary'));
@@ -198,7 +204,7 @@ function groupState(t: TitleView, now: number): LibState | null {
 	}
 	if (!kept && s.missing === 0) return s.in_library > 0 ? inLibrary(t) : notKept();
 	if (s.missing > 0) return make('missing', tr('mediafiles.state.missingN', { n: s.missing }));
-	if (s.better_wanted > 0) return make('better_wanted', tr('mediafiles.state.betterCopyN', { n: s.better_wanted }));
+	if (s.better_wanted > 0) return make('better_wanted', `${s.better_wanted} · ${tr('shows.list.belowGoodEnough')}`);
 	if (s.in_library === 0) {
 		const next = show ? t.show?.next_air_date : t.artist?.next_release;
 		if (s.not_out_yet > 0 || next) return make('not_out_yet', next && Date.parse(next) > now ? tr('mediafiles.state.upcomingOn', { date: date(next) }) : tr('mediafiles.state.upcoming'));
@@ -210,14 +216,14 @@ function groupState(t: TitleView, now: number): LibState | null {
 }
 
 // Whatever a show or artist has in the library is In library; a show also says how many episodes of
-// those out so far (In library · 10/20), with a half dot while some are not there. Whether it is finished is the
+// its episodes (In library · 10/20, counted as the show page counts them), with a half dot while an aired one is not there. Whether it is finished is the
 // Ended column's to say, and whether it is kept the bell's.
 function inLibrary(t: TitleView): LibState {
 	const st = make('in_library', tr('mediafiles.state.inLibrary'));
 	if (t.kind !== 'show' || !t.show) return st;
 	const have = t.show.in_library, out = airedEpisodes(t.show);
 	if (out <= 0) return st;
-	return { ...st, label: tr('mediafiles.state.inLibraryOf', { have, total: out }), ...(have < out ? { half: true } : {}) };
+	return { ...st, label: tr('mediafiles.state.inLibraryOf', { have, total: allEpisodes(t.show) }), ...(have < out ? { half: true } : {}) };
 }
 
 // Keep the existing urgency ordering, but show the recorded causes instead
