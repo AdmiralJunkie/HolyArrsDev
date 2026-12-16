@@ -291,6 +291,10 @@ export interface AskStep {
 	text?: string;
 	searched_at?: string;
 	next_search?: string;
+	/** Every missing part was downloaded and failed; it is looked for again (waiting only). */
+	failed?: boolean;
+	/** When something not out yet comes out (not_out only). */
+	out_at?: string;
 }
 
 export interface Ask extends ServerOwned {
@@ -415,6 +419,16 @@ export interface LibraryFolder {
 	look_only?: boolean;
 	/** Movies sit as files right in this folder, no folder each. */
 	flat?: boolean;
+	/** What a plugin changes in each new file after import (held back). */
+	process_recipe?: ProcessRecipe;
+}
+
+/** What a plugin changes in a new file after import. */
+export interface ProcessRecipe {
+	/** Two-letter language of the audio track players start with. */
+	default_audio?: string;
+	/** Drop the audio tracks outside the folder's audio for new titles. */
+	keep_audio?: boolean;
 }
 
 export interface Reason {
@@ -632,6 +646,9 @@ export interface DownloadRow extends DownloadView {
 	downloader_gone?: boolean;
 	/** Finished and still waiting for its import: Import again asks for it. */
 	can_import?: boolean;
+	/** A plugin is working on the files before the import, and what it says it is doing. */
+	processing?: boolean;
+	processing_note?: string;
 	/** A refused import: why (the importer's words) and the folder Import files by hand opens on. */
 	refused_why?: string;
 	/** Episodes a partly done import still waits for; remove after seeding holds the torrent until they are in. */
