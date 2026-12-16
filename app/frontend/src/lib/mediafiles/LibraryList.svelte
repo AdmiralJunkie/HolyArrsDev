@@ -28,7 +28,7 @@
 	import type { EpisodeView, TitleView } from '../core/types.ts';
 	import BannerArt from './BannerArt.svelte';
 	import LibraryLetterRail from './LibraryLetterRail.svelte';
-	import LibraryPoster from './LibraryPoster.svelte';
+	import LibraryPoster from './LibraryPoster.svelte'; import LibraryPlay from './LibraryPlay.svelte'; // HolyArrsDev: Play in each view
 	import WatchedMark from './WatchedMark.svelte';
 	import { titleWatched, watchedWords } from './watched.ts';
 	import { refreshWatched, watchedNow } from './watched.svelte.ts';
@@ -43,7 +43,6 @@
 	import { boxWidth } from '#lib/ui/box-width.ts';
 	import { t as tr } from '#lib/core/i18n/i18n.svelte.ts';
 	import type { LibraryListProps as Props } from './library-list.ts';
-	import LibraryPlay from './LibraryPlay.svelte'; // HolyArrsDev: Play in each view
 
 	// The empty Library's add buttons, named for the kind each one adds.
 	const addWords = $derived<Record<AddKind, string>>({ movie: tr('mediafiles.list.addMovie'), show: tr('mediafiles.list.addShow'), artist: tr('mediafiles.list.addArtist') });
