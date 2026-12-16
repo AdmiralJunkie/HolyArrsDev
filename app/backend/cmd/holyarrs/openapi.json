@@ -22476,12 +22476,20 @@
         "x-holyarrs-scope": "admin"
       },
       "get": {
-        "description": "Owner browser session only. Returns the latest active streams and up to 50 stopped plays, with plays, viewers, observed watch time, and playback method counts for the selected history filters. Includes stream details when recorded and top titles and viewers and plays per UTC day for the requested filters. The id all reads every server together, saved history included, with people matched by name.",
+        "description": "Owner browser session only. Returns the latest active streams and up to 50 stopped plays, with plays, viewers, observed watch time, and playback method counts for the selected history filters. Includes stream details when recorded and top titles, viewers and libraries and plays per UTC day for the requested filters. The id all reads every server together, saved history included, with people matched by name.",
         "parameters": [
           {
             "description": "Person to include in the history: an account from people.",
             "in": "query",
             "name": "account",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Library, as the media server names it, to include in the history: a name from libraries.",
+            "in": "query",
+            "name": "library",
             "schema": {
               "type": "string"
             }
@@ -30511,6 +30519,31 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/plugin-hooks/process": {
+      "get": {
+        "description": "Held back (process_files). Needs the files.process scope: the plugin writes a changed copy of a new video, which HolyArrs checks and swaps in.",
+        "responses": {
+          "200": {
+            "description": "A job (change one new file), or 204 when none came"
+          }
+        },
+        "summary": "Next file change job for a plugin",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Answer taken"
+          }
+        },
+        "summary": "Answer a file change job",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/plugin-hooks/release-policy": {
       "get": {
         "description": "Needs the sources.release-policy scope: the plugin is sent release names and can affect automatic selection (prefer, reject, hold or upgrade).",
@@ -36731,6 +36764,79 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/sources/handoff": {
+      "post": {
+        "description": "Called by a browser add-on with no sign-in: the one-time code is the key. Saves the cookie (and the browser user agent) as the Source's sign-in, then tests the Source and answers with the test result and the Source's name. When site is sent it must be the Source's own site.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "cookie": {
+                    "type": "string"
+                  },
+                  "site": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "cookie"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{name, ok, text, ms, health}: saved, with the test result."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No cookie, a cookie that is too long, a bad user agent, or a cookie from another site; the code still works."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Wrong, used or ended code."
+          }
+        },
+        "security": [],
+        "summary": "Hand a site cookie to a Source",
+        "tags": [
+          "Sources"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "public",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/sources/sites": {
       "get": {
         "description": "The sites HolyArrs can read directly as a Source, with no Prowlarr or Jackett: their id, name, address, media types, whether they need your own key, and their polite limits.",
@@ -36849,6 +36955,60 @@
           }
         },
         "summary": "Change a Source",
+        "tags": [
+          "Sources"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/sources/{id}/handoff": {
+      "post": {
+        "description": "A one-time code a browser add-on sends with a site's cookie. It works once, for 10 minutes, for this Source only; a new one replaces the old. Only IPTorrents and built-in sites that sign in with a browser cookie.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{code, expires_in} (seconds)."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "This Source does not sign in with a browser cookie."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such Source."
+          }
+        },
+        "summary": "Make a hand-off code for a cookie Source",
         "tags": [
           "Sources"
         ],
