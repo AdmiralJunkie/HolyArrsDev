@@ -36,6 +36,7 @@ type playbackSample struct {
 	details               streamDetails
 	thumb, file           string
 	showKey               string
+	library               string
 }
 
 type plexPlayback struct {
@@ -49,6 +50,7 @@ type plexPlayback struct {
 	ShowGUID   string `xml:"grandparentGuid,attr"`
 	ShowKey    string `xml:"grandparentRatingKey,attr"`
 	GUID       string `xml:"guid,attr"`
+	Library    string `xml:"librarySectionTitle,attr"`
 	Guids      []struct {
 		ID string `xml:"id,attr"`
 	} `xml:"Guid"`
@@ -124,6 +126,7 @@ func parsePlayback(body []byte) (map[playbackKey]playbackSample, error) {
 		if len(part.File) <= 4096 {
 			sample.file = part.File
 		}
+		sample.library = playbackText(p.Library, 160)
 		if plexThumbPath.MatchString(p.Thumb) {
 			sample.thumb = p.Thumb
 		}
@@ -217,8 +220,13 @@ func (l *Linker) pollPlaybackSource(ctx context.Context, server playbackSource) 
 			}
 			if item != "" {
 				sample.guids = l.jellyItemGUIDs(request, server.MediaServer, item)
-				samples[key] = sample
 			}
+			// The library is the same for every episode of a show: one lookup per series or movie.
+			if item = sample.showKey; item == "" {
+				item = sample.key.Item
+			}
+			sample.library = l.jellyLibrary(request, server.MediaServer, item)
+			samples[key] = sample
 		case sample.showKey != "":
 			sample.guids = append(sample.guids, l.showGUIDs(request, server.MediaServer, sample.showKey)...)
 			samples[key] = sample

@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 )
 
 // Access approval refusals.
@@ -551,6 +553,12 @@ func (e *Engine) startAccess(id string, env []string) (StartAccess, error) {
 	if err := e.recordMounts(id, folders); err != nil {
 		slog.Warn("plugins: folder mounts not saved", "plugin", id, "err", err)
 	}
+	if accounts.PluginScopesCover(e.GrantedScopes(id), "system.gpu") {
+		var why string
+		if acc.GPU, why = gpuGrant(); !acc.GPU {
+			slog.Warn("plugins: approved for the graphics card, "+why, "plugin", id)
+		}
+	}
 	acc.Events = eventsFor(m, a)
 	acc.Env = append(acc.Env, folderEnv(folders)...)
 	var hosts []string
@@ -723,11 +731,8 @@ func (e *Engine) DownloadTypes(id string) []string {
 	return m.DownloadTypes
 }
 
-// FolderOf names the folder id was given that holds file (a real path, links
-// followed) and the path inside it with forward slashes, as the plugin
-// finds it under HOLYARRS_PLUGIN_FOLDER_<NAME>. ok is false when no folder
-// of id holds it, or its approval does not cover what it asks for.
-func (e *Engine) FolderOf(id, file string) (name, rel string, ok bool) {
+// folderOf is FolderOf, or WritableFolderOf when writable is set.
+func (e *Engine) folderOf(id, file string, writable bool) (name, rel string, ok bool) {
 	if len(e.GrantedScopes(id)) == 0 {
 		return "", "", false
 	}
@@ -737,6 +742,9 @@ func (e *Engine) FolderOf(id, file string) (name, rel string, ok bool) {
 	}
 	m := e.readManifest(id)
 	for _, g := range grantsFor(m, approvalFor(p, m)) {
+		if writable && g.Mode != FolderReadWrite {
+			continue
+		}
 		roots := []string{filepath.Clean(g.Path)}
 		if real, err := filepath.EvalSymlinks(g.Path); err == nil && real != roots[0] {
 			roots = append(roots, real)
@@ -763,27 +771,6 @@ func (e *Engine) GrantedFolders(id string) []string {
 	var out []string
 	for _, g := range p.Approval.Grants {
 		out = append(out, g.Path)
-	}
-	sort.Strings(out)
-	return out
-}
-
-// ImportCheckHolders are the plugins that may check imports and whose owner
-// chose to hold a download in Review when they cannot answer: turned
-// on, approved, and granted sources.import-check.
-func (e *Engine) ImportCheckHolders() []string {
-	if e.init() != nil {
-		return nil
-	}
-	st, err := e.store.Load()
-	if err != nil {
-		return nil
-	}
-	var out []string
-	for id, p := range st.Plugins {
-		if p.Enabled && p.Approval != nil && p.Approval.ImportCheckHold && slices.Contains(e.GrantedScopes(id), "sources.import-check") {
-			out = append(out, id)
-		}
 	}
 	sort.Strings(out)
 	return out

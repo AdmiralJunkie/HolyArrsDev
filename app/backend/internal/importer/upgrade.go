@@ -24,6 +24,11 @@ import (
 // HoldingDir is the folder name where replaced files wait before removal.
 const HoldingDir = ".holyarrs-replaced"
 
+// ProcessingDir is the hidden folder at the root of a Library folder where
+// plugins write changed files. It sits on the same disk as the videos, so
+// swapping a changed file in is a rename, never a copy of a whole film.
+const ProcessingDir = ".holyarrs-processing"
+
 type upgrade struct {
 	rules   mediafiles.PickRulesBody
 	old     *mediafiles.File
@@ -398,3 +403,18 @@ func actorText(a domain.Actor) string {
 
 // InsideReal reports whether p is inside root after links are resolved.
 func InsideReal(root, p string) bool { return insideReal(root, p) }
+
+// originalsMatch says the download's own files are about the size its Release
+// claimed. When they are not, the originals are imported so they are refused.
+func (im *Importer) originalsMatch(ctx context.Context, db *sql.DB, d domain.Download) bool {
+	if d.ReleaseID == nil {
+		return true
+	}
+	var claimed int64
+	_ = db.QueryRowContext(ctx, "SELECT COALESCE(size, 0) FROM releases WHERE id = ?", *d.ReleaseID).Scan(&claimed)
+	var cands []Candidate
+	for _, f := range d.FilesSeen {
+		cands = append(cands, Candidate{Path: f.Name, Size: f.Size})
+	}
+	return im.refuseFakes(ctx, db).claimMismatch(claimed, cands) == ""
+}
