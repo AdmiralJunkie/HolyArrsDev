@@ -16,7 +16,7 @@ A Source is a feed HolyArrs asks for Releases. It reads 4 kinds itself:
 | RSS | RSS monitoring only | No |
 | Built-in site | Knaben, TorrentsCSV, SubsPlease, Nyaa, YTS, IPTorrents, The Pirate Bay, LimeTorrents, Tokyo Toshokan, Bangumi Moe, TorrentDownload, 1337x, Torrent9, BigFANGroup, ACG.RIP, EZTV, Internet Archive, Mikan, TorrentDay or TorrentLeech, or any UNIT3D tracker, read directly | Yes |
 
-Nineteen torrent sites are built in, so you need no Jackett or Prowlarr for them. See [Built-in sites](built-in-sites.md). Pick **Built-in site** under **Kind of feed** when you add a Source.
+Twenty torrent sites are built in, so you need no Jackett or Prowlarr for them. See [Built-in sites](built-in-sites.md). Pick **Built-in site** under **Kind of feed** when you add a Source.
 
 Most other torrent sites have no feed of their own. For those, run Jackett or Prowlarr next to HolyArrs. They sign in to the sites and give HolyArrs one feed per site.
 
@@ -60,7 +60,7 @@ Press **Test** on any Source to check it again.
 | How it shows up | One Torznab Source per site, with that site's categories | HolyArrs is added to Prowlarr as an app, once for shows and once for movies (only parts you turned on) |
 | Time to first Sources | Right after **Link** | Within 1 minute |
 
-With Jackett, a new site becomes a new Source, a removed site loses its Source, and address, key and category changes follow along. Name, priority, use and limits stay as you set them. Change the 6-hour check in your schedule settings, from every hour to once a week.
+With Jackett, a new site becomes a new Source, a removed site loses its Source, and address, key and category changes follow along. Name, priority, use and limits stay as you set them. Change the 6-hour check in your schedule settings, from every 6 hours to once a week.
 
 With Prowlarr, the card shows the address Prowlarr uses to reach HolyArrs, such as `http://your-server:6262`. Press **Change** if Prowlarr runs on another machine and cannot reach that address.
 

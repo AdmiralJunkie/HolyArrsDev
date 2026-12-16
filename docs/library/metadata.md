@@ -19,6 +19,8 @@ Your Library, downloads and everything already saved keep working. Searches and 
 
 If you saved a TMDB key in **Settings > Posters & Info**, movie and show searches and details keep working: while the server is not answering, HolyArrs asks TMDB with your key, and goes back to the server once it answers again. This also covers lookups from Seerr through the Radarr and Sonarr API. You do not need to switch to **Your own keys** for this. **Status** shows the metadata server as a warning while your key stands in, and the log says when HolyArrs switches over and back. Music, charts, streaming Top 10s, anime maps and TVmaze still wait for the server.
 
+If you choose **Your own keys** in **Settings > Posters & Info**, **Get these from the HolyArrs server** has a tick box for each extra, all off by default: **Top 10 on streaming services**, **Music charts and new music rows**, **Wikipedia facts and awards** and **Anime names and episode numbers**. HolyArrs asks the server only for the ones you tick, and the server then gets what is listed above for those lookups only. In Docker, `HOLYARRS_METADATA_MODE=own+extras` ticks all four and `own+wiki+anime` style lists tick just those.
+
 ## IMDb, Rotten Tomatoes and Metacritic scores
 
 HolyArrs can show IMDb, Rotten Tomatoes and Metacritic scores for the movies and shows in your Library. They come from OMDb and need your own free OMDb key. Without a key nothing changes.
@@ -72,6 +74,10 @@ To leave your install out of the install count, turn off **Count this install** 
 
 Every outside address HolyArrs contacts, and how your own TMDB key changes what goes where, is in [Outside addresses](../run/outside-hosts.md).
 
+## Use your own title
+
+On a movie or show's **Library** tab, press **Change** next to **Your title**. HolyArrs shows your name everywhere; searches and other apps still use the original. Files keep their names until you rename them.
+
 ## If it does not work
 
 **Symptom:** you set `HOLYARRS_METADATA_URL` and nothing loads.
@@ -81,7 +87,7 @@ Every outside address HolyArrs contacts, and how your own TMDB key changes what 
 **Fix:** check `HOLYARRS_DEEZER_URL` is not `off`.
 
 **Symptom:** lookups fail on a network that only lets traffic out through a proxy, even with `HTTPS_PROXY` set.
-**Fix:** HolyArrs ignores proxy variables on purpose. Let it reach the addresses in [Outside addresses](../run/outside-hosts.md). Why is in [Proxy variables](../reference/env-vars.md#proxy-variables).
+**Fix:** HolyArrs ignores proxy variables on purpose. Set the proxy in **Settings > General > Proxy**, or let it reach the addresses in [Outside addresses](../run/outside-hosts.md). Why is in [Proxy variables](../reference/env-vars.md#proxy-variables).
 
 ## For experts
 
@@ -117,5 +123,3 @@ Never sent: your files, folder paths or file names; your library, downloads or h
 - [Outside addresses](../run/outside-hosts.md)
 - [Data packs](data-packs.md)
 - [Trailers](trailers.md)
-
-With **Your own keys**, **Get these from the HolyArrs server** has a tick box for each extra, all off by default: **Top 10 on streaming services**, **Music charts and new music rows**, **Wikipedia facts and awards** and **Anime names and episode numbers**. HolyArrs asks the server only for the ones you tick, and the server then gets what is listed above for those lookups only. In Docker, `HOLYARRS_METADATA_MODE=own+extras` ticks all four and `own+wiki+anime` style lists tick just those.

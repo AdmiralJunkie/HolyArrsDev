@@ -48,6 +48,9 @@ HolyArrs still opens on Home while something waits for you there:
 
 | Group | Pages |
 |---|---|
+| Top of the menu | Home, Explore, New & Popular |
+| **Library** | Movies, TV shows, Music |
+| **Your stuff** | Calendar, Requests (members also see Downloads here) |
 | **Activity** | Downloads, History |
 | **System** | Status, Add-ons (owner only), Settings |
 
@@ -74,7 +77,7 @@ Open **Settings** from the menu. You see only the screens your account may use, 
 |---|---|
 | **Settings > Features** | Turn Movies, Shows, Music, Subtitles and Requests on or off |
 | **Settings > Libraries > Defaults for new titles** | Set what a newly added movie or show gets |
-| **Settings > Look & Language** | Theme (**Light**, **Dark**, **System**), **Play trailers by themselves**, **Show Library art on the sign-in page**, and **Ratings**: up to three scores beside the year on title pages. The Library's **Score** sort always uses the members' average, whatever you pick here |
+| **Settings > Look & Language** | Theme (**Light**, **Dark**, **Auto**), **Play trailers by themselves**, **Show Library art on the sign-in page**, and **Ratings**: up to three scores beside the year on title pages. The Library's **Score** sort always uses the members' average, whatever you pick here |
 | **Settings > Libraries > Folders** | Add and check folders. See [Folders](../folders/) |
 | **Settings > Backups** | Back up, and **Download key kit** |
 
