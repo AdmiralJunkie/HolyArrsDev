@@ -43,7 +43,7 @@ describe('where Play shows', () => {
 		expect(menu).toMatch(/\{:else if checked\}\s*\{#each links as l/);
 		const page = read('../discover/TitlePage.svelte');
 		expect(page).not.toMatch(/<PlayButton|<WatchLinks/);
-		expect(page).toMatch(/data-testid="hero-library" \/>\s*<!--[^>]*-->\s*<PlayMenu titleId=\{owned\.id\} title=\{d\.name\} play=\{\(d\.kind === 'movie' \|\| d\.kind === 'show'\) && ownState\.kind === 'have'\} links=\{manage && ownState\.kind !== 'missing'\} \/>/);
+		expect(page).toMatch(/data-testid="hero-library" \/>\s*<PlayMenu titleId=\{owned\.id\} title=\{d\.name\} play=\{\(d\.kind === 'movie' \|\| d\.kind === 'show'\) && ownState\.kind === 'have'\} links=\{manage && ownState\.kind !== 'missing'\} \/>/);
 		expect(read('../../routes/library/[id]/+page.svelte')).toMatch(/<PlayMenu titleId=\{title!\.id\} title=\{title!\.name\} links=\{manage\} \/>/);
 	});
 	it('the player plays from the server picked, and starts again there', () => {
