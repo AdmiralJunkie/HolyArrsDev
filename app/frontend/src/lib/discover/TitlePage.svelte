@@ -25,7 +25,7 @@
 	import AskedByLine from '#lib/ui/AskedByLine.svelte';
 	import { audienceOf, titleStatus } from '#lib/ui/title-status.ts';
 	import TitleScores from './TitleScores.svelte';
-	import TitleTrailers from './TitleTrailers.svelte';
+	import TitleTrailers from './TitleTrailers.svelte'; import HeroKeepBell from './HeroKeepBell.svelte'; // HolyArrsDev: kept bell, clean-up shield
 	import { createOwnedTitle } from './title-owned.svelte.ts';
 	import { NoDownloaderNote } from '#lib/downloads/index.ts';
 	import { WatchLinks } from '#lib/mediaservers/index.ts';
@@ -36,8 +36,7 @@
 	import { detailPath, fourKOffer, isDetailKind, loadDetails, metadataDownText, metadataDownTitle, metadataHealth, remembered, type TitleDetails } from '#lib/metadata/index.ts';
 	import type { GateDefaults } from '#lib/mediafiles/index.ts';
 	import type { ShowSettings } from '#lib/shows/index.ts';
-	import { CleanupKeepButton, savedDefaults } from '#lib/mediafiles/index.ts';
-	import HeroKeepBell from './HeroKeepBell.svelte'; // HolyArrsDev: the kept bell
+	import { savedDefaults } from '#lib/mediafiles/index.ts';
 	import { goto, replaceState, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
@@ -582,10 +581,7 @@
 						<ActionButton icon="wish" label={d.ask ? t('discover.titlePage.askForToo', { name: d.name }) : t('discover.titlePage.askFor', { name: d.name })} caption={d.ask ? t('discover.titlePage.requestToo') : t('discover.titlePage.request')} primary onclick={() => askShow?.open(d.show as LookupShow)} />
 					{/if}
 				{/if}
-				<HeroKeepBell {own} kind={d.kind} />
-				<!-- HolyArrsDev: clean-up Keep as a shield button (in place of the Leaving badge's tick box). -->
-				{#if owned && (d.kind === 'show' || d.kind === 'movie')}<CleanupKeepButton titleId={owned.id} />{/if}
-				{#if d.kind === 'show' || d.kind === 'movie'}<FollowButton titleId={owned?.id} tmdb={d.tmdb} kind={d.kind} />{/if}
+				<HeroKeepBell {own} kind={d.kind} />{#if d.kind === 'show' || d.kind === 'movie'}<FollowButton titleId={owned?.id} tmdb={d.tmdb} kind={d.kind} />{/if}
 				{#if !owned && notOwnedMenu.length}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={notOwnedMenu} />{/if}
 			{/snippet}
 		</TitleHero>

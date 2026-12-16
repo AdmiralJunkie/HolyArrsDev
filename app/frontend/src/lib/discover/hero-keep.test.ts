@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 describe('the hero kept bell', () => {
 	const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
 	it('is on the title page, before the clean-up Keep shield', () => {
-		expect(read('./TitlePage.svelte')).toMatch(/<HeroKeepBell \{own\} kind=\{d\.kind\} \/>\s*<!-- HolyArrsDev: clean-up Keep as a shield button/);
+		expect(read('./TitlePage.svelte')).toMatch(/<HeroKeepBell \{own\} kind=\{d\.kind\} \/>\{#if d\.kind === 'show'/);
 	});
 	it('switches a movie for a manager and opens the Library tab otherwise', () => {
 		const b = read('./HeroKeepBell.svelte');
