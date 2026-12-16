@@ -26,6 +26,7 @@ export { builtInDefaults } from './title-defaults.ts';
 export { canAdopt } from './organise.ts';
 export { changedParts } from './title-defaults.ts';
 export { choices } from './organise.ts';
+export { allChosen } from './releases.ts';
 export { chooseWarnings } from './releases.ts';
 export { chosenColumns } from './table.ts';
 export { codecLabel } from './copies.ts';
