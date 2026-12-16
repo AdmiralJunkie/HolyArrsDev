@@ -2926,5 +2926,8 @@
 	"server.mediaservers.the-music-server-s-user-may": "the music server's user may not start a library scan; give it the admin role",
 	"server.mediaservers.the-password-is-only-sent-as": "the password is only sent as it is over https or to a local address; use an https address or turn off Plain password",
 	"server.mediaservers.type-the-user-name-and-password-line": "type the user name and password of Kodi's web server (Settings, Services, Control)",
-	"server.mediaservers.type-the-user-name-and-password-line-2": "type the user name and password the music server signs in with"
+	"server.mediaservers.type-the-user-name-and-password-line-2": "type the user name and password the music server signs in with",
+	"server.mediaservers.tautulli-did-not-answer-check-the": "Tautulli did not answer. Check the address and the API key",
+	"server.mediaservers.tautulli-keeps-plex-history-only": "Tautulli keeps Plex history only",
+	"server.mediaservers.the-tautulli-address-must-be-an": "the Tautulli address must be an http or https link, like http://192.168.1.10:8181"
 }
