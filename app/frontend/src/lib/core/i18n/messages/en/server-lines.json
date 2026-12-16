@@ -2910,5 +2910,15 @@
 	"server.importer.the-files-did-not-fill-these-2": "the files did not fill these tracks",
 	"server.importer.the-format-of-the-file-could": "the format of the file ({ext}) could not be read, so it may not replace the lossless copy in place",
 	"server.sources.paused-by-you-holyarrs-does-not": "Paused by you. HolyArrs does not use it until you resume it.",
-	"server.sources.working": "Working."
+	"server.sources.working": "Working.",
+	"server.health.file-change-plugin-worker": "File change plugin worker",
+	"server.health.process-file": "process file",
+	"server.library.could-not-process-with": "Could not process {name} with {plugin}: {msg}",
+	"server.library.could-not-process": "Could not process {name}: {msg}",
+	"server.library.processed-with": "Processed {name} with {plugin}",
+	"server.downloads.qbittorrent-refused-the-torrent": "qbittorrent refused the torrent",
+	"server.sources.send-the-site-s-cookie-as": "send the site's cookie as one line",
+	"server.sources.this-code-is-for-at-send": "this code is for {name} at {url}; send the cookie from that site",
+	"server.sources.this-source-does-not-sign-in": "this Source does not sign in with a browser cookie",
+	"server.sources.this-source-no-longer-signs-in": "this Source no longer signs in with a browser cookie"
 }

@@ -3,6 +3,7 @@
 export type * from './types.ts';
 export { activeCount } from './table.ts';
 export { airedEpisodes } from './table.ts';
+export { allEpisodes } from './library-state.ts';
 export { autoFolder } from './title-defaults.ts';
 export { bulkSearchBody } from './table.ts';
 export { folderFor } from './table.ts';
@@ -20,6 +21,7 @@ export { barOf } from './poster.ts';
 export { blocker } from './import-files.ts';
 export type { FolderList, ImportMode } from './import-files.ts';
 export { default as FolderPicker } from './FolderPicker.svelte';
+export { default as FolderProcess } from './FolderProcess.svelte';
 export { builtInDefaults } from './title-defaults.ts';
 export { canAdopt } from './organise.ts';
 export { changedParts } from './title-defaults.ts';
