@@ -194,6 +194,7 @@ export { default as SearchFiltersButton } from './SearchFiltersButton.svelte';
 export { writeFilters } from './search-filters.ts';
 export { createSearchFiltered } from './search-filtered.svelte.ts';
 export { default as CatalogButton } from './CatalogButton.svelte';
+export { default as KindBar } from './KindBar.svelte';
 export { default as CatalogGrid } from './CatalogGrid.svelte';
 export { createCatalog } from './catalog-state.svelte.ts';
 export { warmCancel, warmHover, warmNow } from './warm.ts';

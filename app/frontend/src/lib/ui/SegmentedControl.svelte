@@ -25,6 +25,24 @@
 
 	let said = $state('');
 	let buttons: HTMLButtonElement[] = $state([]);
+	let bar: HTMLDivElement | undefined = $state();
+	// Where the picked segment really is: the thumb sits on it even when the segments are not all the same width (a
+	// narrow screen, a long name). Until it is measured the thumb takes the equal share, as the bar is drawn on the server.
+	let at = $state<{ x: number; w: number } | null>(null);
+	function measure() {
+		const b = buttons[index];
+		at = b && bar && b.offsetWidth ? { x: b.offsetLeft, w: b.offsetWidth } : null;
+	}
+	$effect(() => {
+		void index;
+		void options.length;
+		if (!bar) return;
+		measure();
+		const seen = new ResizeObserver(measure);
+		seen.observe(bar);
+		for (const b of buttons) if (b) seen.observe(b);
+		return () => seen.disconnect();
+	});
 
 	// -1 means the value matches no option; the thumb hides then.
 	const found = $derived(options.findIndex((o) => o.value === value));
@@ -49,11 +67,11 @@
 	}
 </script>
 
-<div class="ui-seg {size}" class:wrap class:none={found < 0} role="radiogroup" aria-label={label} data-testid={testid} style="--n: {options.length}; --i: {index}">
+<div bind:this={bar} class="ui-seg {size}" class:wrap class:none={found < 0} class:at={!!at} role="radiogroup" aria-label={label} data-testid={testid} style="--n: {options.length}; --i: {index}{at ? `; --x: ${at.x}px; --w: ${at.w}px` : ''}">
 	<span class="thumb" aria-hidden="true"></span>
 	{#each options as o, i (o.value)}
 		<button bind:this={buttons[i]} type="button" role="radio" aria-checked={o.value === value} aria-disabled={o.disabled || undefined} tabindex={o.value === value || (found < 0 && i === 0) ? 0 : -1} onclick={() => pick(o.value)} onkeydown={(e) => key(e, i)}>
-			{#if o.icon}<Icon name={o.icon} size={16} />{/if}<span data-label={wrap ? o.label : undefined}>{o.label}</span>
+			{#if o.icon}<Icon name={o.icon} size={16} />{/if}<span data-label={o.label}>{o.label}</span>
 		</button>
 	{/each}
 </div>
@@ -65,7 +83,12 @@
 	button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 14px; border-radius: calc(8px * var(--radius-scale, 1)); color: var(--text-muted); font: var(--t-subhead); font-size: 14px; line-height: 1.15; text-align: center; white-space: normal; padding-block: 4px; transition: color var(--dur-fast) var(--ease-out); }
 	/* Each segment is as wide as its words; when space runs out the words wrap to a second line, never cut off with dots. */
 	button { min-width: min-content; }
+	/* Measured: the thumb on the picked segment itself (its left edge and width), so it never sits between two. */
+	.at .thumb { inset-inline: auto; left: 0; width: var(--w); transform: translateX(var(--x)); transition: transform var(--dur) var(--ease-spring), width var(--dur) var(--ease-spring); }
 	.none .thumb { opacity: 0; }
+	/* Each name holds the width of its bold (picked) look, so picking one never makes the bar wider or narrower. */
+	button span { display: inline-flex; flex-direction: column; align-items: center; }
+	button span::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; user-select: none; }
 	button span { overflow-wrap: normal; }
 	/* Fixed bar: a name stays on one line, so CJK names never break per character; the wrap bar handles long sets. */
 	.ui-seg:not(.wrap) button span { white-space: nowrap; }
@@ -74,8 +97,6 @@
 	.wrap { display: flex; flex-wrap: wrap; gap: 4px 0; }
 	.wrap .thumb { display: none; }
 	.wrap button { flex: 1 0 auto; max-width: 100%; }
-	.wrap button span { display: inline-flex; flex-direction: column; align-items: center; }
-	.wrap button span::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 	.wrap button[aria-checked='true'] { background: var(--seg-thumb); box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 0 0 .5px rgb(0 0 0 / 4%); }
 	button[aria-disabled='true'] { opacity: 0.45; cursor: default; }
 	button[aria-checked='true'] { color: var(--text); font-weight: 600; }

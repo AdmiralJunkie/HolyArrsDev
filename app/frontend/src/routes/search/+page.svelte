@@ -474,7 +474,7 @@
 	<div class="phone-field"><SearchField searchKey="" testid="search-box-phone" id="q-phone" closable={false} /></div>
 	<MetadataNotice />
 
-	<SearchTypes options={scopeOptions} {scope} onscope={setScope} filtersApply={sf.applies(scope)} filters={sf.filters} onfilters={(f) => sf.set(f)} />
+	<SearchTypes options={scopeOptions} {scope} onscope={setScope} hasFilters={scopeOptions.some((o) => sf.applies(o.value))} filtersApply={sf.applies(scope)} filters={sf.filters} onfilters={(f) => sf.set(f)} />
 
 	{#if searchField.term.trim()}
 		<div class="results-head" data-testid="search-results-head">
