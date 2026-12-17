@@ -39,7 +39,7 @@
 	};
 	let { head, wait, diskTile, admin, settled, uncheckedDl, uncheckedParts, uncheckedHealth, retrying, retry, downloading, fetchingAll, attentionView, health, now }: Props = $props();
 
-	// Activity today: grabs, imports and failures since local midnight, counted from the History events.
+	// Today's work: grabs, imports and failures since local midnight, counted from the History events.
 	let today = $state<{ grabbed: number; imported: number; failed: number } | null>(null);
 	async function loadToday() {
 		const from = new Date(); from.setHours(0, 0, 0, 0);
@@ -137,7 +137,7 @@
 	</section>
 	{@render diskTile('')}
 	<a class="tile stat" href={to(admin ? '/downloads/history' : '/health')}>
-		{@render head('list', 'orange', 'Activity today')}
+		{@render head('list', 'orange', 'Today')}
 		{#if !today}
 			{@render wait()}
 		{:else}
