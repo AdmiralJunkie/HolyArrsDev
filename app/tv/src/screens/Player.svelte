@@ -8,37 +8,39 @@
 	// to Jellyfin every 10 seconds and when I stop, so Resume works here and in Jellyfin's own apps.
 	//
 	// The remote, while the controls are hidden: OK pauses or plays, Left and Right go back or on 10 seconds
-	// (presses add up), Up and Down show the controls; during an intro or recap the dock is just Skip, and OK
-	// skips. With the controls showing, focus starts on the progress bar (Left, Right seek; OK pauses); Down goes
+	// (presses add up), Up and Down show the controls. During an intro or recap the dock is just Skip: OK skips and
+	// the controls stay hidden; an arrow shows the controls instead, on what lies that way from Skip in the full dock
+	// (Left: Forward 10 seconds, Down: Skip, Up and Right: the progress bar). With the controls showing, focus starts on the progress bar (Left, Right seek; OK pauses); Down goes
 	// to the dock's buttons, Up to the Next card. Back hides the controls, then stops. Rewind and Fast forward
 	// move 30 seconds; Play, Pause and Stop work as named.
 	//
 	// The dock's Episodes (a show's), Subtitles and audio, and Settings buttons open the web app's side panels
 	// (EpisodesPanel, SettingsPanel), and the end of an episode has Episodes too. While one is open the arrows and OK
 	// are the panel's, Back closes it (the Episodes panel goes from a season to the seasons first), and the media keys
-	// still work. Text subtitles are drawn on the video (Subtitles); another track or quality starts the play again
+	// still work. A stream warning (notices.ts) toasts top right (NoticeToast) and puts a dot on Settings, which then
+	// opens on Info; while the toast shows with the controls hidden and no Skip button, OK opens Info. Text subtitles are drawn on the video (Subtitles); another track or quality starts the play again
 	// where it is; a show's next episode starts with tracks like the ones playing (settings.svelte.ts).
 	import { onDestroy, onMount } from 'svelte';
 	import { epCode, TICKS } from '../lib/format.ts';
 	import { loadTitle } from '../lib/library.ts';
-	import { nativeHls, offerResume, plainCan, reportProgress, skipTimes, startPlay, stopPlay, tvCan, type Episode, type EpisodePick, type SkipTimes, type Started } from '../lib/playback.ts';
+	import { nativeHls, offerResume, plainCan, reportProgress, startPlay, stopPlay, tvCan, type Episode, type EpisodePick, type Started } from '../lib/playback.ts';
 	import { focus, KEY } from '../lib/remote.ts';
 	import { back, keys, screens, swap } from '../lib/screens.svelte.ts';
-	import { episodeArt, movieAfter, sized, tmdbOf, type EpisodeArt, type MovieAfter } from '../player/art.ts';
+	import { episodeArt, movieAfter, tmdbOf, type EpisodeArt, type MovieAfter } from '../player/art.ts';
 	import Busy from '../player/Busy.svelte';
 	import Dock from '../player/Dock.svelte';
-	import EndScreen from '../player/EndScreen.svelte';
+	import Endings from '../player/Endings.svelte';
 	import EpisodesPanel from '../player/EpisodesPanel.svelte';
 	import Failed from '../player/Failed.svelte';
-	import Icon from '../player/Icon.svelte';
 	import NextCard from '../player/NextCard.svelte';
 	import { creditsFrom, parts, skippable } from '../player/parts.ts';
 	import { missingNext, type Missing } from '../player/missing.ts';
 	import { endSession, PlayerSettings } from '../player/settings.svelte.ts';
 	import SettingsPanel from '../player/SettingsPanel.svelte';
-	import ShowEnd from '../player/ShowEnd.svelte';
 	import Subtitles from '../player/Subtitles.svelte';
 	import PlayerTitle from '../player/PlayerTitle.svelte';
+	import NoticeToast from '../player/NoticeToast.svelte';
+	import { fadeAway } from '../player/fade.ts';
 	import { logoOf } from '../lib/artcache.ts';
 	import type { SettingsTab } from '../player/tracks.ts';
 
@@ -46,6 +48,7 @@
 
 	type Mode = 'best' | 'plain' | 'transcode';
 	type HlsLike = { destroy(): void; loadSource(u: string): void; attachMedia(v: HTMLVideoElement): void; on(ev: string, f: (e: string, d: { fatal?: boolean }) => void): void };
+	type ToastLike = { showing(): boolean; dismiss(): void };
 
 	const SEEK = 10;
 	const UP_NEXT = 10;
@@ -62,6 +65,13 @@
 	// The server this plays from, once it started (a restart stays on it).
 	let playingOn = $state(0);
 	let usedBeyond = false;
+	// The TV shows HDR: hls.js picks the HDR copy when Jellyfin's playlist also lists SDR ones at the same rate.
+	let showsHdr = false;
+	// During a restart the time stays where the play was, not 0:00, until the new stream reaches it.
+	let held: number | null = null;
+	// When Skip was pressed with the controls hidden: the seek's own pause and play don't show the controls.
+	let skippedAt = 0;
+	let toast = $state<ToastLike | null>(null);
 	let phase = $state<'starting' | 'playing' | 'failed'>('starting');
 	let problem = $state('');
 	let time = $state(0);
@@ -71,7 +81,6 @@
 	let waiting = $state(false);
 	let awake = $state(true);
 	let pending = $state<number | null>(null);
-	let skip = $state<SkipTimes | null>(null);
 	let ending = $state<null | 'next' | 'last' | 'movie'>(null);
 	let early = $state(false);
 	let watchingCredits = false;
@@ -113,7 +122,7 @@
 	const shown = $derived(pending !== null ? pending : time);
 	const nowEp = $derived(started && started.episode ? started.episode : null);
 	const upNext = $derived<Episode | null>(started && started.next ? started.next : null);
-	const marks = $derived(parts(skip, total));
+	const marks = $derived(parts(settings.skip, total));
 	const part = $derived(skippable(marks, time));
 	const creditsAt = $derived(creditsFrom(marks));
 
@@ -136,6 +145,9 @@
 		if (part) requestAnimationFrame(() => root && focus(root.querySelector<HTMLElement>('[data-dock="skip"]')));
 	}
 
+	/** Skip was pressed with the controls hidden a moment ago (its seek can pause and play the video). */
+	const skippedNow = () => !awake && Date.now() - skippedAt < 2000;
+
 	function inDock(): boolean {
 		const a = document.activeElement;
 		return !!a && !!root && root.contains(a) && a.hasAttribute('data-dock');
@@ -154,13 +166,14 @@
 		phase = 'starting';
 		problem = '';
 		mode = how;
-		skip = null;
 		settings.stopped();
 		try {
 			// The connection is timed while the TV is asked what it plays (Quality: Auto, and the options too fast for it).
 			const both = await Promise.all([how === 'best' ? tvCan() : Promise.resolve(plainCan()), settings.measure()]);
 			const can = both[0];
 			usedBeyond = !!can.limits;
+			const limits = can.limits || {};
+			showsHdr = Object.keys(limits).some((k) => limits[k].hdr);
 			const s = await startPlay(id, from * TICKS, { ...settings.startOptions(can, how === 'transcode'), server: playingOn || server, episode });
 			if (stopped) {
 				void stopPlay(s.play, from);
@@ -170,10 +183,7 @@
 			playingOn = s.server;
 			settings.started(s);
 			await attach(s, from);
-			skipTimes(s.play).then(
-				(t) => (skip = t),
-				() => {}
-			);
+			void settings.loadSkip(() => stopped);
 			loadNextArt();
 			if (s.episode && !missing)
 				void missingNext(id, s.episode, s.next || null).then((m) => {
@@ -199,7 +209,7 @@
 				fail("This TV can't play the converted stream.");
 				return;
 			}
-			const h = new Hls({ startPosition: from > 0 ? from : -1 }) as unknown as HlsLike;
+			const h = new Hls({ startPosition: from > 0 ? from : -1, ...(showsHdr ? { videoPreference: { preferHDR: true } } : {}) }) as unknown as HlsLike;
 			h.on(Hls.Events.ERROR, (_e, d) => {
 				if (d.fatal) void broken();
 			});
@@ -233,6 +243,7 @@
 		const at = video.currentTime || time;
 		const was = started;
 		started = null;
+		held = at > 0 ? at : null;
 		detach();
 		void stopPlay(was.play, at);
 		void begin(at, 'best');
@@ -261,16 +272,37 @@
 		else video.pause();
 	}
 
-	// Skip from the stub (controls hidden) skips without opening the controls, as in the web player.
+	// Skip from the stub (controls hidden) skips without opening the controls, as in the web player. The time moves
+	// at once, so the Skip button goes with the press rather than at the video's next time update.
 	function skipPart() {
 		const fromStub = !awake;
-		if (part) video.currentTime = part.to;
+		if (part) {
+			const to = part.to;
+			skippedAt = Date.now();
+			video.currentTime = to;
+			time = to;
+		}
 		if (!fromStub) wake(true);
+	}
+
+	/** An arrow while only Skip shows: the controls, on what lies that way from Skip in the full dock. */
+	function fromStub(code: number) {
+		wake();
+		// After wake's own focus on the progress bar, so this one wins.
+		requestAnimationFrame(() => {
+			if (!root) return;
+			const inRow = root.querySelector<HTMLElement>('[data-skip]');
+			const buttons = Array.prototype.slice.call(root.querySelectorAll('[data-dock="button"]')) as HTMLElement[];
+			const before = inRow ? buttons[buttons.indexOf(inRow) - 1] : null;
+			const to = code === KEY.down ? inRow : code === KEY.left ? before || inRow : null;
+			focus(to || root.querySelector<HTMLElement>('[data-dock="scrub"]'));
+		});
 	}
 
 	async function leave() {
 		if (stopped) return;
 		stopped = true;
+		fadeAway();
 		endSession();
 		stopCountdown();
 		const s = started;
@@ -315,6 +347,7 @@
 	/** The Settings panel on a tab; its button again closes it (the other button moves it to its own tabs). */
 	function openPanel(tab: SettingsTab) {
 		if (panelOf(settings.open) === panelOf(tab)) return closePanel();
+		if (tab === 'info' && toast) toast.dismiss();
 		episodesOpen = false;
 		settings.open = tab;
 		wake();
@@ -468,7 +501,18 @@
 	function dockKey(code: number): boolean {
 		const where = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-dock') : null;
 		if (!awake) {
-			if (code === KEY.ok && where === 'skip') return false; // the stub's Skip button
+			// Only Skip shows: OK skips (wherever focus is: the button can come after the controls hid), an arrow
+			// shows the controls instead.
+			if (part) {
+				if (code === KEY.ok) skipPart();
+				else if (code === KEY.up || code === KEY.down || code === KEY.left || code === KEY.right) fromStub(code);
+				return true;
+			}
+			// A warning's toast shows: OK opens Info (its Details) rather than pausing.
+			if (code === KEY.ok && toast && toast.showing()) {
+				openPanel('info');
+				return true;
+			}
 			if (code === KEY.ok) toggle();
 			if (code === KEY.left) seekBy(-SEEK);
 			if (code === KEY.right) seekBy(SEEK);
@@ -504,7 +548,11 @@
 		video = videoEl;
 		keys.handler = key;
 		video.addEventListener('timeupdate', () => {
-			time = video.currentTime;
+			const now = video.currentTime;
+			// A new stream reads 0 until it has reached the place it starts from: keep the held time till then.
+			if (held !== null && Math.abs(now - held) > 5) return;
+			held = null;
+			time = now;
 			if (video.buffered.length) buffered = video.buffered.end(video.buffered.length - 1);
 			if (creditsAt > 0 && !ending && !watchingCredits && time >= creditsAt && time < total - 1) beginEnd(true);
 		});
@@ -513,16 +561,20 @@
 		});
 		video.addEventListener('pause', () => {
 			playing = false;
-			wake();
+			if (!skippedNow()) wake();
 			if (started) reportProgress(started.play, video.currentTime, true, 'pause');
 		});
 		video.addEventListener('play', () => {
 			playing = true;
-			wake();
+			if (!skippedNow()) wake();
 			if (started) reportProgress(started.play, video.currentTime, false, 'unpause');
 		});
 		video.addEventListener('waiting', () => (waiting = true));
-		video.addEventListener('playing', () => (waiting = false));
+		video.addEventListener('playing', () => {
+			waiting = false;
+			// Playing from wherever it is: the held time has done its job (even if the stream started elsewhere).
+			if (held !== null && video.currentTime > 0) held = null;
+		});
 		video.addEventListener('error', () => void broken());
 		video.addEventListener('ended', ended);
 		reportTimer = setInterval(() => {
@@ -571,15 +623,6 @@
 		if (hls) hls.destroy();
 	});
 
-	// The movie's offer, worded as the web app's end screen.
-	const movieItem = $derived(after && after.mode !== 'none' && after.item ? after.item : null);
-	const movieHeading = $derived(!movieItem ? 'Finished' : after && after.mode === 'next' && after.collection ? `Next in ${after.collection}` : 'You might also like…');
-	const movieMeta = $derived(movieItem ? [movieItem.year ? String(movieItem.year) : '', movieItem.overview || ''].filter(Boolean).join(' · ') : 'When the countdown ends, the player closes and takes you back to the movie.');
-	// In my Library whenever it is (the web app's O3), else where to ask for it.
-	const movieTag = $derived(!movieItem ? null : movieItem.inLibrary ? { text: 'In your library', inLibrary: true } : { text: 'Not in your library · request it in HolyArrs', inLibrary: false });
-	// What the episode end screen offers: the episode the server lacks, else its next one.
-	const nextEp = $derived<{ season: number; episode: number; last?: number; name?: string } | null>(missing || upNext);
-	const nextMeta = $derived([nextArt.runtime ? `${nextArt.runtime}m` : '', nextArt.overview || ''].filter(Boolean).join(' · '));
 </script>
 
 <div class="player" class:idle={!awake && phase === 'playing'} class:ending={!!ending} bind:this={root}>
@@ -620,70 +663,40 @@
 				{panel}
 				onepisodes={nowEp ? openEpisodes : undefined}
 				onsubtitles={() => openPanel('subs')}
-				onsettings={() => openPanel('quality')}
+				onsettings={() => openPanel(settings.warned ? 'info' : 'quality')}
+				warn={settings.warned}
 			/>
 		</div>
+		{#if !panel}
+			<NoticeToast bind:this={toast} notices={settings.notices} held={!!part} okOpens={!awake && !part} ondetails={() => openPanel('info')} />
+		{/if}
 		{#if upNext && !missing && !panel}
 			<NextCard ep={upNext} art={nextArt} fallback={backdrop} faded={!awake} onplay={playNext} />
 		{/if}
 	{/if}
 
-	{#if ending === 'next' && nextEp}
-		<EndScreen
-			was={title + (nowEp ? ' · ' + epCode(nowEp) + (nowEp.name ? ' · ' + nowEp.name : '') : '')}
-			heading={missing ? 'Next episode' : 'Up next'}
-			pic={sized(nextArt.still || backdrop, 1280)}
-			name={epCode(nextEp) + (nextEp.name ? ' · ' + nextEp.name : '')}
-			meta={nextMeta}
-			tag={missing ? { text: 'Not in your library', inLibrary: false } : { text: 'In your library', inLibrary: true }}
-			count={countdown}
+	{#if ending}
+		<Endings
+			{ending}
+			{title}
+			{nowEp}
+			next={missing || upNext}
+			{missing}
+			{nextArt}
+			{backdrop}
+			{after}
+			{countdown}
 			total={UP_NEXT}
-			ringWords={missing ? 'closing' : 'sec'}
 			{early}
 			oncredits={watchCredits}
-		>
-			{#snippet buttons()}
-				{#if !missing}<button type="button" class="play" data-nav onclick={playNext}><Icon name="play" size={32} />Play now</button>{/if}
-				<button type="button" class="ghost big round" data-nav data-panel="episodes" aria-label="Episodes" onclick={openEpisodes}><Icon name="episodes" size={35} /></button>
-				<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the show" onclick={leave}><Icon name="back" size={29} />Cancel</button>
-				{#if missing}<button type="button" class="play go" data-nav data-nav-first onclick={goToEpisode}>Go to episode<Icon name="chevronRight" size={29} /></button>{/if}
-			{/snippet}
-		</EndScreen>
-	{/if}
-
-	{#if ending === 'movie'}
-		<EndScreen
-			was={title + (after && after.year ? ' · ' + after.year : '')}
-			heading={movieHeading}
-			pic={sized(movieItem ? movieItem.backdrop || null : backdrop, 1280)}
-			name={movieItem ? movieItem.name : `You’ve finished ${title}`}
-			meta={movieMeta}
-			tag={movieTag}
-			count={countdown}
-			total={UP_NEXT}
-			ringWords={movieItem && movieItem.playable ? 'sec' : 'closing'}
-			{early}
-			oncredits={watchCredits}
-		>
-			{#snippet buttons()}
-				{#if !movieItem}
-					<button type="button" class="play text" data-nav onclick={leave}>Back to the movie</button>
-					<button type="button" class="ghost big plain" data-nav onclick={playAgain}>Play again</button>
-				{:else if movieItem.playable}
-					<button type="button" class="play" data-nav onclick={playAfter}><Icon name="play" size={32} />Play now</button>
-					<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the movie" onclick={leave}><Icon name="back" size={29} />Cancel</button>
-				{:else if movieItem.titleId}
-					<button type="button" class="play go" data-nav onclick={goToAfter}>Go to movie<Icon name="chevronRight" size={29} /></button>
-					<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the movie" onclick={leave}><Icon name="back" size={29} />Cancel</button>
-				{:else}
-					<button type="button" class="ghost big" data-nav aria-label="Cancel and go back to the movie" onclick={leave}><Icon name="back" size={29} />Cancel</button>
-				{/if}
-			{/snippet}
-		</EndScreen>
-	{/if}
-
-	{#if ending === 'last'}
-		<ShowEnd show={title} count={countdown} {early} onback={leave} oncredits={watchCredits} />
+			onplaynext={playNext}
+			onepisodes={openEpisodes}
+			onleave={leave}
+			ongotoepisode={goToEpisode}
+			onplayafter={playAfter}
+			ongotoafter={goToAfter}
+			onplayagain={playAgain}
+		/>
 	{/if}
 
 	{#if episodesOpen && nowEp}
@@ -699,6 +712,7 @@
 </div>
 
 <style>
+	/* Fades in as it opens, before its stream is attached (closing fades a black layer instead: fade.ts). */
 	.player {
 		position: absolute;
 		top: 0;
@@ -709,6 +723,12 @@
 		color: #ffffff;
 		z-index: 10;
 		overflow: hidden;
+		animation: player-in 0.25s ease-out;
+	}
+	@keyframes player-in {
+		from {
+			opacity: 0;
+		}
 	}
 	.video {
 		position: absolute;

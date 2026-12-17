@@ -8,7 +8,7 @@ import type { Can, Like, StartTracks, Track, Tracks } from '../lib/playback.ts';
 export type Quality = 'auto' | 'original' | number;
 export const QUALITIES: Quality[] = ['auto', 'original', 40, 20, 10, 4, 1.5];
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-export type SettingsTab = 'subs' | 'audio' | 'quality' | 'speed';
+export type SettingsTab = 'subs' | 'audio' | 'quality' | 'speed' | 'info';
 
 /** One subtitle line on screen, in seconds of the video. */
 export type Cue = { start: number; end: number; text: string };

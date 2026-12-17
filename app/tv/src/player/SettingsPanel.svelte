@@ -1,11 +1,13 @@
 <script lang="ts">
-	// The player's Settings panel: the web app's designs S1 to S5 (in the Episodes panel's look) at TV size. Four
+	// The player's Settings panel: the web app's designs S1 to S5 (in the Episodes panel's look) at TV size. Five
 	// tabs: Subtitles and Audio (the dock's Subtitles button opens it on Subtitles), Quality and Speed (its Settings
-	// button opens it on Quality). The ticked row is what plays. Text subtitles switch at once; picture subtitles,
+	// button opens it on Quality), and Info (design W4): one card a stream notice (notices.ts), what plays and why and
+	// whether the Skip buttons can show, with an amber dot on the tab while a warning is unseen. Settings opens on Info
+	// while one is. The ticked row is what plays. Text subtitles switch at once; picture subtitles,
 	// another audio track and another quality start the play again where it is (the player says so while it does).
 	// Quality's options faster than the measured connection are greyed but can still be picked.
 	//
-	// The remote: focus starts on the ticked row; Up and Down move along the rows, Up from the first reaches the tabs,
+	// The remote: focus starts on the ticked row (on Info, the first card); Up and Down move along the rows, Up from the first reaches the tabs,
 	// where Left and Right change tab (a tab shows as soon as it has focus); OK picks; Back closes.
 	import { onMount, tick } from 'svelte';
 	import { clock } from '../lib/format.ts';
@@ -23,8 +25,20 @@
 		['subs', 'Subtitles'],
 		['audio', 'Audio'],
 		['quality', 'Quality'],
-		['speed', 'Speed']
+		['speed', 'Speed'],
+		['info', 'Info']
 	];
+	// Showing Info sees its warnings (their dots go), and any that come while it shows.
+	$effect(() => {
+		if (tab === 'info' && s.notices.length) s.markSeen();
+	});
+	let trying = $state(false);
+	async function retry() {
+		if (trying) return;
+		trying = true;
+		await s.loadSkip();
+		trying = false;
+	}
 	const tr = $derived(s.tracks);
 	const rows = $derived.by<Row[]>(() => {
 		switch (tab) {
@@ -49,11 +63,13 @@
 					slow: tooFast(q, s.mbps),
 					pick: () => s.pickQuality(q)
 				}));
+			case 'info':
+				return [];
 			default:
 				return SPEEDS.map((x) => ({ key: String(x), name: x === 1 ? 'Normal' : `${x}×`, line: '', on: s.speed === x, pick: () => s.pickSpeed(x) }));
 		}
 	});
-	const heading = $derived(tab === 'subs' || tab === 'audio' ? 'Subtitles and audio' : 'Playback settings');
+	const heading = 'Playback settings';
 	const note = $derived(
 		tab === 'audio' && rows.length > 1
 			? `Changing the audio restarts the video from ${clock(time)}.`
@@ -62,7 +78,9 @@
 				: ''
 	);
 	const foot = $derived(
-		tab === 'speed'
+		tab === 'info'
+			? 'Playing from Jellyfin. Checked when the video starts and at each change.'
+			: tab === 'speed'
 			? 'The speed stays until the player closes.'
 			: tab === 'quality'
 				? s.method === 'direct'
@@ -87,7 +105,7 @@
 	async function land() {
 		await tick();
 		list.scrollTop = 0;
-		const el = list.querySelector<HTMLElement>('.row.on') || list.querySelector<HTMLElement>('.row') || box.querySelector<HTMLElement>('.tabs .on');
+		const el = list.querySelector<HTMLElement>('.row.on') || list.querySelector<HTMLElement>('[data-nav]') || box.querySelector<HTMLElement>('.tabs .on');
 		if (el) {
 			focus(el);
 			el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
@@ -118,12 +136,31 @@
 	</header>
 	<div class="tabs" role="tablist">
 		{#each TABS as [k, words] (k)}
-			<button type="button" role="tab" aria-selected={tab === k} class:on={tab === k} data-nav data-nav-group="settings-tabs" onfocus={(e) => entered(e, k)} onclick={() => show(k)}>{words}</button>
+			<button type="button" role="tab" aria-selected={tab === k} class:on={tab === k} data-nav data-nav-group="settings-tabs" onfocus={(e) => entered(e, k)} onclick={() => show(k)}>{words}{#if k === 'info' && tab !== 'info' && s.warned}<span class="dot"></span>{/if}</button>
 		{/each}
 	</div>
 	{#if note}<p class="note"><Icon name="info" size={29} /><span>{note}</span></p>{/if}
 	<div class="list" role="tabpanel" bind:this={list} onfocusin={scrollOnFocus}>
-		{#if !tr && (tab === 'subs' || tab === 'audio')}
+		{#if tab === 'info'}
+			<ul>
+				{#each s.notices as n (n.key)}
+					<!-- A card takes focus so Up and Down scroll through them; the TheIntroDB card's focus is its Try again. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<li class="card {n.kind}" tabindex={n.retry ? undefined : -1} data-nav={n.retry ? undefined : ''}>
+						<p class="head"><span class="mark"><Icon name={n.kind === 'warn' ? 'warn' : n.kind === 'ok' ? 'ok' : 'info'} size={32} /></span><b>{n.title}</b></p>
+						<p class="body">{n.body}</p>
+						{#if n.facts.length}
+							<dl>
+								{#each n.facts as [k, v] (k)}<div class="fact"><dt>{k}</dt><dd>{v}</dd></div>{/each}
+							</dl>
+						{/if}
+						{#if n.retry}<button type="button" class="again" class:busy={trying} data-nav onclick={retry}>{trying ? 'Trying…' : 'Try again'}</button>{/if}
+					</li>
+				{:else}
+					<li class="empty">Nothing to tell yet: notices show once the video plays.</li>
+				{/each}
+			</ul>
+		{:else if !tr && (tab === 'subs' || tab === 'audio')}
 			<p class="empty">No tracks to choose from.</p>
 		{:else}
 			<ul>
@@ -210,13 +247,14 @@
 	.tabs button {
 		flex: 1 1 0;
 		min-width: 0;
+		position: relative;
 		height: 54px;
 		margin-right: 6px;
-		padding: 0 6px;
+		padding: 0 4px;
 		border-radius: 14px;
 		background: transparent;
 		color: #ffffff;
-		font-size: 21px;
+		font-size: 20px;
 		font-weight: 500;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -236,6 +274,99 @@
 		box-shadow:
 			0 0 0 3px rgb(14 14 20 / 90%),
 			0 0 0 7px #ffffff;
+	}
+	.dot {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		width: 11px;
+		height: 11px;
+		border-radius: 50%;
+		background: #ffb224;
+	}
+	/* Info (W4): one card a notice; warnings in amber. */
+	.card {
+		margin-bottom: 16px;
+		padding: 22px;
+		border-radius: 19px;
+		background: rgb(255 255 255 / 5%);
+		border: 2px solid rgb(255 255 255 / 8%);
+	}
+	.card.warn {
+		background: rgb(255 178 36 / 10%);
+		border-color: rgb(255 178 36 / 28%);
+	}
+	.card:focus {
+		outline: none;
+		box-shadow: 0 0 0 4px #ffffff;
+	}
+	.card p {
+		margin: 0;
+	}
+	.head {
+		display: flex;
+		align-items: center;
+	}
+	.head b {
+		font-size: 22px;
+		font-weight: 600;
+	}
+	.mark {
+		flex: none;
+		display: flex;
+		margin-right: 16px;
+		color: #7aa7ff;
+	}
+	.warn .mark {
+		color: #ffb224;
+	}
+	.ok .mark {
+		color: #5fd38d;
+	}
+	.card .body {
+		margin-top: 13px;
+		font-size: 21px;
+		line-height: 1.45;
+		color: rgb(255 255 255 / 80%);
+	}
+	dl {
+		margin: 13px 0 0;
+		font-size: 19px;
+		line-height: 1.45;
+	}
+	.fact {
+		display: flex;
+		margin-top: 6px;
+	}
+	dt {
+		flex: none;
+		width: 96px;
+		color: rgb(255 255 255 / 60%);
+	}
+	dd {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		color: rgb(255 255 255 / 88%);
+		word-wrap: break-word;
+	}
+	.again {
+		margin-top: 16px;
+		height: 54px;
+		padding: 0 26px;
+		border: 2px solid rgb(255 255 255 / 22%);
+		border-radius: 27px;
+		background: transparent;
+		color: #ffffff;
+		font-size: 21px;
+		font-weight: 500;
+	}
+	.again:focus {
+		background: #ffffff;
+		color: #111111;
+	}
+	.again.busy {
+		opacity: 0.6;
 	}
 	.note {
 		display: flex;

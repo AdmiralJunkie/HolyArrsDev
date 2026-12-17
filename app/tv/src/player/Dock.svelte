@@ -30,7 +30,8 @@
 		onskip,
 		onepisodes,
 		onsubtitles,
-		onsettings
+		onsettings,
+		warn = false
 	}: {
 		playing: boolean;
 		time: number;
@@ -49,6 +50,8 @@
 		onepisodes?: () => void;
 		onsubtitles: () => void;
 		onsettings: () => void;
+		/** A stream warning not yet seen in Info: an amber dot on Settings. */
+		warn?: boolean;
 	} = $props();
 
 	const pct = (s: number) => (length > 0 ? Math.min(100, Math.max(0, (s / length) * 100)) : 0);
@@ -75,7 +78,7 @@
 		<button type="button" class="b" data-dock="button" aria-label="Forward 10 seconds" onclick={onforward}><Icon name="forward10" size={42} /></button>
 		<span class="time">{clock(shown)}</span>
 		{#if skip}
-			<button type="button" class="skipb inrow" data-dock="button" onclick={onskip}>
+			<button type="button" class="skipb inrow" data-dock="button" data-skip onclick={onskip}>
 				<span class="fill" style="width: {through(skip, time) * 100}%"></span>
 				<span class="words">{skipWords}</span>
 			</button>
@@ -98,7 +101,7 @@
 			<button type="button" class="b" class:on={panel === 'episodes'} data-dock="button" data-panel="episodes" aria-label="Episodes" aria-expanded={panel === 'episodes'} onclick={onepisodes}><Icon name="episodes" /></button>
 		{/if}
 		<button type="button" class="b" class:on={panel === 'subtitles'} data-dock="button" data-panel="subtitles" aria-label="Subtitles and audio" aria-expanded={panel === 'subtitles'} onclick={onsubtitles}><Icon name="subtitles" /></button>
-		<button type="button" class="b" class:on={panel === 'settings'} data-dock="button" data-panel="settings" aria-label="Playback settings" aria-expanded={panel === 'settings'} onclick={onsettings}><Icon name="settings" /></button>
+		<button type="button" class="b" class:on={panel === 'settings'} data-dock="button" data-panel="settings" aria-label={warn ? 'Playback settings, a notice to see' : 'Playback settings'} aria-expanded={panel === 'settings'} onclick={onsettings}><Icon name="settings" />{#if warn}<span class="warn-dot"></span>{/if}</button>
 	</div>
 {/if}
 
@@ -120,6 +123,10 @@
 		background: rgb(18 18 26 / 74%);
 		border: 2px solid rgb(255 255 255 / 12%);
 		color: #ffffff;
+		/* Both ways: narrowing beside a panel and growing back when it closes. */
+		transition:
+			left 0.3s ease,
+			width 0.3s ease;
 	}
 	.dock > * {
 		margin-right: 10px;
@@ -130,19 +137,18 @@
 	/* A side panel is open: the dock narrows into the screen beside it, as in the web app. */
 	.dock.side {
 		left: 641px;
-		transition:
-			left 0.3s ease,
-			width 0.3s ease;
 		width: 1218px;
 	}
 	.dock.stub {
 		width: auto;
+		transition: none;
 		padding: 0 14px 0 29px;
 	}
 	.dock.stub .lab {
 		margin-right: 24px;
 	}
 	.b {
+		position: relative;
 		flex: none;
 		display: flex;
 		align-items: center;
@@ -297,5 +303,16 @@
 		font-size: 21px;
 		font-weight: 500;
 		font-variant-numeric: tabular-nums;
+	}
+	/* A stream warning not yet seen (notices.ts): an amber dot on Settings, which opens on Info. */
+	.warn-dot {
+		position: absolute;
+		top: 11px;
+		right: 11px;
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		background: #ffb224;
+		box-shadow: 0 0 0 3px #12121a;
 	}
 </style>

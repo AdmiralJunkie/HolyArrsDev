@@ -5,7 +5,8 @@
 //
 // The TV opens a fresh player screen for each film or episode, so what lasts beyond one (quality, speed, the tracks
 // to carry to the next episode) is kept in `session` here, and cleared when the player closes.
-import type { Can, Like, Started, Tracks } from '../lib/playback.ts';
+import { skipTimes, type Can, type Like, type SkipTimes, type Started, type Tracks } from '../lib/playback.ts';
+import { noticesOf } from './notices.ts';
 import { likeOf, measureMbps, parseVtt, startTracks, subtitleUrl, trackName, type Cue, type Quality, type SettingsTab } from './tracks.ts';
 
 export type SettingsHooks = {
@@ -43,6 +44,13 @@ export class PlayerSettings {
 	mbps = $state<number | null>(null);
 	/** What is switching while the play starts again; '' otherwise. */
 	switching = $state('');
+	/** The play's skip times (asked once it plays; null until then), and whether it is a film. */
+	skip = $state.raw<SkipTimes | null>(null);
+	movie = $state(false);
+	/** The stream notices (notices.ts), and the warnings seen in the Info tab (their amber dot goes). */
+	notices = $derived(noticesOf({ method: this.method, tracks: this.tracks, skip: this.skip, quality: this.quality, movie: this.movie }));
+	seen = $state.raw<string[]>([]);
+	private play = '';
 	private pick: { audio?: number; subtitle?: number } = {};
 	private like: Like | undefined;
 	private url = '';
@@ -57,9 +65,16 @@ export class PlayerSettings {
 		session.carried = undefined;
 	}
 
-	/** A play ended (a restart, or the screen closed): its tracks go. */
+	/** A warning not yet seen in the Info tab: the Settings button's amber dot, and Settings opens on Info. */
+	get warned(): boolean {
+		return this.notices.some((n) => n.kind === 'warn' && this.seen.indexOf(n.key) < 0);
+	}
+
+	/** A play ended (a restart, or the screen closed): its tracks and skip times go. */
 	stopped() {
 		this.tracks = null;
+		this.skip = null;
+		this.play = '';
 		this.cues = [];
 		this.audio = this.shown = -1;
 		this.url = '';
@@ -102,9 +117,25 @@ export class PlayerSettings {
 		this.audio = tr ? tr.audio_index : -1;
 		this.shown = tr ? tr.subtitle_index : -1;
 		this.url = s.url;
+		this.play = s.play;
+		this.movie = !s.episode;
 		this.switching = '';
 		this.hooks.rate(this.speed);
 		void this.load(this.shown);
+	}
+
+	/** Asks for the play's skip times (again: Try again in the Info tab). gone: the player closed meanwhile. */
+	async loadSkip(gone: () => boolean = () => false) {
+		const play = this.play;
+		if (!play) return;
+		const k = await skipTimes(play).catch(() => null);
+		if (k && !gone() && play === this.play) this.skip = k;
+	}
+
+	/** The Info tab showed: its warnings are seen. */
+	markSeen() {
+		const add = this.notices.filter((n) => n.kind === 'warn' && this.seen.indexOf(n.key) < 0).map((n) => n.key);
+		if (add.length) this.seen = this.seen.concat(add);
 	}
 
 	/** Fetches a text subtitle track to draw (none for picture ones: they are in the picture). */
