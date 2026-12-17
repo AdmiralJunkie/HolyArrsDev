@@ -497,15 +497,13 @@ input[type='checkbox'], input[type='radio'], progress { accent-color: var(--acce
 @media (pointer: coarse) { .input { min-height: 44px; } }
 
 /* Scope pills pin under the top bar, and slide into its space when it hides on scroll (lib/scroll-bar). */
-/* One glide for the bar and the pills: transform only (compositor), a long soft ease-out, the frosted glass always on so nothing re-blurs mid-move. */
+/* One glide for the bar and the pills: transform only (compositor), a long soft ease-out. The pill's own look when it floats is the kinds bar's (discover/KindBar.svelte). */
 :root { --bar-glide: var(--dur-glide) var(--ease-glide); }
 [dir='rtl'] { --dir: -1; }
 [data-pin-pills] { position: sticky; top: calc(var(--topbar) + 10px); z-index: 20; transition: transform var(--bar-glide); will-change: transform; }
-[data-pin-pills] .ui-seg { transform-origin: top center; transition: transform var(--bar-glide), box-shadow var(--bar-glide); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 html.bar-hidden [data-pin-pills] { transform: translateY(calc(-1 * var(--topbar))); }
-html.bar-hidden [data-pin-pills] .ui-seg { transform: scale(0.82); box-shadow: inset 0 -0.5px 0 var(--line), 0 0 0 0.5px color-mix(in srgb, var(--text) 12%, transparent), 0 8px 24px rgb(0 0 0 / 0.18); }
 @media (max-width: 767px) { [data-pin-pills] { top: 8px; } html.bar-hidden [data-pin-pills] { transform: none; } }
-@media (prefers-reduced-motion: reduce) { [data-pin-pills], [data-pin-pills] .ui-seg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { [data-pin-pills] { transition: none; } }
 
 /* Album colour on the whole window (routes/music/album/[mbid]): the album
    page sets data-tint="album" and --tint-* on <html> while it shows, and

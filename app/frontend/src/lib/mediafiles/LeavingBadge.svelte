@@ -5,7 +5,7 @@ ever passes) moved from a tick box here to the hero's shield button (CleanupKeep
 	import { date } from '#lib/core/format.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { cleanupKeep, loadCleanupKeep } from './cleanup-keep.svelte.ts';
+	import { cleanupKeep, loadCleanupKeep } from '#lib/ui/title-keep.svelte.ts';
 
 	let { titleId }: { titleId: number } = $props();
 

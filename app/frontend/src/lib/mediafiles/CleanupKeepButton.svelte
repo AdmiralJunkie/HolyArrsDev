@@ -6,7 +6,7 @@ pick it): the empty shield in soft white with a clock. For owners and admins (th
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import ActionButton from '#lib/ui/ActionButton.svelte';
-	import { cleanupKeep, loadCleanupKeep, setCleanupKeep } from './cleanup-keep.svelte.ts';
+	import { cleanupKeep, loadCleanupKeep, setCleanupKeep } from '#lib/ui/title-keep.svelte.ts';
 
 	let { titleId }: { titleId: number } = $props();
 

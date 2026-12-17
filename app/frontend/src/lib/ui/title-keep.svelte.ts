@@ -1,6 +1,6 @@
 // HolyArrsDev: a title's clean-up Keep (no clean-up rule ever picks it) and the day a rule makes it leave, shared by the
-// title page's shield button (CleanupKeepButton) and the "Leaves on" badge (LeavingBadge), so switching Keep on clears
-// the badge at once. One title at a time: the one whose page is open.
+// title page's shield button (CleanupKeepButton) and the ⋯ menu's Never clean up switch and Leaves line (TitleInfoMenu),
+// so switching one switches the other at once. One title at a time: the one whose page is open.
 import { api, message } from '#lib/core/api.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -10,16 +10,19 @@ export type CleanupKeepInfo = { keep: boolean; leaves_at: string | null };
 export const cleanupKeep = $state<{ id: number; info: CleanupKeepInfo | null; busy: boolean }>({ id: 0, info: null, busy: false });
 
 let asking = 0;
+let readAt = 0;
 
-/** Reads the title's Keep and leave day, once per title however many parts of the page show it. */
+/** Reads the title's Keep and leave day: once for the parts of a page that show it together, afresh when the page
+ *  opens again later (a clean-up page may have switched it meanwhile). */
 export function loadCleanupKeep(id: number): void {
-	if (cleanupKeep.id === id && (cleanupKeep.info || asking === id)) return;
+	if (cleanupKeep.id === id && (asking === id || (cleanupKeep.info && Date.now() - readAt < 2000))) return;
+	if (cleanupKeep.id !== id) cleanupKeep.info = null;
 	cleanupKeep.id = id;
-	cleanupKeep.info = null;
 	asking = id;
 	void api.get<CleanupKeepInfo>(`/titles/${id}/keep`).then(
 		(r) => {
 			if (cleanupKeep.id === id) cleanupKeep.info = r;
+			readAt = Date.now();
 		},
 		() => {}
 	).finally(() => {

@@ -1,33 +1,28 @@
 <!-- The title page's ⋯ menu with its facts on top: who asked, how the last search went, when a clean-up rule takes it; for owners and admins the Never clean up switch, which no rule ever passes. -->
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import { api, message } from '#lib/core/api.ts';
+	import { api } from '#lib/core/api.ts';
 	import { date, ago } from '#lib/core/format.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { session } from '#lib/core/session.svelte.ts';
-	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { outcomeLine, outcomeNote, whyWords, type SearchOutcome } from './search-outcome.ts';
 	import ActionMenu from './ActionMenu.svelte';
 	import Icon from './Icon.svelte';
 	import PersonText from './PersonText.svelte';
 	import { askedByLine, initial, shortDate, type Asker } from './asked-by.ts';
 	import type { MenuItem } from './Menu.svelte';
+	import { cleanupKeep, loadCleanupKeep, setCleanupKeep } from './title-keep.svelte.ts';
 
 	let { titleId, askers, items, search = false, label, caption }: { titleId: number; askers: Asker[]; items: MenuItem[]; /** Also say how the newest search went. */ search?: boolean; label: string; caption?: string } = $props();
 
-	type Keep = { keep: boolean; leaves_at: string | null };
-	let info = $state<Keep | null>(null);
+	// HolyArrsDev: Keep comes from the store the hero's shield button shares (title-keep.svelte.ts), so the switch here
+	// and the shield always agree.
+	const info = $derived(cleanupKeep.id === titleId ? cleanupKeep.info : null);
 	let o = $state<SearchOutcome | null>(null);
-	let busy = $state(false);
+	const busy = $derived(cleanupKeep.busy);
 	const canKeep = $derived(session.can('users'));
 
-	$effect(() => {
-		const id = titleId;
-		let live = true;
-		info = null;
-		void api.get<Keep>(`/titles/${id}/keep`).then((r) => live && (info = r), () => {});
-		return () => (live = false);
-	});
+	$effect(() => loadCleanupKeep(titleId));
 	$effect(() => {
 		const id = titleId;
 		o = null;
@@ -37,19 +32,8 @@
 		return () => (live = false);
 	});
 
-	async function flip() {
-		if (!info || busy) return;
-		const keep = !info.keep;
-		busy = true;
-		try {
-			await api.put(`/titles/${titleId}/keep`, { keep });
-			info = { keep, leaves_at: keep ? null : info.leaves_at };
-			toasts.push(t(keep ? 'mediafiles.cleanup.kept' : 'mediafiles.cleanup.unkept'), 'ok');
-		} catch (e) {
-			toasts.push(t('mediafiles.cleanup.saveFailed'), 'fail', { body: message(e) });
-		} finally {
-			busy = false;
-		}
+	function flip() {
+		if (info && !busy) void setCleanupKeep(titleId, !info.keep);
 	}
 
 	const asked = $derived(askers.length ? { line: askedByLine(askers), when: shortDate(askers[0].asked_at), face: initial(askers[0].name) } : null);
