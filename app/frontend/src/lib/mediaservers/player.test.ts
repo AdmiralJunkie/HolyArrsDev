@@ -187,7 +187,7 @@ describe('shows', () => {
 	});
 	it('each episode with a file has ▶ on its picture in the Library tab, asked about once per show', () => {
 		const lib = read('../discover/TitleLibrary.svelte');
-		expect(lib).toMatch(/<span class="lib-ep-n">\{e\.episode\}<\/span><EpisodePlay titleId=\{o\.id\} title=\{o\.name\} season=\{se\.number\} episode=\{e\.episode\} name=\{e\.name\} have=\{!!st\?\.file\} \/><\/span>/);
+		expect(lib).toMatch(/<span class="epr-n">\{e\.episode\}<\/span><EpisodePlay titleId=\{o\.id\} title=\{o\.name\} season=\{se\.number\} episode=\{e\.episode\} name=\{e\.name\} have=\{!!st\?\.file\} \/><\/span>/);
 		const ep = read('./EpisodePlay.svelte');
 		expect(ep).toMatch(/showPlayable\(id\)/);
 		expect(read('./episode-play.ts')).toMatch(/const shows = new Map<number, Asked>\(\);/);
