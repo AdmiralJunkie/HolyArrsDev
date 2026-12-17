@@ -32,15 +32,18 @@ export type Started = {
 };
 /** An audio or subtitle track of a play (index: the server's stream index; text: subtitles the player draws). */
 export type Track = { index: number; language?: string; title: string; name?: string; profile?: string; codec?: string; channels?: number; default?: boolean; forced?: boolean; hearing_impaired?: boolean; text?: boolean; external?: boolean };
-/** A play's tracks and the ones playing (-1: none); burned: the subtitles are in the picture; max_bitrate 0: played as it is. */
-export type Tracks = { audio: Track[]; subtitles: Track[]; audio_index: number; subtitle_index: number; burned: boolean; video: string; source_bitrate: number; max_bitrate: number; remux?: boolean };
+/** A play's tracks and the ones playing (-1: none); burned: the subtitles are in the picture; max_bitrate 0: played as it is;
+ *  reasons: why Jellyfin converts it (its TranscodeReasons). */
+export type Tracks = { audio: Track[]; subtitles: Track[]; audio_index: number; subtitle_index: number; burned: boolean; video: string; source_bitrate: number; max_bitrate: number; remux?: boolean; reasons?: string[] };
 /** A track the episode before played, for the next one's (rel: its place among its kind). */
 export type LikeTrack = { codec: string; title: string; language: string; rel: number };
 export type Like = { audio?: LikeTrack; subtitle?: LikeTrack; subtitle_off?: boolean };
 /** How to start: the tracks (subtitle -1: none), the most the stream may use in bits a second, Quality Original. */
 export type StartTracks = { audio?: number; subtitle?: number; maxBitrate?: number; original?: boolean; like?: Like };
 export type SkipPart = { start_ticks: number; end_ticks: number };
-export type SkipTimes = { source: string; intro: SkipPart | null; recap: SkipPart | null; credits: SkipPart | null };
+/** Where a play's intro, recap and end credits are (null: not known), and who said so ('': nobody); problem: TheIntroDB
+ *  didn't answer ('unreachable') or refused the key ('refused'), and Jellyfin had no markers. */
+export type SkipTimes = { source: string; intro: SkipPart | null; recap: SkipPart | null; credits: SkipPart | null; problem?: '' | 'unreachable' | 'refused' };
 /** What the TV plays; dv: what it shows of Dolby Vision (itself, or the HDR10 or HLG layer under it). */
 export type Can = { video: string[]; audio: string[]; limits?: Record<string, { height: number; bits: number; hdr: boolean }>; dv?: 'full' | 'fallback' };
 
