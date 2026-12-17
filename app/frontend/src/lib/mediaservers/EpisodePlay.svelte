@@ -37,7 +37,7 @@
 	/* Over the episode's picture (its box is positioned), above the row's stretched title button. */
 	.ep-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: rgb(0 0 0 / 0%); color: #fff; cursor: pointer; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out); }
 	.ep-play :global(svg) { width: 38px; height: 38px; padding: 10px; border-radius: 50%; background: rgb(16 16 20 / 62%); box-shadow: 0 2px 10px rgb(0 0 0 / 35%); }
-	:global(.lib-ep:hover) .ep-play, .ep-play:focus-visible { opacity: 1; background: rgb(0 0 0 / 22%); }
+	:global(.epr:hover) .ep-play, .ep-play:focus-visible { opacity: 1; background: rgb(0 0 0 / 22%); }
 	.ep-play:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #fff; }
 	@media (hover: none) { .ep-play { opacity: 1; } }
 </style>
