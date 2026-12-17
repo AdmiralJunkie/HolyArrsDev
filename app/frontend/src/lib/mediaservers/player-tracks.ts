@@ -28,7 +28,7 @@ export function h264Mbps(file: FileInfo): number {
 	return Math.min(120, Math.max(1, Math.round((file.bitrate * H264_FACTOR) / 1e6)));
 }
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-export type SettingsTab = 'subs' | 'audio' | 'quality' | 'speed';
+export type SettingsTab = 'subs' | 'audio' | 'quality' | 'speed' | 'info';
 
 /** One subtitle line on screen, in seconds of the video. */
 export type Cue = { start: number; end: number; text: string };

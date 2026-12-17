@@ -552,7 +552,7 @@ func jellyfinStream(ctx context.Context, w http.ResponseWriter, tg playerTarget,
 		}
 		ps.source, ps.runtime, ps.session, ps.master = src.ID, src.RunTimeTicks, pi.PlaySessionID, withoutStartTime(master)
 		ps.tracks, answered = tracksOf(src, capped), src
-		ps.tracks.Remux = copiesPicture(src)
+		ps.tracks.Remux, ps.tracks.Reasons = copiesPicture(src), transcodeReasons(src.TranscodingURL)
 		log.Printf("player: %s: stream (copies picture %v); browser %s; asked %s", tg.server.Name, ps.tracks.Remux, canWords(want.can), streamWords(src.TranscodingURL))
 	}
 	ps.audio, ps.subtitle = ps.tracks.AudioIndex, ps.tracks.SubtitleIndex

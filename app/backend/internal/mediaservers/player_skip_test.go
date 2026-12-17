@@ -60,6 +60,7 @@ func samePart(a, b *skipPart) bool {
 type fakeIntroDB struct {
 	mu    sync.Mutex
 	asked []string
+	down  bool // answers 503 to everything
 }
 
 func (f *fakeIntroDB) serve(t *testing.T) string {
@@ -67,9 +68,12 @@ func (f *fakeIntroDB) serve(t *testing.T) string {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		f.asked = append(f.asked, r.URL.Path+"?"+r.URL.RawQuery)
+		down := f.down
 		f.mu.Unlock()
 		q := r.URL.Query()
 		switch {
+		case down:
+			w.WriteHeader(http.StatusServiceUnavailable)
 		case r.Method == http.MethodPost && r.URL.Path == "/v4/submit" && r.Header.Get("Authorization") == "Bearer tidb-key":
 			// TheIntroDB checks the key first, then finds the empty body wanting.
 			w.WriteHeader(http.StatusUnprocessableEntity)
@@ -227,4 +231,38 @@ func settingsAs(h *Handlers) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		mux.ServeHTTP(rw, r.WithContext(webserver.ContextWith(r.Context(), c)))
 	})
+}
+
+// HolyArrsDev: when TheIntroDB fails, the skip answer says so (the player's
+// Info tab and warning toast), and the failure isn't kept: the next ask,
+// once it's back, gets the times.
+func TestPlayerSkipTheIntroDBDown(t *testing.T) {
+	tidb := &fakeIntroDB{down: true}
+	t.Setenv(EnvIntroDBURL, tidb.serve(t))
+	kept := true
+	w, _, h := playerWorld(t, &kept)
+	h.MetadataOff = func() bool { return false }
+	me := playerAs(h, 1)
+	if rec := playerSend(t, settingsAs(h), "PUT", "/api/v1/settings/skip-times", `{"key":"tidb-key"}`); rec.Code != 200 {
+		t.Fatalf("save the key: %d %s", rec.Code, rec.Body)
+	}
+	var started struct {
+		Play string `json:"play"`
+	}
+	rec := playerCall(t, me, "POST", "/api/v1/player/titles/"+strconv.FormatInt(w.title, 10)+"/start")
+	if err := json.Unmarshal(rec.Body.Bytes(), &started); rec.Code != 200 || err != nil {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body)
+	}
+	skip := func() string {
+		return playerCall(t, me, "GET", "/api/v1/player/plays/"+started.Play+"/skip").Body.String()
+	}
+	if body := skip(); !strings.Contains(body, `"problem":"unreachable"`) || !strings.Contains(body, `"source":""`) {
+		t.Fatalf("TheIntroDB down: %s", body)
+	}
+	tidb.mu.Lock()
+	tidb.down = false
+	tidb.mu.Unlock()
+	if body := skip(); strings.Contains(body, "problem") || !strings.Contains(body, `"source":"theintrodb"`) {
+		t.Fatalf("back again: %s", body)
+	}
 }

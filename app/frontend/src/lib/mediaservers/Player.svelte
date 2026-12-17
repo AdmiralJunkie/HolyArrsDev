@@ -37,6 +37,7 @@
 	import { PlayerMedia } from './player-media.svelte.ts';
 	import { controlKey } from './player-controls.ts';
 	import PlayerNextCard from './PlayerNextCard.svelte';
+	import PlayerNotice from './PlayerNotice.svelte';
 	import PlayerEndScreen from './PlayerEndScreen.svelte';
 	import PlayerShowEnd from './PlayerShowEnd.svelte';
 	import PlayerEpisodes from './PlayerEpisodes.svelte';
@@ -55,7 +56,7 @@
 	import PlayerTitle from './PlayerTitle.svelte';
 	import { tileUrl, trickplay, type Trickplay } from './player-trickplay.ts';
 	import { fadeAway, stillPlayer } from './player-fade.ts';
-	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, skipTimes, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent, type SkipTimes } from './player-api.ts';
+	import { browserCan, canPlay, clock, epLine, offerResume, reportProgress, startPlay, stopPlay, TICKS, whyNot, type Episode, type ProgressEvent } from './player-api.ts';
 	import { creditsFrom, parts, skippable, type Part } from './player-skip.ts';
 
 	let video = $state<HTMLVideoElement>();
@@ -106,11 +107,10 @@
 	// What a movie's end screen offers, looked up once it plays.
 	let after = $state.raw<MovieAfter | null>(null);
 	let early = $state(false);
-	// The episode's intro, recap and credits (player-skip.ts), asked once it plays.
-	let skipped = $state.raw<SkipTimes | null>(null);
 	// The preview frames over the progress bar, when the media server has them for this play.
 	let frames = $state.raw<{ info: Trickplay; url: (tile: number) => string } | null>(null);
-	const marks = $derived(parts(skipped, media.length));
+	// The episode's intro, recap and credits (player-skip.ts), asked once it plays (settings.skip: the Info tab's too).
+	const marks = $derived.by(() => parts(settings.skip, media.length));
 	const creditsAt = $derived(creditsFrom(marks));
 	const live = $derived(skippable(marks, media.time));
 	// The part the Skip button shows: held a moment after it ends, so a shrunk dock fades as it is.
@@ -165,7 +165,7 @@
 		episodesOpen = false;
 		ending = null;
 		early = false;
-		skipped = null;
+		settings.skip = null;
 		frames = null;
 		after = null;
 		watchingCredits = false;
@@ -223,7 +223,7 @@
 				nowEp = s.episode ?? nowEp;
 				upNext = s.next ?? null;
 				if (s.episode) void missingNext(open.titleId, s.episode, upNext).then((m) => !gone && (missing = m));
-				void skipTimes(s.play).then((k) => !gone && (skipped = k), () => {});
+				void settings.loadSkip(() => gone);
 				void trickplay(s.play).then((tp) => !gone && (frames = tp ? { info: tp, url: (n) => tileUrl(s.url, tp, n) } : null));
 				if (!s.episode) void art.tmdbId().then(loadAfter).then((a) => !gone && (after = a));
 				await attach(s.url, s.method, s.start_ticks / TICKS, () => gone);
@@ -669,7 +669,7 @@
 		</div>
 		{#if phase === 'playing'}
 			<div class="dock-wrap" class:keep={!awake && !!live} onpointerenter={() => (overDock = true)} onpointerleave={() => (overDock = false)} onpointermove={moved} role="presentation">
-				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} onsubtitles={() => openPanel('subs')} onsettings={() => openPanel('quality')} panel={panelOf(settings.open)} {frames} />
+				<PlayerDock {media} {root} {marks} skip={skipShown} stub={!awake && !!skipShown} quiet={!awake && !skipShown} onskip={skipPart} onepisodes={nowEp ? openEpisodes : undefined} {episodesOpen} onsubtitles={() => openPanel('subs')} onsettings={() => openPanel(settings.warned ? 'info' : 'quality')} panel={panelOf(settings.open)} {frames} warn={settings.warned} />
 			</div>
 		{/if}
 		{#if upNext && !missing && phase === 'playing' && !ending && !episodesOpen && !settings.open}
@@ -688,6 +688,7 @@
 			<PlayerEpisodes titleId={player.open.titleId} server={playingOn} now={nowEp} {art} onplay={playEpisode} onclose={closeEpisodes} />
 		{/if}
 		{#if settings.open}<PlayerSettings s={settings} time={media.time} onclose={closeSettings} />{/if}
+		{#if phase === 'playing' && !settings.open && !episodesOpen && !ending && !media.pip}<PlayerNotice notices={settings.notices} ondetails={() => openPanel('info')} />{/if}
 		{#if phase === 'starting'}<p class="note" role="status" data-testid="player-starting">{#if settings.switching}<span class="spin still"></span>{/if}{settings.switching || t('mediaservers.player.starting')}</p>{/if}
 		{#if phase === 'asking'}
 			<div class="note ask" role="group" aria-label={t('mediaservers.player.resumeAsk')} data-testid="player-resume">

@@ -49,7 +49,7 @@ describe('player end of episode', () => {
 		const p = read('./Player.svelte');
 		expect(p).toMatch(/const creditsAt = \$derived\(creditsFrom\(marks\)\);/);
 		// A movie's too: its credits bring its end screen.
-		expect(p).toMatch(/\n\t{4}void skipTimes\(s\.play\)/);
+		expect(p).toMatch(/\n\t{4}void settings\.loadSkip\(\(\) => gone\);/);
 		expect(p).toMatch(/if \(creditsAt > 0 && !ending && !watchingCredits && video && video\.currentTime >= creditsAt[^\n]*\) beginEnd\(true\);/);
 		// The credits running out before the countdown plays the next episode at once.
 		expect(p).toMatch(/if \(ending === 'next'\) \{\s*playNext\(\);/);

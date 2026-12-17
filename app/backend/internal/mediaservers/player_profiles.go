@@ -184,27 +184,39 @@ func copiesPicture(src mediaSource) bool {
 // picture (its TranscodeReasons name none of videoReasons); false when it
 // gives no reasons.
 func pictureCopied(transcodingURL string) bool {
-	u, err := url.Parse(transcodingURL)
-	if err != nil {
+	reasons := transcodeReasons(transcodingURL)
+	if len(reasons) == 0 {
 		return false
 	}
-	var reasons string
-	for k, v := range u.Query() {
-		if strings.EqualFold(k, "TranscodeReasons") && len(v) > 0 {
-			reasons = v[0]
-		}
-	}
-	if reasons == "" {
-		return false
-	}
-	for _, r := range strings.Split(reasons, ",") {
+	for _, r := range reasons {
 		for _, v := range videoReasons {
-			if strings.EqualFold(strings.TrimSpace(r), v) {
+			if strings.EqualFold(r, v) {
 				return false
 			}
 		}
 	}
 	return true
+}
+
+// transcodeReasons are the reasons Jellyfin gives in a transcode's address
+// (VideoCodecNotSupported, AudioCodecNotSupported…); none for a file played
+// as it is. The player's Info tab shows them in plain words.
+func transcodeReasons(transcodingURL string) []string {
+	u, err := url.Parse(transcodingURL)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for k, v := range u.Query() {
+		if strings.EqualFold(k, "TranscodeReasons") && len(v) > 0 {
+			for _, r := range strings.Split(v[0], ",") {
+				if r = strings.TrimSpace(r); r != "" {
+					out = append(out, r)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // rangeWords names a picture's HDR the way the player shows it ("" for SDR).

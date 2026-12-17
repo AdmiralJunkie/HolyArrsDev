@@ -125,10 +125,14 @@ func (d *introDB) media(ctx context.Context, key string, q url.Values) skipTimes
 	}
 	times, err := d.ask(ctx, key, at)
 	if err != nil {
-		if !errors.Is(err, context.Canceled) {
-			log.Printf("player: TheIntroDB: %v", err)
+		if errors.Is(err, context.Canceled) {
+			return skipTimes{}
 		}
-		return skipTimes{} // not kept: the next play asks again
+		log.Printf("player: TheIntroDB: %v", err)
+		if errors.Is(err, errIntroRefused) {
+			return skipTimes{Problem: "refused"}
+		}
+		return skipTimes{Problem: "unreachable"} // not kept: the next play asks again
 	}
 	keep := introDBKept
 	if times.none() {

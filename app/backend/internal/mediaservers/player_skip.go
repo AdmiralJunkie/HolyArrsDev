@@ -32,7 +32,11 @@ type skipPart struct {
 
 // skipTimes are a play's parts; a nil part is not known.
 type skipTimes struct {
-	Source  string    `json:"source"` // jellyfin, theintrodb, or "" (none known)
+	Source string `json:"source"` // jellyfin, theintrodb, or "" (none known)
+	// Problem says why none are known when TheIntroDB was asked and failed:
+	// "unreachable" (down, an error or no answer) or "refused" (the saved key);
+	// "" otherwise. The player's Info tab and its warning toast show it.
+	Problem string    `json:"problem,omitempty"`
 	Intro   *skipPart `json:"intro"`
 	Recap   *skipPart `json:"recap"`
 	Credits *skipPart `json:"credits"`

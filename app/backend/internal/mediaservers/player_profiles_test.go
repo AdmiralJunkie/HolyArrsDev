@@ -74,6 +74,16 @@ func TestPlayerProfilesRemux(t *testing.T) {
 	}
 }
 
+func TestPlayerTranscodeReasons(t *testing.T) {
+	got := transcodeReasons("/videos/x/master.m3u8?ApiKey=k&TranscodeReasons=VideoCodecNotSupported,%20AudioCodecNotSupported")
+	if strings.Join(got, "|") != "VideoCodecNotSupported|AudioCodecNotSupported" {
+		t.Fatalf("reasons: %q", got)
+	}
+	if got := transcodeReasons("/videos/x/stream.mkv?Static=true"); len(got) != 0 {
+		t.Fatalf("no reasons: %q", got)
+	}
+}
+
 func TestPlayerPictureCopied(t *testing.T) {
 	for in, want := range map[string]bool{
 		"/videos/x/master.m3u8?ApiKey=k&TranscodeReasons=ContainerNotSupported,%20AudioCodecNotSupported": true,

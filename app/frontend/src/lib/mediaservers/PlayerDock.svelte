@@ -18,7 +18,7 @@
 	import { through, type Part } from './player-skip.ts';
 	import { FRAME_W, frameAt, type Preview, type Trickplay } from './player-trickplay.ts';
 
-	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip, onepisodes, episodesOpen = false, onsubtitles, onsettings, panel = null, frames = null }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: (fromStub: boolean) => void; onepisodes?: () => void; episodesOpen?: boolean; onsubtitles?: () => void; onsettings?: () => void; panel?: 'subtitles' | 'settings' | null; frames?: { info: Trickplay; url: (tile: number) => string } | null } = $props();
+	let { media, root, marks = [], skip = null, stub = false, quiet = false, onskip, onepisodes, episodesOpen = false, onsubtitles, onsettings, panel = null, frames = null, warn = false }: { media: PlayerMedia; root: HTMLElement | undefined; marks?: Part[]; skip?: Part | null; stub?: boolean; quiet?: boolean; onskip?: (fromStub: boolean) => void; onepisodes?: () => void; episodesOpen?: boolean; onsubtitles?: () => void; onsettings?: () => void; panel?: 'subtitles' | 'settings' | null; frames?: { info: Trickplay; url: (tile: number) => string } | null; warn?: boolean } = $props();
 
 	const left = $derived(Math.max(0, media.length - media.time));
 	const volIcon = $derived(media.muted || media.volume === 0 ? 'muted' : media.volume < 0.5 ? 'volumeLow' : 'volume');
@@ -131,7 +131,7 @@
 			<button type="button" class="b" class:on={panel === 'subtitles'} aria-label={t('mediaservers.player.subsAndAudio')} title={t('mediaservers.player.subsAndAudio')} aria-expanded={panel === 'subtitles'} onclick={onsubtitles} data-testid="player-subtitles-button"><PlayerIcon name="subtitles" /></button>
 		{/if}
 		{#if onsettings}
-			<button type="button" class="b" class:on={panel === 'settings'} aria-label={t('mediaservers.player.settings')} title={t('mediaservers.player.settings')} aria-expanded={panel === 'settings'} onclick={onsettings} data-testid="player-settings-button"><PlayerIcon name="settings" /></button>
+			<button type="button" class="b" class:on={panel === 'settings'} aria-label={warn ? t('mediaservers.player.settingsWarn') : t('mediaservers.player.settings')} title={warn ? t('mediaservers.player.settingsWarn') : t('mediaservers.player.settings')} aria-expanded={panel === 'settings'} onclick={onsettings} data-testid="player-settings-button"><PlayerIcon name="settings" />{#if warn}<span class="warn-dot" data-testid="player-warn-dot"></span>{/if}</button>
 		{/if}
 		{#if media.canPip}
 			<button type="button" class="b pip" class:on={media.pip} aria-label={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} title={t(media.pip ? 'mediaservers.player.pipBack' : 'mediaservers.player.pip')} onclick={() => media.togglePip()} data-testid="player-pip"><PlayerIcon name={media.pip ? 'pipBack' : 'pip'} /></button>
@@ -245,4 +245,7 @@
 	.when { padding: 3px 8px; border-radius: 6px; background: rgb(0 0 0 / 78%); color: #fff; font: 600 12px/1.3 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 	@media (pointer: coarse) { .vol input { display: none; } }
 	@media (prefers-reduced-motion: reduce) { .dock, .row, .skipb, .lab, .fill, .vol input { transition: none; } }
+	/* A stream warning not yet seen (player-notices.ts): an amber dot on Settings, which opens on Info. */
+	.b { position: relative; }
+	.warn-dot { position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: #ffb224; box-shadow: 0 0 0 2px #12121a; }
 </style>

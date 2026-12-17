@@ -4,8 +4,9 @@
 // episode starts with the tracks most like the ones playing (the server applies them when my Jellyfin profile
 // remembers selections, as Jellyfin's own app does).
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
-import type { BrowserCan, Like, Started, Tracks } from './player-api.ts';
+import { skipTimes, type BrowserCan, type Like, type SkipTimes, type Started, type Tracks } from './player-api.ts';
 import { beyondH264 } from './player-caps.ts';
+import { noticesOf, onEdgeWindows } from './player-notices.ts';
 import { likeOf, measureMbps, parseVtt, startTracks, subtitleUrl, trackName, type Cue, type FileInfo, type Quality, type SettingsTab } from './player-tracks.ts';
 
 export type SettingsHooks = {
@@ -36,6 +37,17 @@ export class PlayerSettings {
 	file = $state.raw<FileInfo | null>(null);
 	/** What is switching while the play starts again (S5); '' otherwise. */
 	switching = $state('');
+	/** The play's skip times (asked once it plays; null until then), and whether it is a film. */
+	skip = $state.raw<SkipTimes | null>(null);
+	movie = $state(false);
+	/** The stream notices (player-notices.ts), and the warnings seen in the Info tab (their amber dot goes). */
+	notices = $derived(noticesOf({ method: this.method, tracks: this.tracks, skip: this.skip, quality: this.quality, movie: this.movie, edge: onEdgeWindows() }));
+	seen = $state.raw<ReadonlySet<string>>(new Set());
+	/** A warning not yet seen in the Info tab: the Settings button's amber dot, and Settings opens on Info. */
+	get warned() {
+		return this.notices.some((n) => n.kind === 'warn' && !this.seen.has(n.key));
+	}
+	private play = '';
 	/** This play told the server the browser plays HEVC, AV1 or VP9 (player-caps.ts); plain: a play like that failed
 	 *  here, so until the player closes it plays as before (H.264). */
 	wide = false;
@@ -116,9 +128,23 @@ export class PlayerSettings {
 		this.audio = s.tracks?.audio_index ?? -1;
 		this.shown = s.tracks?.subtitle_index ?? -1;
 		this.url = s.url;
+		this.play = s.play;
+		this.movie = !s.episode;
 		this.switching = '';
 		this.hooks.rate(this.speed);
 		void this.load(this.shown);
+	}
+
+	/** Asks for the play's skip times (again: Try again in the Info tab). gone: the play ended meanwhile. */
+	async loadSkip(gone: () => boolean = () => false) {
+		const play = this.play;
+		const k = await skipTimes(play).catch(() => null);
+		if (k && !gone() && play === this.play) this.skip = k;
+	}
+
+	/** The Info tab showed: its warnings are seen. */
+	markSeen() {
+		this.seen = new Set([...this.seen, ...this.notices.filter((n) => n.kind === 'warn').map((n) => n.key)]);
 	}
 
 	/** Fetches a text subtitle track to draw (none for picture ones: they are in the picture). */
