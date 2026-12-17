@@ -22,7 +22,10 @@
 		subtitles: { d: 'M5.6 5.5h12.8a2.6 2.6 0 0 1 2.6 2.6v7.8a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 15.9V8.1a2.6 2.6 0 0 1 2.6-2.6zM10.3 10.2a2.3 2.3 0 1 0 0 3.6M16.8 10.2a2.3 2.3 0 1 0 0 3.6' },
 		settings: { d: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0' },
 		check: { d: 'M5 12.5l4.2 4.2L19 7' },
-		info: { d: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h.01' }
+		info: { d: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h.01' },
+		// The stream notices (Info tab, warning toast): a warning, and all fine.
+		warn: { d: 'M12 4.2 2.8 19.5h18.4zM12 10v4.4M12 17h.01' },
+		ok: { d: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12.3l2.7 2.7L16 9.6' }
 	} as const;
 	export type PlayerIconName = keyof typeof shapes;
 </script>

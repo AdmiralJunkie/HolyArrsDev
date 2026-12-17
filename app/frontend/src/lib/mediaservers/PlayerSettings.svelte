@@ -3,7 +3,9 @@
 	// and Audio (the dock's CC button opens it on Subtitles), Quality and Speed (its Settings button opens it on
 	// Quality). The ticked row is what plays. Text subtitles switch at once; picture subtitles, another audio track and
 	// another quality start the play again where it is (the player says so while it does, S5). Quality's options
-	// faster than the measured connection are greyed but can still be picked. State: player-settings.svelte.ts.
+	// faster than the measured connection are greyed but can still be picked. A fifth tab, Info (design W4), lists the
+	// stream notices (player-notices.ts): what plays and why, and whether the Skip buttons can show; an amber dot on it
+	// while a warning is unseen. State: player-settings.svelte.ts.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import PlayerIcon from './PlayerIcon.svelte';
 	import { fmt } from './player-controls.ts';
@@ -18,8 +20,19 @@
 		['subs', 'mediaservers.player.tabSubs'],
 		['audio', 'mediaservers.player.tabAudio'],
 		['quality', 'mediaservers.player.tabQuality'],
-		['speed', 'mediaservers.player.tabSpeed']
+		['speed', 'mediaservers.player.tabSpeed'],
+		['info', 'mediaservers.player.tabInfo']
 	];
+	// Showing Info sees its warnings (their dots go), and any that come while it shows.
+	$effect(() => {
+		if (tab === 'info' && s.notices.length) s.markSeen();
+	});
+	let trying = $state(false);
+	async function retry() {
+		trying = true;
+		await s.loadSkip();
+		trying = false;
+	}
 	const tr = $derived(s.tracks);
 	// A quality's rate, Original as H.264's too (for greying the ones faster than the connection).
 	const rate = (q: Quality): Quality => (q === 'h264' && s.file ? h264Mbps(s.file) : q);
@@ -39,6 +52,8 @@
 				];
 			case 'audio':
 				return (tr?.audio ?? []).map((x) => ({ key: String(x.index), name: trackName(x), line: audioLine(x), on: s.audio === x.index, pick: () => s.pickAudio(x.index) }));
+			case 'info':
+				return [];
 			case 'quality':
 				return qualities(s.file).map((q) => ({
 					key: String(q),
@@ -62,7 +77,9 @@
 				: ''
 	);
 	const foot = $derived(
-		tab === 'speed'
+		tab === 'info'
+			? t('mediaservers.player.infoFoot')
+			: tab === 'speed'
 			? t('mediaservers.player.speedFoot')
 			: tab === 'quality'
 				? !tr
@@ -95,12 +112,26 @@
 	</header>
 	<div class="tabs" role="tablist" tabindex="-1" onkeydown={key}>
 		{#each TABS as [k, words] (k)}
-			<button type="button" role="tab" aria-selected={tab === k} tabindex={tab === k ? 0 : -1} class:on={tab === k} onclick={() => (s.open = k)} data-testid="player-tab-{k}">{t(words)}</button>
+			<button type="button" role="tab" aria-selected={tab === k} tabindex={tab === k ? 0 : -1} class:on={tab === k} onclick={() => (s.open = k)} data-testid="player-tab-{k}">{t(words)}{#if k === 'info' && tab !== 'info' && s.warned}<span class="dot" data-testid="player-info-dot"></span>{/if}</button>
 		{/each}
 	</div>
 	{#if note}<p class="note" data-testid="player-settings-note"><PlayerIcon name="info" size={18} /><span>{note}</span></p>{/if}
 	<div class="list" role="tabpanel">
-		{#if !tr && (tab === 'subs' || tab === 'audio')}
+		{#if tab === 'info'}
+			<ul class="notices">
+				{#each s.notices as n (n.key)}
+					<li class="card {n.kind}" data-testid="player-notice-{n.id}">
+						<p class="head"><span class="mark"><PlayerIcon name={n.kind === 'warn' ? 'warn' : n.kind === 'ok' ? 'ok' : 'info'} size={20} /></span><b>{n.title}</b></p>
+						<p class="body">{n.body}</p>
+						{#if n.facts.length}<dl>{#each n.facts as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{/if}
+						{#if n.hint}<p class="hint">{n.hint}</p>{/if}
+						{#if n.retry}<button type="button" class="again" disabled={trying} onclick={retry} data-testid="player-notice-retry">{t(trying ? 'mediaservers.player.info.trying' : 'mediaservers.player.info.tryAgain')}</button>{/if}
+					</li>
+				{:else}
+					<li class="empty">{t('mediaservers.player.info.none')}</li>
+				{/each}
+			</ul>
+		{:else if !tr && (tab === 'subs' || tab === 'audio')}
 			<p class="empty">{t('mediaservers.player.noTracks')}</p>
 		{:else}
 			<ul>
@@ -128,10 +159,29 @@
 	.x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
 	.x:hover { background: rgb(255 255 255 / 14%); }
 	button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 14px; padding: 4px; border-radius: 12px; background: rgb(255 255 255 / 8%); }
-	.tabs button { height: 34px; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: #fff; font: 500 13px/1 var(--font-ui); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0 14px; padding: 4px; border-radius: 12px; background: rgb(255 255 255 / 8%); }
+	.tabs button { position: relative; height: 34px; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: #fff; font: 500 13px/1 var(--font-ui); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.tabs button:hover { background: rgb(255 255 255 / 10%); }
 	.tabs button.on { background: #fff; color: #111; }
+	.dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #ffb224; }
+	/* Info (W4): one card a notice; warnings in amber. */
+	.notices { gap: 10px; padding-right: 4px; }
+	.card { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: rgb(255 255 255 / 5%); border: 1px solid rgb(255 255 255 / 8%); }
+	.card.warn { background: rgb(255 178 36 / 10%); border-color: rgb(255 178 36 / 28%); }
+	.card p { margin: 0; }
+	.head { display: flex; align-items: center; gap: 10px; }
+	.head b { font: 600 14px/1.3 var(--font-ui); }
+	.mark { flex: none; display: grid; color: #7aa7ff; }
+	.warn .mark { color: #ffb224; }
+	.ok .mark { color: #5fd38d; }
+	.body { font: 400 13px/1.45 var(--font-ui); color: rgb(255 255 255 / 80%); }
+	dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font: 400 12px/1.45 var(--font-ui); }
+	dt { color: rgb(255 255 255 / 60%); }
+	dd { margin: 0; color: rgb(255 255 255 / 88%); overflow-wrap: anywhere; }
+	.hint { font: 400 12px/1.45 var(--font-ui); color: rgb(255 255 255 / 66%); }
+	.again { justify-self: start; height: 32px; padding: 0 14px; border: 1px solid rgb(255 255 255 / 22%); border-radius: 999px; background: transparent; color: #fff; font: 500 13px/1 var(--font-ui); cursor: pointer; }
+	.again:hover { background: rgb(255 255 255 / 10%); }
+	.again:disabled { opacity: 0.6; cursor: default; }
 	.note { display: flex; gap: 10px; align-items: center; margin: 0 14px; padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / 6%); font: 400 13px/1.4 var(--font-ui); color: rgb(255 255 255 / 80%); }
 	.note :global(svg) { flex: none; }
 	.list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 0 10px; }

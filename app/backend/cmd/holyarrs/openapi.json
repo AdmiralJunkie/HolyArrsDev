@@ -29910,6 +29910,15 @@
                         "null"
                       ]
                     },
+                    "problem": {
+                      "description": "Why no parts are known when TheIntroDB was asked and failed: unreachable or refused.",
+                      "enum": [
+                        "",
+                        "unreachable",
+                        "refused"
+                      ],
+                      "type": "string"
+                    },
                     "recap": {
                       "properties": {
                         "end_ticks": {
@@ -30599,6 +30608,13 @@
                         },
                         "max_bitrate": {
                           "type": "integer"
+                        },
+                        "reasons": {
+                          "description": "Why Jellyfin converts the stream (its TranscodeReasons); absent when the file plays as it is.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
                         },
                         "source_bitrate": {
                           "type": "integer"

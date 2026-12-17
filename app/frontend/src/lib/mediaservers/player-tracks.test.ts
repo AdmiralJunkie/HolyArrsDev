@@ -135,7 +135,7 @@ describe('timing the connection', () => {
 describe('the player wiring', () => {
 	it('opens the Settings panel from the dock’s two buttons, and starts with the choices', () => {
 		const p = read('./Player.svelte');
-		expect(p).toMatch(/onsubtitles=\{\(\) => openPanel\('subs'\)\} onsettings=\{\(\) => openPanel\('quality'\)\} panel=\{panelOf\(settings\.open\)\}/);
+		expect(p).toMatch(/onsubtitles=\{\(\) => openPanel\('subs'\)\} onsettings=\{\(\) => openPanel\(settings\.warned \? 'info' : 'quality'\)\} panel=\{panelOf\(settings\.open\)\}/);
 		expect(p).toMatch(/startPlay\(open\.titleId, from, \{ \.\.\.settings\.startOptions\(can, again\?\.transcode\), server, episode \}\)/);
 		// A show's next episode carries the tracks playing; a restart keeps the ones asked for.
 		expect(p).toMatch(/settings\.carry\(\);\s*player\.open = \{ \.\.\.open, server: open\.server \?\? playingOn, episode:/);
