@@ -7,6 +7,14 @@ import { browserCan, clock, offerResume, TICKS, whyNot } from './player-api.ts';
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 // HolyArrsDev: the built-in player, step 2.
+describe('the Play menu (design Y2)', () => {
+	it('takes the theme\'s button corners like the hero\'s other buttons, not a pill', () => {
+		const m = read('./PlayMenu.svelte');
+		expect(m).toMatch(/\.play-menu \{[^}]*border-radius: var\(--r-btn\);/);
+		expect(m).not.toMatch(/\.(play-menu|main|arrow)[^{]*\{[^}]*999px/);
+	});
+});
+
 describe('player state', () => {
 	it('opens and closes on a title', () => {
 		openPlayer(7, 'Arrival');
