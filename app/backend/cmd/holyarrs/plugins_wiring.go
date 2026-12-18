@@ -57,10 +57,18 @@ func startPlugins(ctx context.Context, c config, key []byte, appVersion string, 
 	return pe
 }
 
+// defaultLanguageListURL serves languages.json and the packs.
+const defaultLanguageListURL = "https://api.holyarrs.com/addons/languages/"
+
 // newLanguages keeps the language packs in <config>/languages, fetched from
-// the plugin list address and checked with the same pinned keys.
+// api.holyarrs.com/addons/languages/ (only when the plugin list address is
+// the default one; a set address serves them as before) and checked with the same pinned keys.
 func newLanguages(c config, pe *plugins.Engine, upgraded func() bool) *plugins.Languages {
-	return &plugins.Languages{Dir: filepath.Join(c.ConfigDir, "languages"), Engine: pe, Upgraded: upgraded}
+	l := &plugins.Languages{Dir: filepath.Join(c.ConfigDir, "languages"), Engine: pe, Upgraded: upgraded}
+	if sameListURL(c.PluginListURL, defaultPluginListURL) {
+		l.ListURL = defaultLanguageListURL
+	}
+	return l
 }
 
 // defaultThemeListURL is the folder the signed theme list is fetched from:
