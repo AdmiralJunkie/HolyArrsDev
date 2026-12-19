@@ -103,7 +103,6 @@ type Handlers struct {
 	Deps
 	genreRows GenreRowCache
 	waiting   waitingShows
-	libCounts homeCountsCache
 }
 
 // ItemView is one discover item with what the Library knows of it.
