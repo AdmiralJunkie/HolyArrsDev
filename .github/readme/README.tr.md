@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.7: yeni meta veri adresi.** 1.4.7'den önceki her sürüm, meta veri almaya devam etmek için güncellenmelidir. [Yenilikler](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.9: Kodi, altyazılar ve dosya adları için düzeltmeler.** Kodi kütüphane güncellemeleri, subdl altyazıları, dosya adlarındaki Atmos ve bir başlığı silme artık olması gerektiği gibi çalışıyor. [Yenilikler](https://holyarrs.com/whats-new/)
 
 > HolyArrs'ındaki her afiş, fragman ve puan, kendim çalıştırıp ödediğim bir sunucudan geliyor; böylece herkes için ücretsiz kalıyor. HolyArrs film gecene biraz güzellik kattıysa, sponsor olmak hepimiz için ışıkları açık tutar 💛
 >
