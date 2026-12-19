@@ -406,6 +406,16 @@ func rootedFileNames(files []File, save, content string) []File {
 			}
 		}
 	}
+	// One bare file name under a content folder named otherwise, right in the save
+	// path: qBittorrent defines the content path as that file or its top folder, so
+	// it is the folder the client keeps the file in, as Sonarr and Radarr read it
+	// (Decypharr, #2436). A deeper content path is a temp folder while downloading,
+	// and a content path that is the name, but for case or qBittorrent's ".!qB"
+	// mark on an incomplete file, is that file itself.
+	if !rooted && !folder && len(files) == 1 && prefix != "" && !strings.Contains(prefix, "/") {
+		n := strings.ReplaceAll(files[0].Name, `\`, "/")
+		folder = !strings.Contains(n, "/") && !strings.HasPrefix(strings.ToLower(prefix), strings.ToLower(n))
+	}
 	if !rooted && !folder {
 		return files
 	}
