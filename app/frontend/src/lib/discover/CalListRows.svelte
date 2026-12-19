@@ -205,7 +205,7 @@
 	.lay1 .tp { display: inline; }
 	.lay1 .none { display: block; margin: -6px 0 0 78px; color: var(--text-faint); font: var(--t-footnote); }
 	.lay1 .none i { display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--surface-3); vertical-align: 1px; }
-	.lay1 .ph { grid-column: 1 / -1; height: calc(var(--n) * 88px); }
+	.lay1 .ph { grid-column: 1 / -1; height: calc(var(--n) * 89px - 1px); }
 
 	.lr.lay2 { --rh: 64px; gap: 18px; }
 	.lay2 .day { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-items: start; }
@@ -286,6 +286,9 @@
 		.lr.lay1, .lr.lay2, .lr.lay3 { --rh: auto; }
 		.lr .rw { min-height: 56px; padding-block: 6px; }
 		.lr .ph { height: calc(var(--n) * 56px); }
+		/* Agenda rows keep one height here too (room for two lines), so a day not drawn yet holds exactly its place. */
+		.lay1 .rw { height: 68px; min-height: 0; }
+		.lay1 .ph { height: calc(var(--n) * 68px); }
 		.lay2 .ph { height: calc(var(--n) * 64px - 8px); }
 		.ep-long { display: none; }
 		.ep-short { display: inline; }
