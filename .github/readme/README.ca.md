@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.7: nova adreça de metadades.** Totes les versions anteriors a la 1.4.7 s'han d'actualitzar per continuar rebent metadades. [Mira què hi ha de nou](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.11: biblioteques grans més ràpides, pàgines de mòbil millors.** Inici, Pel·lícules, Calendari i Explora s'obren molt més ràpid en biblioteques grans, i s'han corregit diversos dissenys per a mòbil. [Mira què hi ha de nou](https://holyarrs.com/whats-new/)
 
 > Cada pòster, tràiler i puntuació del teu HolyArrs ve d'un servidor que porto i pago jo mateix, perquè segueixi sent gratuït per a tothom. Si HolyArrs t'ha fet la nit de pel·lícula una mica millor, un patrocini ens manté els llums encesos a tots 💛
 >
