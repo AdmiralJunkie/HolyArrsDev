@@ -740,16 +740,10 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 	group := "download:" + strconv.FormatInt(d.ID, 10)
 	im.publishSlotOutcomes(ctx, d, slots, imp.ID, titleID, by)
 	summary, placedIDs := showImportSummary(imp.State, placed, unpackWhy, d.SlotIDs, slots)
-	left := unmatchedFiles(imp.Plan)
-	if len(left) > 0 {
-		summary += "; no episode fits " + strings.Join(left, ", ") + ", so the download stays"
-	}
 	e := &domain.Event{Actor: by, Kind: "import_" + imp.State, TitleID: &titleID, SlotID: &firstSlot, DownloadID: &dlID, Summary: summary,
 		Data: map[string]any{"import_id": imp.ID, "result": imp.Result, "from": imp.FromPath, "paths": planPaths(imp.Plan), "slot_ids": d.SlotIDs,
 			"placed_slot_ids": placedIDs}, GroupKey: group}
-	if len(left) > 0 {
-		e.Data["unmatched_files"] = left
-	}
+	noteUnmatched(e, imp.Plan)
 	if imp.State == "partly_done" {
 		im.noteCleanupWait(ctx, d, slots, e)
 	}
