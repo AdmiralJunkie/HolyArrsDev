@@ -87,10 +87,18 @@ test('phone: the sort buttons over the Add-ons tables are big enough to tap', as
 		await page.goto(url);
 		const buttons = page.locator(heads);
 		await expect(buttons.first()).toBeVisible();
+		// Height from the box; width from what a tap 21px either side of the centre reaches (a narrow label gets a wider hit area).
 		const sizes = await buttons.evaluateAll((els) =>
-			els.filter((e) => (e as HTMLElement).offsetParent).map((e) => ({ n: (e.textContent ?? '').trim(), h: e.getBoundingClientRect().height }))
+			els.filter((e) => (e as HTMLElement).offsetParent).map((e) => {
+				const b = e.getBoundingClientRect();
+				const hits = [-21, 21].every((dx) => e.contains(document.elementFromPoint(b.left + b.width / 2 + dx, b.top + b.height / 2)));
+				return { n: (e.textContent ?? '').trim(), h: b.height, hits };
+			})
 		);
 		expect(sizes.length, `${url} shows no sort buttons`).toBeGreaterThan(0);
-		for (const s of sizes) expect(s.h, `${url}: sort button "${s.n}" is ${Math.round(s.h)}px tall`).toBeGreaterThanOrEqual(44);
+		for (const s of sizes) {
+			expect(s.h, `${url}: sort button "${s.n}" is ${Math.round(s.h)}px tall`).toBeGreaterThanOrEqual(44);
+			expect(s.hits, `${url}: sort button "${s.n}" is under 44px wide to a finger`).toBe(true);
+		}
 	}
 });
