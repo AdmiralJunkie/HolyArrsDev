@@ -535,13 +535,11 @@ type Item struct {
 	TVDB int
 	TMDb int
 	IMDb string
-	// Languages are the audio languages the Source sends for the release
-	// (Torznab/Newznab "language"); see parseItem for when they count.
-	// AudioListed says they come from the file's own report.
+	// Languages are the audio languages the Source sends (Torznab/Newznab
+	// "language"); see parseItem. AudioListed: they come from the file's report.
 	Languages   []string
 	AudioListed bool
-	// Audio is the main audio track the Source's own report names (UNIT3D
-	// MediaInfo); the zero value says it named none.
+	// Audio is the main track the Source's report names (UNIT3D); zero if none.
 	Audio releasename.Audio
 }
 
