@@ -253,6 +253,7 @@
 	.sorter { position: relative; }
 	.arrow { position: absolute; left: 100%; padding-left: 3px; }
 	.sorter:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; border-radius: 4px; }
+	@media (pointer: coarse) { .sorter { min-height: 44px; } }
 	/* Every column but Name is centred: heading and values on one axis. */
 	.c, .n { text-align: center; }
 	.head > :last-child, li > .st { justify-self: center; }
