@@ -650,8 +650,7 @@
 	/* The virtual list moves its own rows (a top spacer); the browser's scroll anchoring must not also correct for them, or the two chase each other. */
 	.body { overflow-anchor: none; }
 	.row.head { position: relative; min-height: 40px; background: color-mix(in srgb, var(--text) 3%, transparent); border-bottom: 1px solid var(--line); }
-	/* Sentence case, like Downloads' column headings: one voice on the page. */
-	/* A long translated heading wraps inside its column (German "Nächste Veröffentlichung" in 118 px), breaking a too-long word with a hyphen. */
+	/* Sentence case, like Downloads' column headings. A long translated heading wraps inside its column and hyphenates a too-long word. */
 	.h { color: color-mix(in srgb, var(--text) 78%, transparent); font: 600 12px/1.1 var(--font-ui); text-align: left; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
 	.h.more { position: absolute; right: 6px; top: 50%; translate: 0 -50%; padding: 3px 5px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--text) 8%, transparent); letter-spacing: 0; cursor: help; }
 	/* In Rows the mark has its own 28 px track at the end of the facts. */
