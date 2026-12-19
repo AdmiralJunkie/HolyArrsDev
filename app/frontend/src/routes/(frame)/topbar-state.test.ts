@@ -55,8 +55,15 @@ describe('topbar CSS selectors', () => {
 });
 
 describe('HomeOverview System board', () => {
-	it('defers mounting HomeSystemBoard until System is shown', () => {
+	it('keeps the board ready but only polls while System is shown', () => {
 		const overview = readFileSync(new URL('../(home)/HomeOverview.svelte', import.meta.url), 'utf8');
-		expect(overview).toMatch(/\{#if overview\.showSystem && \(systemOpened \|\| overview\.shown === 'system'\)\}/);
+		const board = readFileSync(new URL('../(home)/HomeSystemBoard.svelte', import.meta.url), 'utf8');
+		// Mounted with Home, so the first switch to System fades in with its numbers already there.
+		expect(overview).toMatch(/\{#if overview\.showSystem\}/);
+		expect(overview).toMatch(/active=\{overview\.shown === 'system'\}/);
+		// The first read waits for an idle moment, and the minute timer runs only while active.
+		expect(board).toMatch(/requestIdleCallback\(/);
+		expect(board).toMatch(/if \(!active\) return;/);
+		expect(board).not.toMatch(/onMount\(\(\) => \{ void loadToday\(\); const id = setInterval/);
 	});
 });
