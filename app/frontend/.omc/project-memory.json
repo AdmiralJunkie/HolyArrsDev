@@ -1,0 +1,152 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1797721603376,
+  "projectRoot": "C:\\HolyForge\\coderluii\\cl\\holyarrs\\app\\worktrees\\lead-1412\\repo\\app\\frontend",
+  "techStack": {
+    "languages": [
+      {
+        "name": "JavaScript/TypeScript",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "package.json"
+        ]
+      },
+      {
+        "name": "TypeScript",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "tsconfig.json"
+        ]
+      }
+    ],
+    "frameworks": [
+      {
+        "name": "@playwright/test",
+        "version": "1.64.0",
+        "category": "testing"
+      },
+      {
+        "name": "@sveltejs/kit",
+        "version": "3.1.1",
+        "category": "fullstack"
+      },
+      {
+        "name": "svelte",
+        "version": "5.57.2",
+        "category": "frontend"
+      },
+      {
+        "name": "vite",
+        "version": "8.3.8",
+        "category": "build"
+      },
+      {
+        "name": "vitest",
+        "version": "5.0.4",
+        "category": "testing"
+      }
+    ],
+    "packageManager": "npm",
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": "npm run build",
+    "testCommand": "npm test",
+    "lintCommand": "npm run lint",
+    "devCommand": "npm run dev",
+    "scripts": {
+      "dev": "node scripts/pack-lang.mjs && vite dev",
+      "build": "node scripts/vendor-hls.mjs && node scripts/pack-lang.mjs && vite build && node scripts/check-words.mjs && node scripts/precompress.mjs",
+      "postbuild": "node -e \"require('node:fs').writeFileSync('dist/.gitkeep', '')\"",
+      "lint": "eslint src",
+      "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && svelte-check --tsconfig ../tests/tsconfig.check.json --fail-on-warnings",
+      "test": "vitest run",
+      "e2e": "playwright test",
+      "test:e2e:plugins": "playwright test --config ../tests/setups/plugins.config.ts",
+      "test:e2e:phone-audit": "npm run build && playwright test --config ../tests/setups/phone-audit.config.ts"
+    }
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": "ES modules",
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "scripts",
+      "src",
+      "static"
+    ],
+    "gitBranches": null
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "dist": {
+      "path": "dist",
+      "purpose": "Distribution/build output",
+      "fileCount": 1,
+      "lastAccessed": 1797721603336,
+      "keyFiles": []
+    },
+    "scripts": {
+      "path": "scripts",
+      "purpose": "Build/utility scripts",
+      "fileCount": 7,
+      "lastAccessed": 1797721603341,
+      "keyFiles": [
+        "check-lang.mjs",
+        "check-words.mjs",
+        "pack-lang.mjs",
+        "precompress.mjs",
+        "server-words.mjs"
+      ]
+    },
+    "src": {
+      "path": "src",
+      "purpose": "Source code",
+      "fileCount": 6,
+      "lastAccessed": 1797721603341,
+      "keyFiles": [
+        "app.css",
+        "app.d.ts",
+        "app.html",
+        "hooks.client.ts",
+        "hooks.server.ts"
+      ]
+    },
+    "static": {
+      "path": "static",
+      "purpose": "Static files",
+      "fileCount": 1,
+      "lastAccessed": 1797721603342,
+      "keyFiles": [
+        "favicon.ico"
+      ]
+    },
+    "src\\lib": {
+      "path": "src\\lib",
+      "purpose": "Library code",
+      "fileCount": 0,
+      "lastAccessed": 1797721603342,
+      "keyFiles": []
+    },
+    "src\\routes": {
+      "path": "src\\routes",
+      "purpose": "Route handlers",
+      "fileCount": 3,
+      "lastAccessed": 1797721603343,
+      "keyFiles": [
+        "+error.svelte",
+        "+layout.svelte",
+        "+layout.ts"
+      ]
+    }
+  },
+  "hotPaths": [],
+  "userDirectives": []
+}

@@ -817,6 +817,7 @@ file_path
 file_pattern
 file_rules
 file_url
+file_versions
 filelist
 filename
 files
@@ -1004,6 +1005,7 @@ hero
 hh
 hi
 hi_suffix
+hide_only
 hidden
 hidden_for_you
 hidden_parts
@@ -1282,6 +1284,7 @@ long_description
 look_again
 look_again_deleted_episodes
 look_again_deleted_movies
+look_again_deleted_tracks
 look_only
 looked
 loose
@@ -1479,6 +1482,7 @@ name
 nameMax
 nameTranslations
 name_en
+name_shows_audio
 names
 naming
 naming_id
@@ -2564,6 +2568,7 @@ uniqueid
 unkeep_deleted
 unkeep_deleted_episodes
 unkeep_deleted_movies
+unkeep_deleted_tracks
 unknown
 unmarked
 unmatched

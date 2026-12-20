@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"python - <<'EOF'\\nimport re\\ns=open('client_qbit.go',encoding='utf-8').read()\\nstart=s.index('// avail returns the availability')\\nend=s.index('// qbitState maps qBittorrent')\\nblock=s[sta...",
+  "error": "Exit code 1\n  759 client_qbit.go\n   60 client_qbit_row.go\n  819 total\npackage downloads\n\nimport (\ncontrol.go\ndelete_guard.go\nroutes_downloaders.go\nweb.go\nstat C:\\HolyForge\\coderluii\\cl\\holyarrs\\app\\worktrees\\lead-1412\\repo\\app\\internal\\downloads: directory not found",
+  "timestamp": "2026-12-19T17:36:04.112Z",
+  "retry_count": 1
+}
