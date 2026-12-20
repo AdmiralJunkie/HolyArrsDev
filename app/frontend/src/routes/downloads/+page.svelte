@@ -13,8 +13,8 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { type Decision, type DownloadRow } from '#lib/core/types.ts';
 	type ClientHealth = { id: number; name: string; health: 'ok' | 'slow' | 'offline' | 'waiting' | 'checking' | 'degraded' | (string & {}); stale?: boolean; seen_at?: string };
-	import { bytes } from '#lib/core/format.ts';
-	type SpaceWait = { download_id?: number; name: string; behind?: string; short?: number; unknown?: boolean; unsupported?: boolean };
+	import { spaceLine, type SpaceWait } from '#lib/downloads/space-wait.ts';
+	import SpaceWaits from '#lib/downloads/SpaceWaits.svelte';
 	let spaceWaits = $state<SpaceWait[]>([]);
 	type ViewAnswer = { space_waits?: SpaceWait[]; downloads: DownloadRow[]; totals?: { speed: number; up_speed: number }; clients?: ClientHealth[]; outside_total?: number; outside_rest?: Rest; own_rest?: Rest; next_cursor?: string; boot?: string; revs?: Record<string, number> };
 	import { session } from '#lib/core/session.svelte.ts';
@@ -55,17 +55,7 @@
 	let ownRest = $state<Rest>({});
 	const ownLeft = $derived(Object.values(ownRest).some((e) => Object.values(e.stages ?? {}).some((n) => (n ?? 0) > 0)));
 	const viewQuery = (client = 0) => `/downloads/view?limit=${ownLimit}${client ? `&client=${client}` : ''}${outsideLimit > 200 ? `&outside_limit=${outsideLimit}` : ''}`;
-	const clientNotes = $derived(
-		clientHealth
-			.filter((c) => c.health !== 'ok')
-			.map((c) =>
-				c.health === 'waiting'
-					? t('downloads.page.waiting', { name: c.name })
-					: c.stale
-						? t('downloads.page.stale', { name: c.name })
-						: t('downloads.page.notAnswering', { name: c.name })
-			)
-	);
+	const clientNotes = $derived(clientHealth.filter((c) => c.health !== 'ok').map((c) => t(c.health === 'waiting' ? 'downloads.page.waiting' : c.stale ? 'downloads.page.stale' : 'downloads.page.notAnswering', { name: c.name })));
 	const notes = $derived([...Object.values(sideNotes), ...clientNotes]);
 	function note(key: string, text: string) {
 		sideNotes = { ...sideNotes, [key]: text };
@@ -139,18 +129,8 @@
 	}
 	const pendingSpace = $derived(spaceWaits.filter((w) => !w.download_id || !rowIds.has(w.download_id)));
 	const spaceById = $derived(new Map(spaceWaits.map((w) => [w.download_id, w])));
-	function spaceLine(w: SpaceWait) {
-		return [
-			t(w.unsupported ? 'downloads.space.control' : w.unknown ? 'downloads.space.unknown' : 'downloads.space.wait'),
-			w.behind ? t('downloads.space.behind', { name: w.behind }) : '',
-			w.short ? t('downloads.space.short', { size: bytes(w.short) }) : ''
-		].filter(Boolean).join(' ');
-	}
 	const baseRows = $derived([
-		...groupRows(rows).map((r) => {
-			const w = spaceById.get(r.id);
-			return w ? { ...r, spaceNote: spaceLine(w) } : r;
-		}).map((r) => (showsReview(r, decisionsByDownload.has(r.id)) ? { ...r, phase: 'needs_a_decision', label: t('downloads.status.review') } : r)),
+		...groupRows(rows).map((r) => (spaceById.has(r.id) ? { ...r, spaceNote: spaceLine(spaceById.get(r.id)!) } : r)).map((r) => (showsReview(r, decisionsByDownload.has(r.id)) ? { ...r, phase: 'needs_a_decision', label: t('downloads.status.review') } : r)),
 		...decisions.items.filter((d) => !(d.download_id && rowIds.has(d.download_id))).map(decisionRow)
 	]);
 	const allRows = $derived(held && openId === held.id && !baseRows.some((r) => r.id === held!.id) ? [...baseRows, held] : baseRows);
@@ -689,13 +669,7 @@
 <!-- One heading in every state (loading, error, empty, list), for screen readers and the menu check. -->
 <h1 class="sr">{t('downloads.page.heading')}</h1>
 <!-- While the first read is on its way the bar and tabs stay drawn and only the list waits (the page loader inside DlSections). -->
-{#if !watch && pendingSpace.length}
-	<ul class="notes" aria-live="polite" data-testid="space-waits">
-		{#each pendingSpace as wait (wait)}
-			<li><b>{wait.name}</b> · {spaceLine(wait)}</li>
-		{/each}
-	</ul>
-{/if}
+{#if !watch && pendingSpace.length}<SpaceWaits waits={pendingSpace} />{/if}
 {#if loaded && error && allRows.length === 0}
 	<div class="pad"><LoadError hasData={false} message={t('downloads.page.couldNotLoad')} onretry={load} /></div>
 {:else if loaded && allRows.length === 0 && !spaceWaits.length}
