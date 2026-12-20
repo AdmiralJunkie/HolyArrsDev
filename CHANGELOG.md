@@ -4,7 +4,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [1.4.11] - 2026-12-19
+## [1.4.11] - 2026-12-20
 ### Changed
 - Big libraries open much faster. The Movies filter counts are kept between sorts and visits, and the Home counts, Explore art, Just arrived row, New & Popular page and Playback history load far quicker. Thanks sittingmongoose and jcharette. ([#2451](https://github.com/HolyArrs/HolyArrs/pull/2451), [#2447](https://github.com/HolyArrs/HolyArrs/pull/2447), [#2450](https://github.com/HolyArrs/HolyArrs/pull/2450), [#2501](https://github.com/HolyArrs/HolyArrs/pull/2501), [#2503](https://github.com/HolyArrs/HolyArrs/pull/2503))
 - Settings opens without reading every title when no source searches on its own. ([#2599](https://github.com/HolyArrs/HolyArrs/pull/2599))
@@ -18,6 +18,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 - The Downloads details sheet scrolls as a whole on a phone. Thanks Baptiste. ([#2532](https://github.com/HolyArrs/HolyArrs/pull/2532))
 - Appearance no longer scrolls sideways on a phone. Thanks Baptiste. ([#2373](https://github.com/HolyArrs/HolyArrs/pull/2373))
 - About windows on person and artist pages are readable in light mode. Thanks wlatic. ([#2570](https://github.com/HolyArrs/HolyArrs/pull/2570))
+- Installed plugins keep running when they leave the plugin list. Changed files and blocked plugins still stop them. ([#2651](https://github.com/HolyArrs/HolyArrs/pull/2651))
 
 ## [1.4.10] - 2026-12-19
 ### Added
