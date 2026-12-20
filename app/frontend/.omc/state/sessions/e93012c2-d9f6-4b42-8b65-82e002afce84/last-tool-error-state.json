@@ -1,7 +1,0 @@
-{
-  "tool_name": "mcp__ccd_session_mgmt__archive_session",
-  "tool_input_preview": "{\"session_id\":\"local_e71566cc-df31-49e5-9f2d-e526046b8b17\",\"reason\":\"PR #2598 merged\",\"session\":\"\\\"#2598[#2434] - Network lock warning\\\" (title set by an agent), folder C:\\\\HolyForge\\\\coderluii\\\\cl\\\\h...",
-  "error": "Session local_e71566cc-df31-49e5-9f2d-e526046b8b17 (\"#2598[#2434] - Network lock warning\") was not archived: it is still working (a turn in progress, or one left running on its SSH host). Wait or ask the user; they can also archive it from the sidebar.",
-  "timestamp": "2026-12-19T18:29:55.632Z",
-  "retry_count": 1
-}
