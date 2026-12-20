@@ -113,3 +113,5 @@ export { default as BroughtKey } from './BroughtKey.svelte';
 export { fetchSabKey, type SabKeyResult } from './sab-key.ts';
 export { default as ImportedCategories } from './ImportedCategories.svelte';
 export { default as UnpackSpace } from './UnpackSpace.svelte';
+export { spaceLine, type SpaceWait } from './space-wait.ts';
+export { default as SpaceWaits } from './SpaceWaits.svelte';
