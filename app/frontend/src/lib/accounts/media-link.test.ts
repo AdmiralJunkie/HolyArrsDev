@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { accountChoice, accountIssues, isPluginLink, isServerLink, linkProblem, linkWord, mediaServerLabel } from './media-link.ts';
+import { accountChoice, accountIssues, isPluginLink, isServerLink, linkProblem, linkWord, mediaServerLabel, ownerServerChoice, ownerServerNote } from './media-link.ts';
 
 const mine = readFileSync(new URL('./MediaServerLink.svelte', import.meta.url), 'utf8');
+const picker = readFileSync(new URL('./UserMediaLink.svelte', import.meta.url), 'utf8');
 const t = (key: string, vars?: Record<string, string | number>) => key + (vars ? ` ${vars.name}` : '');
 
 const security = readFileSync(new URL('./AccountSecurity.svelte', import.meta.url), 'utf8');
@@ -171,5 +172,24 @@ describe('server links', () => {
 		expect(mine).toMatch(/\{#if isPluginLink\(l\.provider\)\}[\s\S]*?\{:else if unlinking === l\.provider\}/);
 		expect(linkProblem({ provider: 'plugin:tofa', name: 'Mum' }, [], false)).toBe(null);
 		expect(linkWord('plugin:tofa')).toBe('tofa');
+	});
+});
+
+// #2535: Kodi has one profile; the picker lists it as the owner's, never pickable.
+describe('owner servers', () => {
+	const kodi = { id: 9, name: 'CoreELEC', kind: 'kodi', account: 'Master user' };
+	const tv = (key: string, vars?: Record<string, string | number>) => key + (vars ? ` ${vars.servers}` : '');
+	it('names the profile, or the server when Kodi gave none', () => {
+		expect(ownerServerChoice(kodi, t)).toBe('Master user · settings.users.ownerServerChoice');
+		expect(ownerServerChoice({ ...kodi, account: '' }, t)).toBe('CoreELEC · settings.users.ownerServerChoice');
+	});
+	it('tells the owner it already counts for them, and anyone else that it cannot be theirs', () => {
+		expect(ownerServerNote([kodi], true, tv)).toBe('settings.users.ownerServerYours CoreELEC');
+		expect(ownerServerNote([kodi, { ...kodi, id: 10, name: 'Bedroom' }], false, tv)).toBe('settings.users.ownerServerOthers CoreELEC, Bedroom');
+	});
+	it('says a server error in words, not "Something went wrong", and hides Link when only Kodi is there', () => {
+		expect(picker).not.toMatch(/message\(s\.error\)/);
+		expect(picker).toMatch(/serverWords\(e\)/);
+		expect(picker).toMatch(/\{#if pickable \|\| !owners\.length\}<Button/);
 	});
 });
