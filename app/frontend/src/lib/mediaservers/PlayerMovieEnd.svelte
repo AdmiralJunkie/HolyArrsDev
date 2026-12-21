@@ -89,7 +89,7 @@
 		</div>
 	</div>
 	<div class="was">
-		<span class="was-name" dir="auto">{title}{#if after?.year} · {after.year}{/if}</span>
+		<span class="was-name" dir="auto">{title}{#if after?.year}{' · '}{after.year}{/if}</span>
 		{#if early}<button type="button" class="ghost big" onclick={oncredits} data-testid="player-credits"><PlayerIcon name="back" size={18} />{t('mediaservers.player.watchCredits')}</button>{/if}
 	</div>
 </div>

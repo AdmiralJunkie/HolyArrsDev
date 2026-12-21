@@ -72,7 +72,7 @@
 		<div class="srow keyrow">
 			<div class="txt">
 				<label class="label" for="skip-times-key">{t('mediaservers.skipTimes.key')}</label>
-				<span id="skip-times-hint" class="hint">{why || (answer?.key ? t('mediaservers.skipTimes.keySaved') : t('mediaservers.skipTimes.keyHint'))}{#if !why} <a class="get-key" href="https://theintrodb.org" target="_blank" rel="noopener noreferrer">{t('mediaservers.skipTimes.getKey')}</a>{/if}</span>
+				<span id="skip-times-hint" class="hint">{why || (answer?.key ? t('mediaservers.skipTimes.keySaved') : t('mediaservers.skipTimes.keyHint'))}{#if !why}{' '}<a class="get-key" href="https://theintrodb.org" target="_blank" rel="noopener noreferrer">{t('mediaservers.skipTimes.getKey')}</a>{/if}</span>
 			</div>
 			<div class="ctl">
 				<input id="skip-times-key" class="input mono" type="password" bind:value autocomplete="new-password" spellcheck="false" placeholder={answer?.key ? '••••••••' : ''} disabled={blocked} aria-describedby="skip-times-hint" data-testid="skip-times-key" />

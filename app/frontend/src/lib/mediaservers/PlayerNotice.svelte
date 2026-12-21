@@ -31,7 +31,7 @@
 		<span class="mark"><PlayerIcon name="warn" size={20} /></span>
 		<div class="words">
 			<b>{title}</b>
-			<span>{body}{#if shown.more} {t('mediaservers.player.toast.more')}{/if}</span>
+			<span>{body}{#if shown.more}{' '}{t('mediaservers.player.toast.more')}{/if}</span>
 			<button type="button" class="details" onclick={ondetails} data-testid="player-notice-details">{t('mediaservers.player.toast.details')}</button>
 		</div>
 		<button type="button" class="x" aria-label={t('mediaservers.player.toast.dismiss')} title={t('mediaservers.player.toast.dismiss')} onclick={() => (shown = null)} data-testid="player-notice-dismiss"><PlayerIcon name="close" size={18} /></button>
