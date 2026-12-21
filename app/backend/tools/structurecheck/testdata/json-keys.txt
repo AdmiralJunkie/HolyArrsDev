@@ -343,6 +343,7 @@ available
 available_at
 avatar
 averageRuntime
+averageSpeed
 avg_age
 avg_ms
 avg_ms_24h
@@ -363,6 +364,7 @@ barcode
 batch
 bazarr
 bd_info
+behind
 belongs_to_collection
 better
 better_days
@@ -417,6 +419,7 @@ bypass_if_above_score
 bypass_if_highest_quality
 bypass_local
 bytes
+bytesTransferred
 bytes_completed
 c
 cache_hours
@@ -642,7 +645,9 @@ digital
 digitalRelease
 digital_date
 dir
+directories
 directors
+directory
 disabled_reason
 disagree
 disambiguation
@@ -853,6 +858,7 @@ file_path
 file_pattern
 file_rules
 file_url
+file_versions
 filelist
 filename
 files
@@ -1137,6 +1143,7 @@ ip
 ips
 isAlias
 isAvailable
+isConnected
 isDrc
 isUpgrade
 is_finished
@@ -1769,6 +1776,7 @@ per_minute
 per_week
 per_window
 percent
+percentComplete
 percentOfEpisodes
 percent_done
 percentage
@@ -2039,6 +2047,7 @@ repo
 report
 report_id
 requested
+requestedAt
 requested_by
 requests
 require_two_factor_admins
@@ -2215,6 +2224,7 @@ share_limit_action
 share_limits_mode
 share_ratio
 shelf
+short
 show
 show_anime_four_k
 show_anime_four_k_library_folder_id
@@ -2330,6 +2340,7 @@ source_name
 source_resolution
 source_video
 sources
+space_wait
 spacing
 spanish_versions
 spec
@@ -2619,11 +2630,14 @@ unkeep_deleted_tracks
 unknown
 unmarked
 unmatched
+unpack
+unpack_space
 unreachable
 unread
 unresolved
 unseen
 unset
+unsupported
 until
 untrusted_plugin_output
 unverifiedSceneNumbering
