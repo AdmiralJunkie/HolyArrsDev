@@ -126,7 +126,7 @@
 								{#if p > 0}<span class="bar on-pic" aria-hidden="true"><i style:width="{p * 100}%"></i></span>{/if}
 							</span>
 							<span class="words">
-								<b dir="auto">{epCode(e)}{#if e.name} · {e.name}{/if}</b>
+								<b dir="auto">{epCode(e)}{#if e.name}{' · '}{e.name}{/if}</b>
 								<small>{meta(e)}</small>
 							</span>
 						</button>

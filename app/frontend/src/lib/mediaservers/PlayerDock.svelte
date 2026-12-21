@@ -149,7 +149,7 @@
 {#if preview && !stub}
 	<span class="peek" style:left="clamp({FRAME_W / 2 + 8}px, {preview.x}px, calc(100% - {FRAME_W / 2 + 8}px))" aria-hidden="true" data-testid="player-scrub-tip">
 		{#if frame && frames}<span class="pic" style:width="{frame.width}px" style:height="{frame.height}px" style:background-image="url({frames.url(frame.tile)})" style:background-size="{frame.sheetW}px {frame.sheetH}px" style:background-position="{frame.x}px {frame.y}px" data-testid="player-frame"></span>{/if}
-		<span class="when">{fmt(preview.seconds)}{#if preview.mark} · {t(markWords[preview.mark])}{/if}</span>
+		<span class="when">{fmt(preview.seconds)}{#if preview.mark}{' · '}{t(markWords[preview.mark])}{/if}</span>
 	</span>
 {/if}
 </div>

@@ -74,7 +74,7 @@
 				<span class="n" aria-hidden="true">{count}<span>{missing ? t('mediaservers.player.closing') : t('mediaservers.player.seconds')}</span></span>
 			</span>
 		</div>
-		<b dir="auto">{epCode(ep)}{#if ep.name} · {ep.name}{/if}</b>
+		<b dir="auto">{epCode(ep)}{#if ep.name}{' · '}{ep.name}{/if}</b>
 		<p class="meta" dir="auto">
 			<span class="tag" class:in={!missing} data-testid={missing ? 'player-not-in-library' : 'player-in-library'}>{t(missing ? 'mediaservers.player.notInLibrary' : 'mediaservers.player.inLibrary')}</span>{#if meta}<span class="words">{meta}</span>{/if}
 		</p>
@@ -87,7 +87,7 @@
 		</div>
 	</div>
 	<div class="was">
-		<span class="was-name" dir="auto">{show}{#if now} · {epLine(now)}{/if}</span>
+		<span class="was-name" dir="auto">{show}{#if now}{' · '}{epLine(now)}{/if}</span>
 		{#if early}<button type="button" class="ghost big" onclick={oncredits} data-testid="player-credits"><PlayerIcon name="back" size={18} />{t('mediaservers.player.watchCredits')}</button>{/if}
 	</div>
 </div>
