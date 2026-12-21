@@ -93,7 +93,7 @@
 			</span>
 			<span class="knob" style="left: {pct(shown)}%"></span>
 			{#if seeking && length > 0}
-				<span class="tip" style="left: {Math.min(96, Math.max(4, pct(shown)))}%">{clock(shown)}{#if tipMark} · {markWords[tipMark.kind]}{/if}</span>
+				<span class="tip" style="left: {Math.min(96, Math.max(4, pct(shown)))}%">{clock(shown)}{#if tipMark}{' · '}{markWords[tipMark.kind]}{/if}</span>
 			{/if}
 		</div>
 		<span class="time left">-{clock(left)}</span>

@@ -51,7 +51,7 @@
 		<span class="mark"><Icon name="warn" size={32} /></span>
 		<div class="words">
 			<b>{words[0]}</b>
-			<span>{words[1]}{#if shown.more} One more notice in Info.{/if}</span>
+			<span>{words[1]}{#if shown.more}{' '}One more notice in Info.{/if}</span>
 			<button type="button" class="details" tabindex="-1" onclick={details}>{#if okOpens}<span class="key">OK</span>{/if}Details</button>
 		</div>
 		<button type="button" class="x" tabindex="-1" aria-label="Dismiss" onclick={dismiss}><Icon name="close" size={29} /></button>
