@@ -404,6 +404,38 @@ func TestABusyDatabaseDoesNotMakeTheUpdateBackupAgain(t *testing.T) {
 	}
 }
 
+// The copy this start made was read in full for its checksum a moment before,
+// so only one from an earlier start is read again.
+func TestOnlyAnEarlierCopyIsReadAgain(t *testing.T) {
+	for name, c := range map[string]struct{ again, backups int }{"made by this start": {1, 1}, "from an earlier start": {2, 0}} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			_, s := start(t, dir, "1.0.0", nil, nil)
+			_ = s.Close()
+			var m *Manager
+			for range c.again {
+				if s != nil {
+					_ = s.Close()
+				}
+				m, s = start(t, dir, "1.1.0", oneStep, nil)
+			}
+			sums, _ := filepath.Glob(filepath.Join(m.backupDir(), "main-pre-update-*.db.sha256"))
+			if len(sums) != 1 {
+				t.Fatalf("copies %v", sums)
+			}
+			if err := os.WriteFile(sums[0], []byte(strings.Repeat("0", 64)+"  x\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := m.Run(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			if n := kept(t, m, KindPreUpdate); n != c.backups {
+				t.Fatalf("made into a backup: %d, want %d", n, c.backups)
+			}
+		})
+	}
+}
+
 func unzipTo(t *testing.T, z, dir string) {
 	t.Helper()
 	r, err := zip.OpenReader(z)
