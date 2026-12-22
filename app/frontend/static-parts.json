@@ -6,8 +6,7 @@
     "themes/",
     "plugins/",
     "why/",
-    "favicon.ico",
-    "sw.js"
+    "favicon.ico"
   ],
   "covered_by": [
     {

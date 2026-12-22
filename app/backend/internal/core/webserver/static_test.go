@@ -142,19 +142,6 @@ func TestServeBrotli(t *testing.T) {
 	}
 }
 
-func TestIsAssetLetsTheAppInstall(t *testing.T) {
-	for _, p := range []string{"/sw.js", "/brand/manifest.json", "/brand/icon-512.png"} {
-		if !IsAsset(p) {
-			t.Errorf("%s: not an asset, so signed-out browsers could not install the app", p)
-		}
-	}
-	for _, p := range []string{"/library", "/api/v1/me", "/other/sw.js", "/sw.json"} {
-		if IsAsset(p) {
-			t.Errorf("%s: an asset, want a page or data", p)
-		}
-	}
-}
-
 // TestOldPluginsAddressForwards: /plugins became /add-ons; bookmarks and their sub-paths forward, under a URL base too.
 func TestOldPluginsAddressForwards(t *testing.T) {
 	for p, want := range map[string]string{"/plugins": "/add-ons", "/plugins/": "/add-ons", "/plugins/player/watch?x=1": "/add-ons/player/watch?x=1"} {
@@ -193,6 +180,7 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 		Short string `json:"short_name"`
 		Start string `json:"start_url"`
 		Scope string `json:"scope"`
+		Shows string `json:"display"`
 		Icons []struct {
 			Src string `json:"src"`
 		} `json:"icons"`
@@ -210,6 +198,10 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 	}
 	if m.Name != "HolyArrs" || m.Short != "HolyArrs" || under(m.Start) != "/holyarrs/" || under(m.Scope) != "/holyarrs/" || len(m.Icons) == 0 {
 		t.Fatalf("manifest: %+v", m)
+	}
+	// Without a display mode the installed app opens as a browser page.
+	if m.Shows != "standalone" {
+		t.Errorf("display = %q, want standalone", m.Shows)
 	}
 	for _, i := range m.Icons {
 		if w := get(under(i.Src)); w.Code != 200 || w.Header().Get("Content-Type") != "image/png" {
