@@ -180,6 +180,7 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 		Short string `json:"short_name"`
 		Start string `json:"start_url"`
 		Scope string `json:"scope"`
+		Shows string `json:"display"`
 		Icons []struct {
 			Src string `json:"src"`
 		} `json:"icons"`
@@ -197,6 +198,10 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 	}
 	if m.Name != "HolyArrs" || m.Short != "HolyArrs" || under(m.Start) != "/holyarrs/" || under(m.Scope) != "/holyarrs/" || len(m.Icons) == 0 {
 		t.Fatalf("manifest: %+v", m)
+	}
+	// Without a display mode the installed app opens as a browser page.
+	if m.Shows != "standalone" {
+		t.Errorf("display = %q, want standalone", m.Shows)
 	}
 	for _, i := range m.Icons {
 		if w := get(under(i.Src)); w.Code != 200 || w.Header().Get("Content-Type") != "image/png" {
