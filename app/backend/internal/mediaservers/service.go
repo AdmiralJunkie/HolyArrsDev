@@ -51,7 +51,7 @@ var (
 
 // IsInputError says err is a refusal of what was sent.
 func IsInputError(err error) bool {
-	for _, e := range []error{ErrName, ErrNoUser, ErrNoKodiUser, ErrPlainHTTP, ErrPluginAddress, ErrKind, ErrURL, ErrNoKey, ErrPathMap, ErrWebURL, ErrKeyAgain} {
+	for _, e := range []error{ErrName, ErrNoUser, ErrNoKodiUser, ErrPlainHTTP, ErrPluginAddress, ErrKind, ErrURL, ErrNoKey, ErrPathMap, ErrFirstPath, ErrDuplicatePath, ErrWebURL, ErrKeyAgain} {
 		if errors.Is(err, e) {
 			return true
 		}
@@ -99,15 +99,14 @@ func fill(in Input, m *domain.MediaServer, isNew bool) error {
 	if isNew && in.Token == "" && !isPlugin(*m) {
 		return ErrNoKey
 	}
-	from, to := strings.TrimSpace(in.PathFrom), strings.TrimSpace(in.PathTo)
-	if (from == "") != (to == "") {
-		return ErrPathMap
+	if err := setPathMappings(m, in); err != nil {
+		return err
 	}
 	web := strings.TrimRight(strings.TrimSpace(in.WebURL), "/")
 	if web != "" && checkURL(web) != nil {
 		return ErrWebURL
 	}
-	m.Name, m.PathFrom, m.PathTo, m.WebURL = name, from, to, web
+	m.Name, m.WebURL = name, web
 	m.Enabled = orKeep(in.Enabled, m.Enabled)
 	m.MonitorPlayback = monitorsPlayback(m.Kind) && orKeep(in.MonitorPlayback, m.MonitorPlayback)
 	m.OnImport, m.OnRename, m.OnDelete = orKeep(in.OnImport, m.OnImport), orKeep(in.OnRename, m.OnRename), orKeep(in.OnDelete, m.OnDelete)
