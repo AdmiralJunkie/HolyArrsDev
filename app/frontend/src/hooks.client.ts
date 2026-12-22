@@ -9,15 +9,10 @@ export const handleError = ({ error, status }: { error: unknown; status: number 
 	return { message: `Internal Error: ${why}`.slice(0, 300) };
 };
 
-// Registers the service worker that lets Chrome offer to install HolyArrs as an
-// app. Its address comes from the manifest link, which the server already puts
-// under the URL base when HolyArrs runs behind a proxy at a sub-path. It waits
-// for the page to finish loading so it never slows the first screen.
-function registerWorker() {
-	const manifest = document.querySelector<HTMLLinkElement>('link[rel=manifest]');
-	if (!manifest || !('serviceWorker' in navigator) || !window.isSecureContext) return;
-	const root = new URL('../', manifest.href);
-	navigator.serviceWorker.register(new URL('sw.js', root), { scope: root.pathname }).catch(() => {});
-}
-if (document.readyState === 'complete') registerWorker();
-else addEventListener('load', registerWorker, { once: true });
+// HolyArrsDev: earlier builds put a service worker at /sw.js to make the app installable. Browsers no longer need
+// one, and a browser that has it keeps it after the file is gone, so it is taken out here.
+if ('serviceWorker' in navigator)
+	navigator.serviceWorker
+		.getRegistrations()
+		.then((all) => all.filter((r) => (r.active ?? r.waiting ?? r.installing)?.scriptURL.endsWith('/sw.js')).forEach((r) => void r.unregister()))
+		.catch(() => {});
