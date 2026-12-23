@@ -247,7 +247,7 @@ func (s *Searcher) HandleAlbum(ctx context.Context, r *jobs.Run) error {
 	if beforeSettle != nil {
 		beforeSettle(targets[0])
 	}
-	chosen, held, took, picks := s.settlePicks(ctx, by, &jobID, ti.ID, set.labels(), all, vs, ids, picks, "Album search", note)
+	chosen, held, took, picks := s.settlePicks(ctx, by, &jobID, ti.ID, set.labels(), all, vs, ids, picks, "Album search", note, s.OnChosen)
 	for _, pk := range picks {
 		if !took[pk.slots[0]] {
 			continue
@@ -654,6 +654,21 @@ func (s *Searcher) feedArtist(ctx context.Context, by domain.Actor, jobID *int64
 		groups[k] = append(groups[k], c)
 	}
 	rules := s.musicRules(ctx)
+	// What this check chose. A Release several albums take is one download, so
+	// each Version asks for it once, after every album is settled: one chosen
+	// after the send can miss it.
+	type choice struct{ rel, ver, slot int64 }
+	var chose []choice
+	took := func(relID, verID int64) bool {
+		return slices.ContainsFunc(chose, func(x choice) bool { return x.rel == relID && x.ver == verID })
+	}
+	defer func() {
+		for _, x := range chose {
+			if s.OnChosen != nil {
+				s.OnChosen(context.WithoutCancel(ctx), x.slot, x.rel)
+			}
+		}
+	}()
 	for _, k := range order {
 		group := groups[k]
 		var part mediafiles.Part
@@ -683,7 +698,8 @@ func (s *Searcher) feedArtist(ctx context.Context, by domain.Actor, jobID *int64
 				for _, f := range cands {
 					dup = dup || f.relID == *c.sl.HeldReleaseID
 				}
-				if f, ok := s.storedFound(ctx, *c.sl.HeldReleaseID); ok && !dup && c.from.takes(f.src.Tags, c.pr.Body.Tags) {
+				// One just chosen for another album is no longer held, and this one may wait on it too.
+				if f, ok := s.storedFound(ctx, *c.sl.HeldReleaseID, took(*c.sl.HeldReleaseID, k.ver)); ok && !dup && c.from.takes(f.src.Tags, c.pr.Body.Tags) {
 					cands = append(cands, f)
 				}
 			}
@@ -730,7 +746,12 @@ func (s *Searcher) feedArtist(ctx context.Context, by domain.Actor, jobID *int64
 		if beforeSettle != nil {
 			beforeSettle(first)
 		}
-		c1, h1, _, _ := s.settlePicks(ctx, by, jobID, set.ti.ID, set.labels(), cands, vs, ids, keep, "Feed check", group[0].note)
+		later := func(_ context.Context, slotID, relID int64) {
+			if !took(relID, k.ver) {
+				chose = append(chose, choice{relID, k.ver, slotID})
+			}
+		}
+		c1, h1, _, _ := s.settlePicks(ctx, by, jobID, set.ti.ID, set.labels(), cands, vs, ids, keep, "Feed check", group[0].note, later)
 		chosen, held = chosen+c1, held+h1
 	}
 	return chosen, held, stored, nil
