@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -22,6 +23,9 @@ type delugeRPCRequest struct {
 	Params []any  `json:"params"`
 	ID     int64  `json:"id"`
 }
+
+// delugeLabelChars is what Deluge's Label plugin accepts in a label.
+var delugeLabelChars = regexp.MustCompile(`^[a-z0-9_.-]+$`)
 
 type fakeDeluge struct {
 	mu sync.Mutex
@@ -655,12 +659,27 @@ func (f *fakeDeluge) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		writeDelugeRPC(w, q.ID, labels, nil)
 	case "label.add":
+		// Like Deluge's Label plugin: names are kept in lower case and added once.
 		label, _ := q.Params[0].(string)
+		label = strings.ToLower(label)
+		if !delugeLabelChars.MatchString(label) {
+			writeDelugeRPC(w, q.ID, nil, map[string]any{"message": "Invalid label, valid characters:[a-z0-9_-]", "code": 4})
+			return
+		}
+		if f.labels[label] {
+			writeDelugeRPC(w, q.ID, nil, map[string]any{"message": "Label already exists", "code": 4})
+			return
+		}
 		f.labels[label] = true
 		writeDelugeRPC(w, q.ID, nil, nil)
 	case "label.set_torrent":
 		hash, _ := q.Params[0].(string)
 		label, _ := q.Params[1].(string)
+		// Deluge knows a label only by its stored, lower-case name.
+		if label != "" && !f.labels[label] {
+			writeDelugeRPC(w, q.ID, nil, map[string]any{"message": "Unknown Label", "code": 4})
+			return
+		}
 		if torrent := f.torrents[hash]; torrent != nil && !f.ignoreLabel {
 			torrent["label"] = label
 		}
@@ -814,4 +833,62 @@ func TestDelugeOptionsCarrySourceRatio(t *testing.T) {
 			t.Fatalf("no ratio must leave Deluge's own setting: %v", o)
 		}
 	}
+}
+
+// TestDelugeLabelCaseDoesNotCount: a Downloader category "Movies" and Deluge's
+// label "movies": the list finds its torrents and an add neither adds the
+// label again nor names it in another case.
+func TestDelugeLabelCaseDoesNotCount(t *testing.T) {
+	add := func(t *testing.T, labels map[string]bool) []delugeRPCRequest {
+		t.Helper()
+		f := &fakeDeluge{connected: true, labels: labels}
+		d := NewDeluge(startDeluge(t, f), f.password, nil)
+		if _, err := d.Add(context.Background(), AddRequest{URL: "magnet:?xt=urn:btih:" + delugeHash, InfoHash: delugeHash, Category: "Movies"}); err != nil {
+			t.Fatalf("Add(Movies) error = %v", err)
+		}
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		return append([]delugeRPCRequest(nil), f.calls...)
+	}
+	t.Run("list", func(t *testing.T) {
+		torrent := fakeDelugeTorrent("Downloading", 25)
+		torrent["label"] = "movies"
+		f := &fakeDeluge{connected: true, torrents: map[string]map[string]any{delugeHash: torrent}}
+		d := NewDeluge(startDeluge(t, f), f.password, nil)
+		jobs, err := d.List(context.Background(), "Movies")
+		if err != nil || len(jobs) != 1 {
+			t.Fatalf("List(Movies) = %d jobs, %v; want the movies torrent", len(jobs), err)
+		}
+	})
+	t.Run("label exists", func(t *testing.T) {
+		set := false
+		for _, call := range add(t, map[string]bool{"movies": true}) {
+			if call.Method == "label.add" {
+				t.Fatalf("label.add %v for a label Deluge already has", call.Params)
+			}
+			if call.Method == "label.set_torrent" {
+				set = true
+				if call.Params[1] != "movies" {
+					t.Fatalf("label.set_torrent label = %v, want movies", call.Params[1])
+				}
+			}
+		}
+		if !set {
+			t.Fatal("the torrent was never labelled")
+		}
+	})
+	t.Run("label missing", func(t *testing.T) {
+		added := false
+		for _, call := range add(t, map[string]bool{}) {
+			if call.Method == "label.add" {
+				added = true
+				if call.Params[0] != "movies" {
+					t.Fatalf("label.add %v, want movies", call.Params[0])
+				}
+			}
+		}
+		if !added {
+			t.Fatal("the missing label was never added")
+		}
+	})
 }
