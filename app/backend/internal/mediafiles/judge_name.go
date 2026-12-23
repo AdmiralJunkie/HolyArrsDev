@@ -2,6 +2,7 @@ package mediafiles
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -215,4 +216,14 @@ func RemuxName(name, release string) string {
 		return name
 	}
 	return name + " REMUX"
+}
+
+// FailedOn is a name in SlotSet.TurnedDown that counts for one protocol only:
+// a Usenet post with missing parts says nothing about the torrent of the same
+// name, and the other way round.
+func FailedOn(protocol, name string) string { return protocol + "\x00" + name }
+
+// TurnedDownIn says whether a SlotSet.TurnedDown list holds this Release.
+func (r ReleaseFacts) TurnedDownIn(list []string) bool {
+	return slices.Contains(list, r.Name) || slices.Contains(list, FailedOn(r.Protocol, r.Name)) || r.InfoHash != "" && slices.Contains(list, r.InfoHash)
 }
