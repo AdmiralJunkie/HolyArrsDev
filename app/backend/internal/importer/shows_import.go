@@ -604,6 +604,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 			}
 			if !music {
 				f.Languages = InspectedLanguages(inspected[step.SourceFile])
+				mediafiles.RecordReleaseQuality(f.MediaInfo, name, p)
 			}
 			if music {
 				f.Quality = mediafiles.Quality{Source: strings.TrimPrefix(strings.ToLower(filepath.Ext(step.SourceFile)), ".")}

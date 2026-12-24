@@ -507,6 +507,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 			for k, value := range up.facts[step.SourceFile] {
 				f.MediaInfo[k] = value
 			}
+			mediafiles.RecordReleaseQuality(f.MediaInfo, name, p)
 			if g := p.Group.Value; g != "" {
 				f.Group = &g
 			}
