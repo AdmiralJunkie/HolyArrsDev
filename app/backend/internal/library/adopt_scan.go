@@ -352,7 +352,14 @@ func libraryFile(root, relative string) (string, os.FileInfo) {
 	return full, fi
 }
 
-// inspectLibraryVideo reads a regular movie/show file only when its real path
+// videoFactsUnchanged says old was read from the file as it is now: same size
+// and modified time.
+func videoFactsUnchanged(old map[string]any, fi os.FileInfo) bool {
+	size, ok := inspectionSize(old["inspection_size"])
+	return ok && size == fi.Size() && fmt.Sprint(old["inspection_modified"]) == strconv.FormatInt(fi.ModTime().UnixNano(), 10)
+}
+
+// InspectLibraryVideo reads a regular movie/show file only when its real path
 // remains inside the Library folder. Existing non-inspection facts, including a
 // confirmed edition, are retained. An unchanged file is read again only when
 // backfill is set, and a failed read of it (a network share timing out)
@@ -362,8 +369,7 @@ func InspectLibraryVideo(root, relative string, old map[string]any, backfill boo
 	if fi == nil {
 		return nil, false
 	}
-	size, ok := inspectionSize(old["inspection_size"])
-	unchanged := ok && size == fi.Size() && fmt.Sprint(old["inspection_modified"]) == strconv.FormatInt(fi.ModTime().UnixNano(), 10)
+	unchanged := videoFactsUnchanged(old, fi)
 	if unchanged && !backfill {
 		return old, false
 	}

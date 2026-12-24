@@ -152,17 +152,22 @@ func (s *Service) rescanFolderChunked(ctx context.Context, id int64, res *Rescan
 		if f.State == "present" && f.Origin == "found" && len(f.SlotIDs) == 0 && !f.Protected {
 			hasUnlinkedFound[f.VersionID] = true
 		}
-		_, statErr := os.Stat(filepath.Join(lf.Path, filepath.FromSlash(f.RelativePath)))
+		fi, statErr := os.Stat(filepath.Join(lf.Path, filepath.FromSlash(f.RelativePath)))
 		if lf.Kind != "music" && f.Role == "main" && statErr == nil {
 			backfill := *backfillLeft > 0 && importer.NeedsFacts(f.MediaInfo)
-			info, changed := InspectLibraryVideo(lf.Path, f.RelativePath, f.MediaInfo, backfill, originals[f.VersionID])
-			replaced := changed && fileReplacedInPlace(f, info) || info != nil && namesOtherResolution(f, info)
-			if changed || replaced {
-				seen := f
-				seen.State = "present" // a missing file found again is marked present first
-				inspected = append(inspected, fileInspect{f: seen, info: info, replaced: replaced})
-				if backfill {
-					(*backfillLeft)--
+			// An unchanged file with nothing to put right needs no second look.
+			// The rest go through InspectLibraryVideo, which leaves alone what
+			// is not a Library file (a link while links are not followed).
+			if backfill || !videoFactsUnchanged(f.MediaInfo, fi) || namesOtherResolution(f, f.MediaInfo) {
+				info, changed := InspectLibraryVideo(lf.Path, f.RelativePath, f.MediaInfo, backfill, originals[f.VersionID])
+				replaced := changed && fileReplacedInPlace(f, info) || info != nil && namesOtherResolution(f, info)
+				if changed || replaced {
+					seen := f
+					seen.State = "present" // a missing file found again is marked present first
+					inspected = append(inspected, fileInspect{f: seen, info: info, replaced: replaced})
+					if backfill {
+						(*backfillLeft)--
+					}
 				}
 			}
 		}
