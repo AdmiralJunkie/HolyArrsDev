@@ -385,7 +385,7 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 			old, had := marks[id]
 			mk := cleanupMark{TitleID: id, RuleID: r.ID, Why: m.Why, Bytes: m.Bytes, MarkedAt: now, LeavesAt: now.AddDate(0, 0, r.GraceDays)}
 			if had {
-				mk.MarkedAt, mk.LeavesAt = old.MarkedAt, old.LeavesAt
+				mk.MarkedAt, mk.LeavesAt = old.MarkedAt, stillLeaves(old.MarkedAt, old.LeavesAt, r.GraceDays)
 			} else {
 				res.Marked++
 				newNames = append(newNames, m.Name)
@@ -410,6 +410,18 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 		return res, err
 	}
 	return res, nil
+}
+
+// stillLeaves is when something already on Leaving soon goes, now that its
+// rule waits graceDays: a longer wait (the rule was changed, or another rule
+// picks it now) counts from the day it was marked and moves it later. A
+// shorter one never moves it earlier: people were shown the first date, and
+// it could already be past, so the title would go with no warning.
+func stillLeaves(marked, leaves time.Time, graceDays int) time.Time {
+	if at := marked.AddDate(0, 0, graceDays); at.After(leaves) {
+		return at
+	}
+	return leaves
 }
 
 // removeDue deletes the marked titles whose wait is over, oldest first,
