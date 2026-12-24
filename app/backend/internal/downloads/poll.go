@@ -238,6 +238,14 @@ func (m *Manager) Interval(active int) time.Duration {
 	return 30 * time.Second
 }
 
+// healthEvery is how long to wait between two checks of every Downloader.
+func (m *Manager) healthEvery() time.Duration {
+	if m.HealthEvery > 0 {
+		return m.HealthEvery
+	}
+	return time.Minute
+}
+
 // Poke makes the sync loop run now.
 func (m *Manager) Poke() {
 	m.mu.Lock()
@@ -262,10 +270,7 @@ func (m *Manager) Run(ctx context.Context) {
 	}
 	w := m.wake
 	m.mu.Unlock()
-	every := m.HealthEvery
-	if every <= 0 {
-		every = time.Minute
-	}
+	every := m.healthEvery()
 	var changed <-chan struct{}
 	if m.Sync != nil {
 		changed = m.Sync.Changed()
