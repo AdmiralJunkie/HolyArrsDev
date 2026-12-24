@@ -35,6 +35,8 @@ type AskHandlers struct {
 	Progress func(ctx context.Context, downloadIDs []int64) (*domain.DownloadProgress, error)
 	// MusicError and ShowError answer the music and show refusals.
 	MusicError, ShowError func(w http.ResponseWriter, err error)
+
+	askBurstLimit webserver.MinuteLimit
 }
 
 // Routes registers the ask routes.
@@ -256,6 +258,11 @@ func (h *AskHandlers) answerAsk(w http.ResponseWriter, r *http.Request, code int
 }
 
 func (h *AskHandlers) makeAsk(w http.ResponseWriter, r *http.Request) {
+	if !h.askBurstLimit.Allow(strconv.FormatInt(h.Person(r).UserID, 10), 20, time.Now()) {
+		w.Header().Set("Retry-After", "60")
+		webserver.Fail(w, http.StatusTooManyRequests, "too many requests; try again in a minute")
+		return
+	}
 	var body struct {
 		ID      string `json:"id"`      // "tmdb:693134"; for a show also tvdb:, tvmaze:, imdb:; for an artist mbid:
 		Kind    string `json:"kind"`    // movie (default), show or artist
