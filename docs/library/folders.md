@@ -205,7 +205,7 @@ The check only looks. It lists files that are gone, files that are back, and tit
 - **Mark as missing** and **Mark as found** update the records, as a rescan does.
 - **Remove from Library** removes the titles you tick. No file on disk is deleted.
 
-If a drive or share is not mounted, mount it first and check again.
+If a drive or share is not mounted, mount it first and check again. A title that also has a file in another Library folder is listed for removal only when that folder can be read and is not empty, so a copy on a share that is not mounted keeps its title.
 
 </details>
 
