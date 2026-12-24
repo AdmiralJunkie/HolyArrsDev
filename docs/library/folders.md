@@ -26,6 +26,8 @@ To manage which titles appear on **Leaving soon**, search Settings for **Leaving
 
 A rule with **Show them as Leaving soon in Plex, Jellyfin and Emby** turned on puts a `Leaving soon` label on its titles in Plex and adds them to a `Leaving soon` collection in Jellyfin and Emby. HolyArrs takes off only what it put on. Both happen on the daily clean-up run, so a title you keep, or a rule you turn off, clears on the next run.
 
+**Never watched and added at least** counts from when the file arrived, not from when you added the title, so a movie that waited months for a download still gets its full time. A better copy of a movie starts the count again. A show counts from the oldest episode file it has, so new episodes do not start it again: a show nobody has watched can go while it is still airing. Select **Keep** on **Leaving soon** to stop that.
+
 A rule can also pick titles that are **In a media server collection named** what you type, such as `Ask for deletion`. Make that collection in Plex, Jellyfin, Emby or Silo and add movies or shows to it; anyone your server lets add to it can put a title up for deletion. The titles still wait on Leaving soon, go to Recently deleted, and follow every other limit. Taking a title out of the collection takes it off Leaving soon on the next run. While a media server cannot be read, its titles are held and nothing is deleted for them.
 
 :::tip
