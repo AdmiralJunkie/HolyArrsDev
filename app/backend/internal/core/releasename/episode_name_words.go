@@ -14,9 +14,12 @@ var nameWordTags = setOf("real", "proper", "trailer", "extras", "featurette", "f
 // the ones of nameWordTags that belong to the episode's name. The name ends
 // at the first tag. A word all in capitals is a tag, as scene names write
 // them ("REAL.READNFO", "Plan.A.PROPER"). A word after "a", "an" or "the" is
-// part of the name, and so is "real" or "trailer" before another plain word;
-// "proper" needs both. Any other is a tag ("S01E05.Extras.1080p"). A season
-// or a whole show (kind) names no episode, so all of its tags stay.
+// part of the name, and so is "real" before another plain word (not
+// "real.readnfo"); "proper" needs both. "trailer" is also part of it in
+// "Trailer Park" and "Trailer Trash", but not before any other word:
+// "Trailer.Hd" and "Trailer.Oficial" are real trailers, which must not pass
+// for the episode. Any other is a tag ("S01E05.Extras.1080p"). A season or a
+// whole show (kind) names no episode, so all of its tags stay.
 func dropNameWords(kind string, tags []string) []string {
 	if kind == KindSeasonPack || kind == KindMultiSeason || kind == KindComplete {
 		return tags
@@ -37,8 +40,10 @@ func dropNameWords(kind string, tags []string) []string {
 		switch t {
 		case "proper":
 			inName = after && before
-		case "real", "trailer":
-			inName = after || before
+		case "real":
+			inName = after || before && !slices.Contains([]string{"readnfo", "dirfix", "nfofix"}, strings.ToLower(tags[i+1]))
+		case "trailer":
+			inName = after || before && slices.Contains([]string{"park", "trash"}, strings.ToLower(tags[i+1]))
 		}
 		if allCaps(tag) || !inName {
 			return append(out, tags[i:]...)
