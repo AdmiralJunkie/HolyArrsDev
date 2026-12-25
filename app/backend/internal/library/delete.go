@@ -626,7 +626,7 @@ func (s *Service) CleanHolding(ctx context.Context, by domain.Actor) (int, error
 			}) {
 				continue
 			}
-			if day.Before(dayCutoff) {
+			if day.Before(dayCutoff) && s.bringBackHeld(ctx, lf, e.Name(), by) {
 				// The whole day is old enough: empty it as before.
 				if err := os.RemoveAll(filepath.Join(hold, e.Name())); err != nil {
 					return n, err
