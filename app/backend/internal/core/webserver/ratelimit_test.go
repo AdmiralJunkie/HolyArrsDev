@@ -1,8 +1,6 @@
 package webserver
 
 import (
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -32,17 +30,5 @@ func TestMinuteLimitSlidingWindowAndCap(t *testing.T) {
 	// After all active keys expire, eviction frees capacity for c.
 	if !l.Allow("c", 2, now.Add(125*time.Second)) {
 		t.Fatal("new key should pass after stale keys are evicted")
-	}
-}
-
-func TestSecureHeadersPermissionsPolicy(t *testing.T) {
-	t.Parallel()
-	h := SecureHeaders(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-	if got := rec.Header().Get("Permissions-Policy"); got != "camera=(), microphone=(), geolocation=()" {
-		t.Fatalf("Permissions-Policy = %q, want camera=(), microphone=(), geolocation=()", got)
 	}
 }

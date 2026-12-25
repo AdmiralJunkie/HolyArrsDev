@@ -36,8 +36,13 @@ type AskHandlers struct {
 	// MusicError and ShowError answer the music and show refusals.
 	MusicError, ShowError func(w http.ResponseWriter, err error)
 
-	askBurstLimit webserver.MinuteLimit
+	askBurstLimit webserver.MinuteLimit // each person's asks (asksPerMinute)
 }
+
+// asksPerMinute is how many asks one person may send in a minute. Requesting
+// everything on a page sends one ask per title, one after the other, so it is
+// far above what a page sends; it only slows a script gone wrong.
+const asksPerMinute = 120
 
 // Routes registers the ask routes.
 func (h *AskHandlers) Routes(m *http.ServeMux) {
@@ -258,9 +263,10 @@ func (h *AskHandlers) answerAsk(w http.ResponseWriter, r *http.Request, code int
 }
 
 func (h *AskHandlers) makeAsk(w http.ResponseWriter, r *http.Request) {
-	if !h.askBurstLimit.Allow(strconv.FormatInt(h.Person(r).UserID, 10), 20, time.Now()) {
+	// People who approve have no limit, as they have no weekly one.
+	if p := h.Person(r); !p.NoLimit && !h.askBurstLimit.Allow(strconv.FormatInt(p.UserID, 10), asksPerMinute, time.Now()) {
 		w.Header().Set("Retry-After", "60")
-		webserver.Fail(w, http.StatusTooManyRequests, "too many requests; try again in a minute")
+		webserver.Fail(w, http.StatusTooManyRequests, "too many tries; wait a minute and try again")
 		return
 	}
 	var body struct {

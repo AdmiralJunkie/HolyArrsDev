@@ -55,6 +55,16 @@ func newPackServer(t *testing.T) *packServer {
 	return ps
 }
 
+func (ps *packServer) fetches() int {
+	ps.mu.Lock()
+	defer ps.mu.Unlock()
+	n := 0
+	for _, h := range ps.hits {
+		n += h
+	}
+	return n
+}
+
 func (ps *packServer) set(name string, b []byte) {
 	ps.mu.Lock()
 	ps.files[name] = b
@@ -354,6 +364,14 @@ func TestLanguageHandlers(t *testing.T) {
 	w := do("GET", "/api/v1/languages/de/pack")
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"lang":"de"`) || w.Header().Get("ETag") == "" {
 		t.Fatalf("pack: %d %q %s", w.Code, w.Header().Get("ETag"), w.Body)
+	}
+	// Picking it again answers without fetching anything.
+	before := ps.fetches()
+	if w := do("POST", "/api/v1/languages/de"); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"code":"de"`) {
+		t.Fatalf("install again: %d %s", w.Code, w.Body)
+	}
+	if n := ps.fetches() - before; n != 0 {
+		t.Fatalf("installing a pack that is there fetched %d files", n)
 	}
 	if w := do("POST", "/api/v1/languages/xx"); w.Code != http.StatusNotFound {
 		t.Fatalf("unknown language: %d", w.Code)
