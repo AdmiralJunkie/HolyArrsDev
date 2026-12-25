@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Urraitheoirí"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: níos tapúla le leabharlanna móra, agus níos mó den aip i do theanga féin.** Tógann athscanadh, iompórtáil agus na socruithe i bhfad níos lú ama, téann comhaid a bhfuil ainm an tséasúir iontu in áit uimhreach chuig an eipeasóid cheart, agus is féidir leat an scannán, an clár nó an t-ealaíontóir a mheaitseáiltear le teideal a athrú. [Féach cad atá nua](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: fanann do chuid comhad slán, agus cúig theanga nua.** Má stoptar aistriú nó uasghrádú go cóip níos fearr leath bealaigh, ní chailleann tú comhad a thuilleadh. Comhaireann na rialacha "Gan feiceáil riamh" na laethanta ón lá a tháinig comhad isteach, agus tá Bealarúisis, Gaeilge, Lucsambuirgis, Máltais agus Nynorsk na hIorua ag an aip anois freisin. [Féach cad atá nua](https://holyarrs.com/whats-new/)
 
 > Gach póstaer, tréiléar agus scór i do HolyArrs, tagann sé ó fhreastalaí atá á rith agam féin agus a n-íocaim féin as, ionas go bhfanfaidh sé saor in aisce do chách. Má chuir HolyArrs beagán feabhais ar an oíche scannán agat, is iad na hurraitheoirí a choinníonn na soilse ar lasadh dúinn uile 💛
 >

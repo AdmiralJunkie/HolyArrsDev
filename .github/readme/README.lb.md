@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsoren"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: méi séier mat grousse Bibliothéiken, méi vun der App an denger Sprooch.** Nei Scannen, Importer an d'Astellunge brauche vill manner Zäit, Fichieren, déi eng Staffel beim Numm nennen, landen op der richteger Episod, an du kanns änneren, wéi engem Film, wéi enger Serie oder wéi engem Artist en Titel zougeuerdent ass. [Kuck, wat nei ass](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: deng Fichiere bleiwe sécher, a fënnef nei Sproochen.** Wann d'Réckelen oder den Ersatz duerch eng besser Kopie matzen ofbrécht, verléiers du kee Fichier méi. Reegele mat „Ni gekuckt“ zielen elo vun deem Dag un, op deem e Fichier ukomm ass, an d'App schwätzt elo och Belarussesch, Iresch, Lëtzebuergesch, Maltesesch an Nynorsk. [Kuck, wat nei ass](https://holyarrs.com/whats-new/)
 
 > All Poster, all Trailer an all Bewäertung an dengem HolyArrs kënnt vun engem Server, deen ech selwer bedreiwen a bezuelen, fir datt alles fir jidderee gratis bleift. Wann HolyArrs däi Filmowend e bësse besser gemaach huet, da suergt e Sponsor dofir, datt d'Luucht fir eis all net ausgeet 💛
 >
