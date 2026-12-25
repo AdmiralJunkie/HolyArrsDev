@@ -30,6 +30,8 @@ When you raise a rule's **Days on Leaving soon before it is deleted**, the title
 
 A rule can also pick titles that are **In a media server collection named** what you type, such as `Ask for deletion`. Make that collection in Plex, Jellyfin, Emby or Silo and add movies or shows to it; anyone your server lets add to it can put a title up for deletion. The titles still wait on Leaving soon, go to Recently deleted, and follow every other limit. Taking a title out of the collection takes it off Leaving soon on the next run. While a media server cannot be read, its titles are held and nothing is deleted for them.
 
+**Never watched and added at least** counts from when the file arrived, not from when you added the title, so a movie that waited months for a download still gets its full time. A better copy of a movie starts the count again. A show counts from the oldest episode file it has, so new episodes do not start it again: a show nobody has watched can go while it is still airing. Select **Keep** on **Leaving soon** to stop that.
+
 :::tip
 For instant moves, keep downloads and media under one shared parent folder on one disk, such as `/data/downloads` and `/data/media/movies`. Separate `/movies`, `/tv`, `/music` and `/downloads` mounts make every import a full copy. The layout is in [Folders and hardlinks](../start/folders.md). To switch an existing setup, see [Move to one data folder](move-to-one-folder.md).
 :::

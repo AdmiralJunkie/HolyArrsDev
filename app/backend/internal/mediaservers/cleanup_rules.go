@@ -89,7 +89,9 @@ type CleanupConditions struct {
 	FinishedBy *FinishedBy `json:"finished_by,omitempty"`
 	// LastWatchedDays: somebody watched it, last at least this many days ago.
 	LastWatchedDays *int `json:"last_watched_days,omitempty"`
-	// AddedUnwatchedDays: added at least this many days ago and never watched.
+	// AddedUnwatchedDays: never watched, and its file (a show's first episode
+	// file) arrived at least this many days ago; time spent waiting for a
+	// file does not count.
 	AddedUnwatchedDays *int `json:"added_unwatched_days,omitempty"`
 	// AskedBy: one of these people asked for it.
 	AskedBy []int64 `json:"asked_by,omitempty"`
