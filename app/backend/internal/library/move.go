@@ -1,7 +1,6 @@
 package library
 
 import (
-	"cmp"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -31,6 +30,7 @@ type MoveStep struct {
 	From   string `json:"from"`
 	To     string `json:"to"`
 	size   int64  // as the Library knows it
+	held   bool   // a Recently deleted copy, or a subtitle kept with it
 }
 
 // MovePlan is the dry run of moving a Version to another Library folder.
@@ -48,6 +48,8 @@ type MovePlan struct {
 	// into one that is not.
 	ToFolderName     string `json:"to_folder_name"`
 	fromRoot, toRoot string
+	toID             int64 // the new Library folder
+	heldOnly         bool  // from Edit: a title with no files left, whose folder stays as it is
 }
 
 // folderKindOf is the Library folder kind a Title kind lives in, with the
@@ -97,7 +99,7 @@ func PlanMove(ctx context.Context, db database.Querier, lister database.Lister, 
 			return nil, err
 		}
 		p := MovePlan{VersionID: v.ID, FromDir: from, ToDir: filepath.Join(to.Path, filepath.FromSlash(folder)), ToFolderName: folder, Steps: []MoveStep{},
-			fromRoot: fromLib.Path, toRoot: to.Path}
+			fromRoot: fromLib.Path, toRoot: to.Path, toID: to.ID}
 		if fromLib.LookOnly {
 			p.Blocked = mediafiles.ErrLookOnly.Error()
 			out = append(out, p)
@@ -157,6 +159,7 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 	titleID := r.Job.Subject.ID
 	fid, _ := r.Job.Params["library_folder_id"].(float64)
 	apply, _ := r.Job.Params["apply"].(bool)
+	heldOnly, _ := r.Job.Params["held_only"].(bool)
 	if apply {
 		// The real move takes the file lock before it reads the plan, as
 		// imports, renames and deletes do. Without it an upgrade could set
@@ -215,41 +218,51 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 	done := context.WithoutCancel(ctx)
 	moved, others, missing, left := 0, 0, 0, []string{}
 	for _, p := range plans {
+		p.heldOnly = heldOnly
 		d, err := s.lookAhead(ctx, p, before)
-		if errors.As(err, &jobError{}) {
+		if errors.As(err, &jobError{}) && !d.stuck {
 			_ = r.SaveResult(done, map[string]any{}) // refused, and all is back
 		}
 		if err != nil {
 			return wait(err)
 		}
 		missing += d.missing
+		folder := madeFolder(p, d)
 		undo := func(err error) error {
-			away := titleThere(p.ToDir) // the new drive went away: the notes keep others out of its folder
+			away := titleThere(folder) // the new drive went away: the notes keep others out of its folder
 			err = d.undo(p, err)
-			if away == nil {
+			if away == nil && !d.stuck {
 				_ = r.SaveResult(done, map[string]any{})
 			}
 			return err
 		}
 		// The queue writes the Job's row again for each file, so the Steps
 		// follow once they are over.
-		notes := moveNotes{Plan: p, FromRoot: p.fromRoot, ToRoot: p.toRoot, There: d.there}
+		notes := moveNotes{Plan: p, FromRoot: p.fromRoot, ToRoot: p.toRoot, There: d.there, Held: d.held, HeldThere: d.heldThere}
 		notes.Plan.Steps = nil
-		if len(p.Steps) > 0 { // a title without files gets no folder
-			if err := os.MkdirAll(p.ToDir, 0o777); err != nil {
+		if len(p.Steps) == 0 && len(d.held) > 0 {
+			notes.Made = folder
+		}
+		if len(p.Steps)+len(d.held) > 0 { // a title without files gets no folder
+			if err := os.MkdirAll(folder, 0o777); err != nil {
 				return undo(err)
 			}
 			_ = r.SaveResult(done, notes.result())
 		}
-		for _, st := range p.Steps {
+		// The title's Recently deleted copies go along: the Library looks for
+		// them in the holding folder of the Library folder the title is in.
+		for _, st := range slices.Concat(p.Steps, d.place) {
 			if r.Stopping() {
 				return ctx.Err() // the Job runs again after the start and goes on from here
 			}
-			if !importer.InsideReal(p.fromRoot, st.From) || !importer.InsideReal(p.toRoot, st.To) {
+			if !st.inside(p) {
 				return undo(jobError{code: "blocked", msg: "a link leads a File outside its Library folder"})
 			}
 			if err := d.put(st); err != nil {
 				return undo(fmt.Errorf("moving %s: %w", st.From, err))
+			}
+			if st.held {
+				continue
 			}
 			moved++
 			_ = r.Progress(done, float64(moved)/float64(max(files, 1)), "moved "+filepath.Base(st.To))
@@ -257,7 +270,8 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 		if err := d.ready(); err != nil {
 			return undo(err)
 		}
-		if notes.Plan.Steps = p.Steps; len(p.Steps) > 0 {
+		notes.Over = true
+		if notes.Plan.Steps = p.Steps; len(p.Steps)+len(d.held) > 0 {
 			_ = r.SaveResult(done, notes.result())
 		}
 		err = s.Store.Write(done, func(tx *sql.Tx) error {
@@ -282,21 +296,30 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 		if err != nil {
 			return undo(err)
 		}
-		o, l := clearOld(p, d.finish(), false)
+		stay := d.finish()
+		clearHeld(p.fromRoot, d.held)
+		if heldOnly {
+			left = append(left, stay...)
+			continue
+		}
+		o, l := clearOld(p, stay, false)
 		others, left = others+o, append(left, l...)
 	}
 	if len(plans) == 0 {
 		// Already there: nothing to do, or a try that was cut off after the
 		// Library was written left the old folder to clear.
-		if before == nil || len(before.Plan.Steps) == 0 {
+		if before == nil || len(before.Plan.Steps) == 0 && !before.Over {
 			r.SetResult(map[string]any{"dry_run": false, "plans": plans, "files": 0, "other_files": 0, "left": left})
 			return nil
 		}
-		if err := cmp.Or(driveThere(before.Plan.fromRoot), titleThere(before.Plan.ToDir)); err != nil {
+		if err := before.clearThere(); err != nil {
 			return wait(err)
 		}
 		moved = len(before.Plan.Steps)
-		others, left = clearOld(before.Plan, left, true)
+		if !heldOnly {
+			others, left = clearOld(before.Plan, left, true)
+		}
+		clearHeld(before.Plan.fromRoot, before.Held)
 	}
 	summary := fmt.Sprintf("Moved %d files to Library folder %s", moved, lf.Label)
 	if len(left) > 0 {

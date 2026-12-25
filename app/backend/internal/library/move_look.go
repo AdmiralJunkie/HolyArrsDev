@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
@@ -22,26 +23,46 @@ import (
 func (s *Service) lookAhead(ctx context.Context, p MovePlan, before *moveNotes) (*placed, error) {
 	d := &placed{}
 	refuse := func(format string, args ...any) (*placed, error) {
-		return nil, d.undo(p, jobError{code: "blocked", msg: fmt.Sprintf(format, args...), final: true})
+		return d, d.undo(p, jobError{code: "blocked", msg: fmt.Sprintf(format, args...), final: true})
 	}
 	if onePlace(p.fromRoot, p.toRoot) { // asked before again is set: undo would take the only files for copies
 		return refuse("%s and %s are one and the same place, so nothing was moved", p.fromRoot, p.toRoot)
 	}
 	if before != nil && before.Plan.VersionID == p.VersionID {
-		d.again, d.there = true, before.There
+		d.again, d.there, d.heldThere = true, before.There, before.HeldThere
 		// The PC may have gone down too, and a drive can be late. The title's
 		// new folder was made before the first file.
-		if err := cmp.Or(driveThere(p.fromRoot), driveThere(p.toRoot), titleThere(p.ToDir)); err != nil {
+		if err := before.drivesThere(); err != nil {
 			return nil, err
 		}
 	}
+	// What an earlier try moved is found first: all of it goes back on a refusal.
+	for _, st := range p.Steps {
+		if st.movedBefore() {
+			d.gone = append(d.gone, st)
+		}
+	}
+	conflict, err := s.lookAtHeld(ctx, p, d, before)
+	if err != nil {
+		return nil, err
+	}
+	if p.heldOnly && len(p.Steps) > 0 {
+		return refuse("the title got files after its folder was changed; move it again")
+	}
+	if conflict != "" {
+		return refuse("%s", conflict)
+	}
 	var need int64
+	for _, st := range d.place {
+		if _, err := os.Lstat(st.To); errors.Is(err, fs.ErrNotExist) {
+			need += st.size
+		}
+	}
 	probed := ""
 	for _, st := range p.Steps {
 		src, err := os.Lstat(st.From)
 		if err != nil {
 			if st.movedBefore() {
-				d.gone = append(d.gone, st)
 				continue
 			}
 			if err := driveThere(p.fromRoot); err != nil {
@@ -74,14 +95,13 @@ func (s *Service) lookAhead(ctx context.Context, p MovePlan, before *moveNotes) 
 			}
 		}
 	}
-	var err error
 	if d.missing, err = mediafiles.VersionMissingCount(ctx, s.Store.Read(), p.VersionID); err != nil {
 		return nil, err
 	}
 	if d.missing == 0 {
 		// Every File is accounted for, so half a copy here is no File's last one.
 		swept := ""
-		for _, st := range p.Steps {
+		for _, st := range slices.Concat(p.Steps, d.held) {
 			if dir := filepath.Dir(st.To); dir != swept {
 				swept = dir
 				importer.SweepStaleParts(dir)
@@ -96,7 +116,7 @@ func (s *Service) lookAhead(ctx context.Context, p MovePlan, before *moveNotes) 
 		return refuse("not enough free space in %s: the files need %d MB and %d MB must stay free, only %d MB are free",
 			p.toRoot, need>>20, importer.MinFreeSpace>>20, freeSpace(p.toRoot)>>20)
 	}
-	d.gone = nil // put counts them itself
+	d.gone = slices.DeleteFunc(d.gone, func(st MoveStep) bool { return !st.held }) // put counts the Files itself
 	return d, nil
 }
 
