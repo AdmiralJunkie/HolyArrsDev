@@ -23,12 +23,15 @@ func TitlesWithoutFiles(ctx context.Context, db database.Querier, folderID int64
 }
 
 // FilePlace is where one File should be on disk.
-type FilePlace struct{ Title, Root, Path string }
+type FilePlace struct {
+	Title, Root, Path string
+	FolderID          int64
+}
 
 // TitleFilePlaces are where a title's present and missing Files should be,
 // in every Library folder.
 func TitleFilePlaces(ctx context.Context, db database.Lister, titleID int64) ([]FilePlace, error) {
-	rows, err := db.QueryContext(ctx, `SELECT t.name, l.path, f.relative_path FROM files f
+	rows, err := db.QueryContext(ctx, `SELECT t.name, l.path, f.relative_path, l.id FROM files f
 		JOIN versions v ON v.id = f.version_id JOIN titles t ON t.id = v.title_id JOIN library_folders l ON l.id = v.library_folder_id
 		WHERE t.id = ? AND f.state IN ('present', 'missing')`, titleID)
 	if err != nil {
@@ -38,7 +41,7 @@ func TitleFilePlaces(ctx context.Context, db database.Lister, titleID int64) ([]
 	var out []FilePlace
 	for rows.Next() {
 		var p FilePlace
-		if err := rows.Scan(&p.Title, &p.Root, &p.Path); err != nil {
+		if err := rows.Scan(&p.Title, &p.Root, &p.Path, &p.FolderID); err != nil {
 			return nil, err
 		}
 		out = append(out, p)

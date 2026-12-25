@@ -9,6 +9,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -35,8 +36,8 @@ type DiskReport struct {
 	FolderID int64 `json:"folder_id"`
 	// Reason is why the folder cannot be read; nothing is compared then.
 	Reason string `json:"reason,omitempty"`
-	// Empty: the folder holds nothing although files are known in it, as
-	// after a dropped mount.
+	// Empty: the folder holds nothing (or only HolyArrs's own folders)
+	// although files are known in it, as after a dropped mount.
 	Empty bool `json:"empty"`
 	// MostlyGone: most known files are gone at once, as when a share drops
 	// but leaves something behind. A rescan marks none missing then.
@@ -143,6 +144,11 @@ func (s *Service) CheckDisk(ctx context.Context, folderID int64) (DiskReport, er
 	}
 	switch unreachable(lf.Path, len(files)) {
 	case "":
+		there, err := folderThere(ctx, db, lf)
+		if err != nil {
+			return r, err
+		}
+		r.Empty = !there
 	case "the folder is empty":
 		r.Empty = true
 	default:
@@ -220,7 +226,7 @@ func (s *Service) CheckDisk(ctx context.Context, folderID int64) (DiskReport, er
 	r.MostlyGone = !r.Empty && mostlyGone(r.GoneN, present)
 	r.StillMostlyGone = !r.Empty && mostlyGone(offDisk, r.Checked-r.Unread)
 	for _, id := range lost {
-		name, n, err := s.titleOffDisk(ctx, id, dirs)
+		name, n, err := s.titleOffDisk(ctx, id, lf.ID, dirs)
 		if err != nil {
 			return r, err
 		}
@@ -235,9 +241,23 @@ func (s *Service) CheckDisk(ctx context.Context, folderID int64) (DiskReport, er
 	return r, nil
 }
 
+// folderThere is importer.FolderThere as yes or no; an error is a failed read
+// of the database.
+func folderThere(ctx context.Context, db database.Querier, lf mediafiles.LibraryFolder) (bool, error) {
+	err := importer.FolderThere(ctx, db, lf)
+	if errors.Is(err, importer.ErrFolderNotThere) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // titleOffDisk gives a title's name and File record count when every one of
 // its files, in every Library folder, is certainly not on disk; 0 otherwise.
-func (s *Service) titleOffDisk(ctx context.Context, titleID int64, dirs map[string][]os.DirEntry) (string, int, error) {
+// The owner confirms that the checked folder is mounted, and only that one:
+// another folder that is empty, or looks like a share that is not mounted,
+// says nothing about the files in it, so a title with a file there stays.
+// It looks at shares that may hang, so never call it with a lock held.
+func (s *Service) titleOffDisk(ctx context.Context, titleID, checkedID int64, dirs map[string][]os.DirEntry) (string, int, error) {
 	places, err := mediafiles.TitleFilePlaces(ctx, s.Store.Read(), titleID)
 	if err != nil || len(places) == 0 {
 		return "", 0, err
@@ -246,7 +266,13 @@ func (s *Service) titleOffDisk(ctx context.Context, titleID int64, dirs map[stri
 	for _, p := range places {
 		ok, seen := readable[p.Root]
 		if !seen {
-			ok = unreachable(p.Root, 0) == ""
+			if p.FolderID == checkedID {
+				ok = unreachable(p.Root, 0) == ""
+			} else if ok = unreachable(p.Root, 1) == ""; ok {
+				if ok, err = folderThere(ctx, s.Store.Read(), mediafiles.LibraryFolder{ID: p.FolderID, Path: p.Root}); err != nil {
+					return "", 0, err
+				}
+			}
 			readable[p.Root] = ok
 		}
 		if !ok || lookOnDisk(p.Root, p.Path, dirs) != diskGone {
@@ -297,7 +323,11 @@ func (s *Service) FixDisk(ctx context.Context, folderID int64, fix DiskFix, by d
 			}
 		}
 	}
-	risky := why == "the folder is empty" || mostlyGone(gone, present)
+	there, err := folderThere(ctx, db, lf)
+	if err != nil {
+		return res, err
+	}
+	risky := why == "the folder is empty" || !there || mostlyGone(gone, present)
 	// Files marked missing while a drive was away count here too: looking for
 	// them again would download all of them.
 	riskyAgain := len(fix.LookAgain) > 0 && (risky || mostlyGone(offDisk, len(files)))
@@ -367,7 +397,7 @@ func (s *Service) FixDisk(ctx context.Context, folderID int64, fix DiskFix, by d
 		for _, p := range places {
 			here = here || p.Root == lf.Path
 		}
-		_, n, err := s.titleOffDisk(ctx, id, map[string][]os.DirEntry{})
+		_, n, err := s.titleOffDisk(ctx, id, lf.ID, map[string][]os.DirEntry{})
 		if err != nil {
 			return res, err
 		}
