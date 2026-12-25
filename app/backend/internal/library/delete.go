@@ -592,6 +592,13 @@ func (s *Service) CleanHolding(ctx context.Context, by domain.Actor) (int, error
 		if importer.FolderThere(ctx, db, lf) != nil {
 			continue
 		}
+		// A copy that a move put here is no row's of this folder until the
+		// Library follows, not even one to keep.
+		if busy, err := s.movesInto(ctx, lf.Path); err != nil {
+			return n, err
+		} else if busy {
+			continue
+		}
 		ents, err := os.ReadDir(hold)
 		if err != nil {
 			continue

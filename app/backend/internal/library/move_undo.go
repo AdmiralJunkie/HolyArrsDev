@@ -3,6 +3,7 @@ package library
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 )
 
@@ -12,9 +13,19 @@ import (
 // failed, with any File that could not go back named after it.
 func undoMove(p MovePlan, done []MoveStep, err error) error {
 	var stuck []string
-	why := unreachable(p.FromDir, len(p.Steps)-len(done)) // the title's old folder stays until the Library follows
+	known := len(p.Steps)
+	for _, st := range done {
+		if !st.held {
+			known--
+		}
+	}
+	gone := unreachable(p.FromDir, known) // the title's old folder stays until the Library follows
 	for i := len(done) - 1; i >= 0; i-- {
 		var back error
+		why := gone
+		if done[i].held { // its folder is another one, which stays as long
+			why = unreachable(filepath.Dir(done[i].From), 0)
+		}
 		if why != "" {
 			// Its drive is gone: a file put back now would be hidden under it.
 			back = errors.New(why)

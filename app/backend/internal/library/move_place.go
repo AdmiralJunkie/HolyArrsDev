@@ -22,15 +22,26 @@ type placed struct {
 	gone  []MoveStep // the old file is gone: renamed on a disk without hard links, or moved by an earlier try
 	again bool       // an earlier try was cut off, so files it made can be there
 	there []int64    // the Files that were at their new place before the Job
+	held  []MoveStep // the title's Recently deleted copies, which go along after its Files
+	place []MoveStep // those of held that are not over yet
+	// heldThere are the new places of held copies that were taken before the
+	// Job. A video and its subtitles are one File, so its id does not tell.
+	heldThere []string
 	// tight is one disk behind two mounts without room for the title twice:
 	// there each old file goes as soon as its new one is complete.
 	tight   bool
-	missing int // how many Files a scan calls missing
+	missing int  // how many Files a scan calls missing
+	stuck   bool // undo left a file in the new folder
 }
 
 // mine says the Job itself makes the new file, in this try or the one that was
 // cut off. Only those are ever taken away again.
-func (d *placed) mine(st MoveStep) bool { return !slices.Contains(d.there, st.FileID) }
+func (d *placed) mine(st MoveStep) bool {
+	if st.held {
+		return !slices.Contains(d.heldThere, st.To)
+	}
+	return !slices.Contains(d.there, st.FileID)
+}
 
 // twoPlaces is a file at its new place whose old one is still there.
 type twoPlaces struct {
@@ -102,12 +113,19 @@ func (d *placed) undo(p MovePlan, why error) error {
 			_ = os.Remove(f.To)
 		}
 	}
-	for _, st := range p.Steps {
+	for _, st := range slices.Concat(p.Steps, d.held) {
 		if d.again && d.mine(st) && st.twice() {
 			_ = os.Remove(st.To) // from the try that was cut off
 		}
 	}
 	err := undoMove(p, d.gone, why)
+	for _, st := range d.held {
+		removeEmptyHolding(p.toRoot, st.To)
+	}
+	d.stuck = apart > 0 || slices.ContainsFunc(d.gone, func(st MoveStep) bool {
+		_, err := os.Lstat(st.From)
+		return err != nil
+	})
 	if apart > 0 {
 		err = fmt.Errorf("%w; the old folder cannot be reached, so %d copied files stay in %s", err, apart, p.ToDir)
 	}
@@ -217,6 +235,11 @@ type moveNotes struct {
 	FromRoot string   `json:"from"` // the two Library folders
 	ToRoot   string   `json:"to"`
 	There    []int64  `json:"already"` // as in placed
+	// Held are the Recently deleted copies that go along, HeldThere is as in placed.
+	Held      []MoveStep `json:"held,omitempty"`
+	HeldThere []string   `json:"held_already,omitempty"`
+	Made      string     `json:"made,omitempty"` // the folder made first, when only held copies go
+	Over      bool       `json:"over,omitempty"` // every file is over, the held ones too
 }
 
 func (n moveNotes) result() map[string]any { return map[string]any{"notes": n} }
@@ -230,5 +253,8 @@ func readNotes(saved map[string]any) *moveNotes {
 		return nil
 	}
 	r.Notes.Plan.fromRoot, r.Notes.Plan.toRoot = r.Notes.FromRoot, r.Notes.ToRoot
+	for i := range r.Notes.Held {
+		r.Notes.Held[i].held = true
+	}
 	return r.Notes
 }
