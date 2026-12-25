@@ -192,12 +192,12 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 	}
 	moved, others, left := 0, 0, []string{}
 	for _, p := range plans {
-		for _, st := range p.Steps {
+		for i, st := range p.Steps {
 			if !importer.InsideReal(p.fromRoot, st.From) || !importer.InsideReal(p.toRoot, st.To) {
-				return jobError{code: "blocked", msg: "a link leads a File outside its Library folder"}
+				return undoMove(p, p.Steps[:i], jobError{code: "blocked", msg: "a link leads a File outside its Library folder"})
 			}
 			if err := moveFile(st.From, st.To); err != nil {
-				return fmt.Errorf("moving %s: %w", st.From, err)
+				return undoMove(p, p.Steps[:i], fmt.Errorf("moving %s: %w", st.From, err))
 			}
 			moved++
 			_ = r.Progress(ctx, float64(moved)/float64(max(files, 1)), "moved "+filepath.Base(st.To))
@@ -222,7 +222,7 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 			return nil
 		})
 		if err != nil {
-			return err
+			return undoMove(p, p.Steps, err)
 		}
 		if p.FromDir != p.fromRoot {
 			if p.ToFolderName != "" {
