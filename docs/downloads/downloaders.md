@@ -108,7 +108,8 @@ HolyArrs files its downloads under this category and only follows that category.
 |---|---|
 | qBittorrent | Made for you if missing |
 | SABnzbd | Must exist first, under Config > Categories |
-| Transmission, Deluge | Stored as a label |
+| Transmission | Stored as a label |
+| Deluge | Stored as a label, in lower case. In HolyArrs, use only lower-case letters a to z, digits, `-`, `_` and `.` |
 | rTorrent | Stored as the label in `d.custom1`, shown in ruTorrent's Label column |
 | aria2 | A folder, not a label: aria2's download folder plus the category. Two apps that use the same folder name share those downloads |
 | NZBGet | Sent as the download category |
