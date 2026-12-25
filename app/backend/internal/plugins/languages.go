@@ -60,6 +60,7 @@ type Languages struct {
 	// not installed yet; sizesAt is when they were last fetched.
 	sizes   map[string]int64
 	sizesAt time.Time
+	plain   plainPacks
 }
 
 type langFail struct {
@@ -507,7 +508,7 @@ func (l *Languages) Pack(code string) ([]byte, string, error) {
 		}
 		s := sha256.Sum256(packed)
 		if hex.EncodeToString(s[:]) == p.SHA256 {
-			plain, err := unpackPack(packed)
+			plain, err := l.plain.get(p.SHA256, packed)
 			if err != nil {
 				return nil, "", err
 			}
