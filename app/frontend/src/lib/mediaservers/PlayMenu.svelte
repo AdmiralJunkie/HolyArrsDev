@@ -211,7 +211,7 @@
 <style>
 	/* The Follow button's look (upstream ActionButton): frosted, see-through, white words; split in two when it has a menu. */
 	/* The theme's button corners (--r-btn), like the hero's other buttons since 1.4.5, not a pill. */
-	.play-menu { display: inline-flex; align-items: stretch; height: 44px; border-radius: var(--r-btn); border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); color: #fff; backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%); transition: border-color var(--dur-fast) var(--ease-out); }
+	.play-menu { display: inline-flex; align-items: stretch; height: 44px; border-radius: var(--r-btn); border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); color: #fff; -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); transition: border-color var(--dur-fast) var(--ease-out); }
 	.play-menu:hover { border-color: rgb(255 255 255 / 34%); }
 	.main, .arrow { display: inline-flex; align-items: center; color: inherit; cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
 	.main { gap: 8px; padding: 0 20px 0 16px; border-radius: var(--r-btn); font: 600 15px/1 var(--font-ui); letter-spacing: -0.005em; white-space: nowrap; }

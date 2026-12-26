@@ -61,7 +61,7 @@ doesn't have stay plain metadata cards. -->
 	.ecp { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; padding: 0; border: 0; border-radius: inherit; background: none; color: #fff; cursor: pointer; font: 600 12.5px/1 var(--font-ui); text-align: left; }
 	.band { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(to top, rgb(0 0 0 / 78%), rgb(0 0 0 / 0%)); }
 	.act { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 52px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgb(0 0 0 / 50%); }
-	.glyph { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; background: rgb(0 0 0 / 45%); border: 1px solid rgb(255 255 255 / 35%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform var(--dur) var(--ease-spring), background var(--dur-fast) var(--ease-out); }
+	.glyph { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; background: rgb(0 0 0 / 45%); border: 1px solid rgb(255 255 255 / 35%); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: transform var(--dur) var(--ease-spring), background var(--dur-fast) var(--ease-out); }
 	.glyph :global(svg) { display: block; }
 	/* The logo sits as a block so no text line pushes it off centre. */
 	.logo { position: absolute; right: 10px; bottom: 15px; display: flex; }
