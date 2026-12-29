@@ -348,7 +348,8 @@
 			</div>
 		{/if}
 	</div>
-	{#if hasLinkWay || myLinks.length || plexMine?.linked || (plexMine && session.s.hasPassword) || mediaServers.length || mediaLinks.length}
+	<!-- A password is all linking Plex needs, so that row shows from the first frame instead of after the Plex lookup. -->
+	{#if hasLinkWay || myLinks.length || plexMine?.linked || session.s.hasPassword || mediaServers.length || mediaLinks.length}
 		<div class="srow" id="linked-me">
 			<div class="txt"><span class="label">{t('accounts.security.linked')}</span><span class="hint" title={t('accounts.security.matched')}>{t('accounts.security.matched')}</span></div>
 			<div class="ctl">{#if !linkOpen && !mediaOpen && (hasLinkWay || session.s.hasPassword || mediaServers.length)}<Button variant="secondary" type="button" onclick={() => (linkOpen = true)} data-testid="link-sign-in">{t('accounts.security.link')}</Button>{/if}</div>

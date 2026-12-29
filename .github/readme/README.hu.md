@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.15: biztonságban a fájljai, és öt új nyelv.** Ha egy áthelyezés vagy egy jobb példányra való csere félbeszakad, többé nem vész el fájl. A „Soha nem nézve” szabályok a fájl érkezésének napjától számolnak, és az alkalmazás mostantól belaruszul, írül, luxemburgiul, máltaiul és norvégül (nynorsk) is tud. [Újdonságok](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.24: a sorozatok többé nem keverednek össze más sorozatokkal.** Egy másolt ID-szám többé nem veszi kölcsön egy másik sorozat nevét, az E01-E16 típusú évadcsomagok minden epizódot számolnak, a várakozó letöltés pedig megmondja, miért. [Újdonságok](https://holyarrs.com/whats-new/)
 
 > A HolyArrsodban minden poszter, trailer és értékelés egy általam üzemeltetett és fizetett szerverről jön, hogy mindenkinek ingyenes maradhasson. Ha a HolyArrs egy kicsit jobbá tette a filmes estédet, egy szponzoráció mindannyiunk számára életben tartja a projektet 💛
 >

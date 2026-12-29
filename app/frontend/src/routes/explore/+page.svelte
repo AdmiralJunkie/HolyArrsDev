@@ -265,6 +265,9 @@
 		get genreOn() {
 			return genreView.genreOn;
 		},
+		get titlesLoaded() {
+			return loaded;
+		},
 	};
 	const bannerView = createExploreBanner(bannerViewCtx);
 	// Hero badges: why the featured title shows (New season, Picked for you).
@@ -587,14 +590,16 @@
 				<ExploreHero kind={h.kind === 'show' ? 'show' : 'movie'} tmdb={cardTmdb(h)} title={h.name} href={cardHref(h)} backdrop={h.wide ?? h.image} poster={h.image} vtName={h.vtName} subtitle={h.year ? (h.kind === 'show' ? t('discover.explore.yearShow', { year: h.year }) : t('discover.explore.yearMovie', { year: h.year })) : h.subtitle} settled={headLoaded && !busy}>
 					{#snippet action()}{@render heroAction(h)}{/snippet}
 					{#snippet badge()}
-						{@const why = whyShown({ kind: h.kind, tmdb: cardTmdb(h) ?? '', genres: heroGenres[`${h.kind}:${cardTmdb(h)}`], fresh: h.fresh }, { taste })}
-						{#if why.length}<ul class="why" aria-label={t('discover.explore.whyItIsFeatured')}>{#each why as w (w.kind)}<li class="why-{w.kind}">{w.text}</li>{/each}</ul>{/if}
+						{@const why = whyShown({ kind: h.kind, tmdb: cardTmdb(h) ?? '', genres: heroGenres[`${h.kind}:${h.ref?.slice(5)}`], fresh: h.fresh }, { taste })}
+						<div class="why-line">{#if why.length}<ul class="why" aria-label={t('discover.explore.whyItIsFeatured')}>{#each why as w (w.kind)}<li class="why-{w.kind}">{w.text}</li>{/each}</ul>{/if}</div>
 					{/snippet}
 				</ExploreHero>
 			{:else if heroWait && !genreView.genreOn}
 				<div class="hero-wait" data-testid="hero-placeholder" aria-hidden="true"><Skeleton shape="block" /></div>
 			{/if}
 			{#if bannerView.bannerOn && bannerView.favourite}
+				{@const waiting = bannerView.bannerPending && bannerView.bannerPicks.length === 0}
+				<div class="genre-banner" class:waiting>
 				<GenreBanner
 					layout={bannerView.bannerLayout === 2 ? 2 : 1}
 					name={t('discover.explore.yourName', { name: bannerView.favourite.name })}
@@ -605,6 +610,7 @@
 					art={bannerView.bannerPicks.map((c) => c.wide ?? c.image ?? '').filter(Boolean)}
 				>
 					{#snippet picks()}
+						{#if waiting}{#each Array.from({ length: 7 }, (_, i) => i) as i (i)}<div><SkCard /></div>{/each}{/if}
 						{#each bannerView.bannerPicks as c (c.key)}
 							{@const act = cardAction(c, { manage, ask: mayAsk })}
 							<PosterCard title={c.name} href={cardHref(c)} image={c.image} kind={c.kind} subtitle={c.subtitle} badges={c.badges} typed row="banner" fresh={c.fresh} actionOnHover vtName={undefined}
@@ -616,6 +622,13 @@
 						{/each}
 					{/snippet}
 				</GenreBanner>
+				</div>
+			{:else if bannerView.bannerHold}
+				<div class="genre-banner waiting hold" aria-hidden="true" inert data-testid="genre-banner-hold">
+					<GenreBanner layout={2} name={t('discover.explore.yourName', { name: bannerView.bannerName || t('discover.explore.movies') })} eyebrow={t('discover.explore.pickedFromYourLibrary')} line={t('discover.explore.librarySoFar', { have: 0, more: 0 })} href={to('/explore')} art={[]}>
+						{#snippet picks()}{#each Array.from({ length: 7 }, (_, i) => i) as i (i)}<div><SkCard /></div>{/each}{/snippet}
+					</GenreBanner>
+				</div>
 			{/if}
 			{#if !genreView.genreOn && stripView.strip.length}<CategoryStrip tiles={stripView.strip} {type} onopen={stripView.stripOpened} />{/if}
 			{#each rows as row, ri (row.id)}
@@ -710,8 +723,11 @@
 	.pick-sk { --poster-ratio: 1; }
 	.sentinel { height: 1px; }
 	/* Hero badges, next to the facts line: small glass pills. */
+	/* The reasons arrive after the hero: their line is there from the start, so the title and buttons never move. */
+	.why-line { min-height: calc(var(--pill-h) + 8px); }
+	@media (max-width: 767px) { .why-line { flex-basis: 100%; } }
 	.why { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-	.why li { font: 600 12px/1 var(--font-ui); letter-spacing: .02em; padding: 6px 10px; border-radius: var(--r-pill); color: #fff; background: rgb(255 255 255 / 14%); border: 1px solid rgb(255 255 255 / 22%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+	.why li { display: inline-flex; align-items: center; color: #fff; background: rgb(255 255 255 / 14%); border: 1px solid rgb(255 255 255 / 22%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	:global(html[data-look='minimal']) .why li { -webkit-backdrop-filter: none; backdrop-filter: none; }
 	.row-wrap { display: contents; }
 	/* Wide title rows sit almost edge to edge: about 279px cards at a 1536px window with a 5px gap. */

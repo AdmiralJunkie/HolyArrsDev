@@ -7,6 +7,7 @@ export { ownsKind } from './owned-libraries.ts';
 export { default as TautulliImport } from './TautulliImport.svelte';
 export { default as PlexPlayback } from './PlexPlayback.svelte';
 export { monitorsPlayback, playbackSources, setPlaybackSources, forgetPlaybackSources, refreshPlaybackSources } from './playback-sources.svelte.ts';
+export { serverKindGroups, blankServer } from './server-form.ts';
 // HolyArrsDev: the built-in player, which plays through a connected media server.
 export { default as Player } from './Player.svelte';
 export { default as PlayMenu } from './PlayMenu.svelte';

@@ -16,7 +16,7 @@ describe('the kinds bar on Explore, New & Popular and Search', () => {
 	it('floats as one piece: the kinds never scale on their own inside it', () => {
 		const bar = read('./KindBar.svelte');
 		expect(bar).toContain('.kind-bar :global(.ui-seg) { flex: 1 1 auto; min-width: 0; overflow: auto hidden; scrollbar-width: none; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important; }');
-		expect(bar).toMatch(/:global\(\.stuck\) > \.kind-bar, :global\(html\.bar-hidden \[data-pin-pills\]\) > \.kind-bar \{ transform: scale\(0\.9\);/);
+		expect(bar).toMatch(/:global\(\.stuck\) > \.kind-bar, :global\(html\.bar-hidden \[data-pin-pills\]\) > \.kind-bar \{ background:/);
 		expect(read('../../app.css')).not.toMatch(/\[data-pin-pills\] \.ui-seg/);
 	});
 

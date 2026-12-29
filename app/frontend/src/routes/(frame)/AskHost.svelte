@@ -21,7 +21,7 @@
 			center = !!asking.now.center;
 			warn = asking.now.warn ?? '';
 			open = true;
-		}
+		} else open = false; // Answered elsewhere, or taken back by the one who asked.
 	});
 	function done(yes: boolean) {
 		open = false;

@@ -33,6 +33,15 @@ type CheckedFile struct {
 	Reason string   `json:"reason,omitempty"`
 }
 
+// withTagEdition returns a file's facts with the edition its tag gives (see
+// mediafiles.EditionOf), and whether that changed them.
+func withTagEdition(relative string, info map[string]any) (map[string]any, bool) {
+	if stored, _ := info["edition"].(string); stored == mediafiles.EditionOf(relative, info) {
+		return info, false
+	}
+	return mediafiles.WithEdition(relative, info), true
+}
+
 // inspectFile reads a video file's details and stores them when they changed.
 // It gives the file's details now (nil when the file cannot be reached) and whether they were stored.
 func (s *Service) inspectFile(ctx context.Context, lf mediafiles.LibraryFolder, f mediafiles.File, again bool, original string, by domain.Actor) (map[string]any, bool, error) {
@@ -128,7 +137,14 @@ var factKeys = []string{"resolution", "video_codec", "audio_codec", "audio_chann
 
 // inspectMusic reads a music file's codec and channels and stores them, with why a read failed.
 func (s *Service) inspectMusic(ctx context.Context, full string, f mediafiles.File, by domain.Actor) (map[string]any, string, error) {
-	info := maps.Clone(f.MediaInfo)
+	info, reason := readMusicFacts(full, f.MediaInfo)
+	f.MediaInfo = info
+	return info, reason, s.Store.Write(ctx, func(tx *sql.Tx) error { return mediafiles.SetFileFactsTx(ctx, tx, f, s.now(), by) })
+}
+
+// readMusicFacts gives old with the codec and channels the file has now, and why a read failed.
+func readMusicFacts(full string, old map[string]any) (map[string]any, string) {
+	info := maps.Clone(old)
 	if info == nil {
 		info = map[string]any{}
 	}
@@ -153,8 +169,7 @@ func (s *Service) inspectMusic(ctx context.Context, full string, f mediafiles.Fi
 	default:
 		info["inspection_status"], reason = "error", readReason(err)
 	}
-	f.MediaInfo = info
-	return info, reason, s.Store.Write(ctx, func(tx *sql.Tx) error { return mediafiles.SetFileFactsTx(ctx, tx, f, s.now(), by) })
+	return info, reason
 }
 
 // videoReason is why a video's details are not all known after a read; "" when they are.

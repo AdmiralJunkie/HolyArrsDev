@@ -41,6 +41,16 @@ describe('clean-up Keep', () => {
 		expect(put.mock.calls).toEqual([['/titles/41/keep', { keep: true }]]);
 		expect(cleanupKeep.info).toEqual({ keep: true, leaves_at: null });
 	});
+	it('a read asked for before the switch was saved does not undo it', async () => {
+		let answer: (v: { keep: boolean; leaves_at: string }) => void = () => {};
+		get.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+		loadCleanupKeep(42);
+		await setCleanupKeep(42, true);
+		answer({ keep: false, leaves_at: '2026-12-20T00:00:00Z' });
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(cleanupKeep.info).toEqual({ keep: true, leaves_at: null });
+	});
 	it('is a round hero button before Following: white with a filled shield and the tick cut out when kept, glass with the outline when not (design Y2)', () => {
 		const b = read('./CleanupKeepButton.svelte');
 		expect(b).toMatch(/onclick=\{\(\) => setCleanupKeep\(titleId, !kept\)\}/);
