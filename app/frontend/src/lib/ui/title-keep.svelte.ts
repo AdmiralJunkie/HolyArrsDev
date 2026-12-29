@@ -11,6 +11,8 @@ export const cleanupKeep = $state<{ id: number; info: CleanupKeepInfo | null; bu
 
 let asking = 0;
 let readAt = 0;
+// Only the newest answer counts: not one asked for before another read, or before the switch was saved.
+let turn = 0;
 
 /** Reads the title's Keep and leave day: once for the parts of a page that show it together, afresh when the page
  *  opens again later (a clean-up page may have switched it meanwhile). */
@@ -19,14 +21,16 @@ export function loadCleanupKeep(id: number): void {
 	if (cleanupKeep.id !== id) cleanupKeep.info = null;
 	cleanupKeep.id = id;
 	asking = id;
+	const mine = ++turn;
 	void api.get<CleanupKeepInfo>(`/titles/${id}/keep`).then(
 		(r) => {
-			if (cleanupKeep.id === id) cleanupKeep.info = r;
+			if (mine !== turn) return;
+			cleanupKeep.info = r;
 			readAt = Date.now();
 		},
 		() => {}
 	).finally(() => {
-		if (asking === id) asking = 0;
+		if (mine === turn) asking = 0;
 	});
 }
 
@@ -36,7 +40,11 @@ export async function setCleanupKeep(id: number, keep: boolean): Promise<void> {
 	cleanupKeep.busy = true;
 	try {
 		await api.put(`/titles/${id}/keep`, { keep });
-		if (cleanupKeep.id === id) cleanupKeep.info = { keep, leaves_at: keep ? null : (cleanupKeep.info?.leaves_at ?? null) };
+		if (cleanupKeep.id === id) {
+			turn++;
+			asking = 0;
+			cleanupKeep.info = { keep, leaves_at: keep ? null : (cleanupKeep.info?.leaves_at ?? null) };
+		}
 		toasts.push(t(keep ? 'mediafiles.cleanup.kept' : 'mediafiles.cleanup.unkept'), 'ok');
 	} catch (e) {
 		toasts.push(t('mediafiles.cleanup.saveFailed'), 'fail', { body: message(e) });

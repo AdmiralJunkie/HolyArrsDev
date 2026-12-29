@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.15: skrárnar þínar eru öruggar, og fimm ný tungumál.** Þú tapar ekki lengur skrá þótt flutningur eða uppfærsla í betra eintak stöðvist í miðju kafi. Reglur með „Aldrei horft“ telja frá deginum sem skrá barst, og appið talar nú líka hvítrússnesku, írsku, lúxemborgísku, maltnesku og nýnorsku. [Sjáðu hvað er nýtt](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.24: þáttaröðum er ekki lengur ruglað saman við aðrar þáttaraðir.** Afritað ID-númer fær ekki lengur nafn annarrar þáttaraðar að láni, þáttaraðarpakkar eins og E01-E16 telja hvern þátt og niðurhal sem bíður segir hvers vegna. [Sjáðu hvað er nýtt](https://holyarrs.com/whats-new/)
 
 > Hvert veggspjald, hver stikla og hver einkunn í HolyArrs kemur frá server sem ég rek og borga sjálfur, svo að það haldist ókeypis fyrir alla. Ef HolyArrs gerði bíókvöldið aðeins betra heldur styrktaraðili ljósunum kveiktum fyrir okkur öll 💛
 >

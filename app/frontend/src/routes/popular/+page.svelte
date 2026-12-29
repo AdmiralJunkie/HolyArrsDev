@@ -325,7 +325,7 @@
 				{#snippet action()}{@render hoverAction(h, cardAction(h, { manage, ask: mayAsk }), null)}{/snippet}
 				{#snippet badge()}
 					{@const why = heroWhy(h)}
-					{#if why.length}<ul class="why" aria-label={t('discover.popular.whyItIsFeatured')}>{#each why as w (w.text)}<li class="why-{w.kind}">{w.text}</li>{/each}</ul>{/if}
+					<div class="why-line">{#if why.length}<ul class="why" aria-label={t('discover.popular.whyItIsFeatured')}>{#each why as w (w.text)}<li class="why-{w.kind}">{w.text}</li>{/each}</ul>{/if}</div>
 				{/snippet}
 			</ExploreHero>
 		{:else if heroWait}
@@ -421,8 +421,11 @@
 	/* The rail's cards are as wide as a Top 10 card. */
 	.np { --rail-item: calc(var(--explore-item) / 0.68); }
 	/* Hero badges (as on Explore): small glass pills, the chart one in the brand red. */
+	/* The reasons arrive after the hero: their line is there from the start, so the title and buttons never move. */
+	.why-line { min-height: calc(var(--pill-h) + 8px); }
+	@media (max-width: 767px) { .why-line { flex-basis: 100%; } }
 	.why { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-	.why li { font: 600 12px/1 var(--font-ui); letter-spacing: .02em; padding: 6px 10px; border-radius: var(--r-pill); color: #fff; background: rgb(255 255 255 / 14%); border: 1px solid rgb(255 255 255 / 22%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+	.why li { display: inline-flex; align-items: center; color: #fff; background: rgb(255 255 255 / 14%); border: 1px solid rgb(255 255 255 / 22%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	.why li.why-top10 { background: color-mix(in srgb, var(--accent) 80%, transparent); border-color: transparent; }
 	@media (max-width: 767px) { .np { --explore-item: 54vw; --title-item: calc((100cqi - var(--shelf-gap)) / 1.6 / .78); gap: 26px; } }
 </style>

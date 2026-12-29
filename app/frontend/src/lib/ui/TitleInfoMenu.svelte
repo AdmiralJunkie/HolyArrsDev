@@ -22,10 +22,13 @@
 	const busy = $derived(cleanupKeep.busy);
 	const canKeep = $derived(session.can('users'));
 
+	// A live update asks again for the same title: what shows stays until the answer is in.
+	let outcomeFor = 0;
 	$effect(() => loadCleanupKeep(titleId));
 	$effect(() => {
 		const id = titleId;
-		o = null;
+		if (!search || id !== outcomeFor) o = null;
+		outcomeFor = id;
 		if (!search || !id) return;
 		let live = true;
 		api.get<SearchOutcome>(`/titles/${id}/search-outcome`).then((r) => live && (o = r), () => {});

@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.15: jūsų failai lieka saugūs, ir penkios naujos kalbos.** Nutrūkus perkėlimui ar keitimui geresne kopija, failo nebeprarasite. Taisyklės „Niekada nežiūrėta“ skaičiuoja nuo dienos, kai failas atsirado bibliotekoje, o programėlė dabar veikia ir baltarusių, airių, liuksemburgiečių, maltiečių bei norvegų (nynorsk) kalbomis. [Žiūrėti, kas naujo](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.24: serialai nebepainiojami su kitais serialais.** Nukopijuotas ID numeris nebepasiskolina kito serialo pavadinimo, sezonų paketuose, tokiuose kaip E01-E16, skaičiuojama kiekviena serija, o laukiantis atsisiuntimas pasako, kodėl laukia. [Žiūrėti, kas naujo](https://holyarrs.com/whats-new/)
 
 > Kiekvienas tavo HolyArrs plakatas, anonsas ir įvertinimas ateina iš serverio, kurį pats laikau ir apmoku, todėl visiems tai lieka nemokama. Jei HolyArrs padarė tavo filmų vakarą šiek tiek geresnį, rėmėjas padeda mums visiems išlaikyti šviesą 💛
 >
