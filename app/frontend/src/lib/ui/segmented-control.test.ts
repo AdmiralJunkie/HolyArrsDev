@@ -4,8 +4,8 @@ import { compile } from 'svelte/compiler';
 
 const segCss = readFileSync(new URL('../plugins/seg.css', import.meta.url), 'utf8');
 const controlSrc = readFileSync(new URL('./SegmentedControl.svelte', import.meta.url), 'utf8');
-const kindBarSrc = readFileSync(new URL('../discover/KindBar.svelte', import.meta.url), 'utf8');
 const tokensCss = readFileSync(new URL('../core/tokens.css', import.meta.url), 'utf8');
+const searchTypesSrc = readFileSync(new URL('../../routes/search/SearchTypes.svelte', import.meta.url), 'utf8');
 const controlCss =
 	compile(controlSrc, { filename: 'SegmentedControl.svelte', css: 'external' }).css?.code.replace(
 		/:where\(\.svelte-[\w-]+\)|\.svelte-[\w-]+/g,
@@ -30,8 +30,8 @@ describe('SegmentedControl and plugin seg.css isolation', () => {
 		expect(tokensCss).not.toMatch(/\.ui-seg \.wrap\b/);
 	});
 
-	it('keeps the kinds bar divider spacing logical and scales the pillbox as one unit', () => {
-		expect(kindBarSrc).toContain('padding-inline: 6px 3px');
-		expect(kindBarSrc).toContain('transform: none !important');
+	it('keeps SearchTypes divider spacing logical and scales the pillbox as one unit', () => {
+		expect(searchTypesSrc).toContain('padding-inline: 6px 3px');
+		expect(searchTypesSrc).toContain('transform: none !important');
 	});
 });
