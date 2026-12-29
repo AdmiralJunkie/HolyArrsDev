@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.15: els teus fitxers estan segurs, i cinc idiomes nous.** Si un trasllat o el canvi per una còpia millor es talla a mitges, ja no perds cap fitxer. Les regles «Mai vist» compten des del dia que va arribar el fitxer, i l'app ara també parla bielorús, irlandès, luxemburguès, maltès i noruec nynorsk. [Mira què hi ha de nou](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.24: les sèries ja no es confonen amb altres sèries.** Un número d'ID copiat ja no agafa prestat el nom d'una altra sèrie, els paquets de temporada com E01-E16 compten tots els episodis i una baixada en espera diu per què. [Mira què hi ha de nou](https://holyarrs.com/whats-new/)
 
 > Cada pòster, tràiler i puntuació del teu HolyArrs ve d'un servidor que porto i pago jo mateix, perquè segueixi sent gratuït per a tothom. Si HolyArrs t'ha fet la nit de pel·lícula una mica millor, un patrocini ens manté els llums encesos a tots 💛
 >
