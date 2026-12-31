@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Urraitheoirí"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.24: ní mheasctar seónna le seónna eile a thuilleadh.** Ní fhaigheann uimhir ID chóipeáilte ainm seó eile ar iasacht a thuilleadh, comhaireann pacáistí séasúir ar nós E01-E16 gach eipeasóid, agus insíonn íoslódáil atá ag fanacht cén fáth. [Féach cad atá nua](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: aimsítear scannáin agus pacáistí séasúir atá ar iarraidh níos minice.** Triaileann an cuardach na blianta thart ar scannán, líonann logáil isteach aonair do ríomhphost, agus fanann leabharlanna móra tapa. [Féach cad atá nua](https://holyarrs.com/whats-new/)
 
 > Gach póstaer, tréiléar agus scór i do HolyArrs, tagann sé ó fhreastalaí atá á rith agam féin agus a n-íocaim féin as, ionas go bhfanfaidh sé saor in aisce do chách. Má chuir HolyArrs beagán feabhais ar an oíche scannán agat, is iad na hurraitheoirí a choinníonn na soilse ar lasadh dúinn uile 💛
 >

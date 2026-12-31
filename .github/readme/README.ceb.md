@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Mga sponsor"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.24: ang mga show dili na masagol sa ubang mga show.** Ang gikopya nga numero sa ID dili na manghulam sa ngalan sa laing show, ang mga season pack sama sa E01-E16 moihap sa matag episode, ug ang nagpaabot nga download mosulti kon ngano. [Tan-awa kon unsay bag-o](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: mas kanunay nang makit-an ang kulang nga mga salida ug season pack.** Sulayan sa pagpangita ang mga tuig palibot sa usa ka salida, pun-on sa single sign-on ang imong email, ug paspas gihapon ang dagkong mga librarya. [Tan-awa kon unsay bag-o](https://holyarrs.com/whats-new/)
 
 > Ang matag poster, trailer ug score sa imong HolyArrs gikan sa server nga ako mismo ang nagpadagan ug nagbayad, aron magpabilin kining libre para sa tanan. Kon mas nalingaw ka sa imong pagtan-aw ug pelikula tungod sa HolyArrs, ang usa ka sponsor makatabang nga magpadayon kini para natong tanan 💛
 >
