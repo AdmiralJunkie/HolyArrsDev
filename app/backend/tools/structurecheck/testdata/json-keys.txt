@@ -50,6 +50,7 @@ ParentIndexNumber
 Path
 PlayCount
 Policy
+PrimaryImageTag
 ProductName
 Progress
 ProviderIds
@@ -261,6 +262,7 @@ as_of
 ask
 ask_4k
 ask_albums
+ask_email
 ask_fingerprint
 ask_id
 ask_settings
@@ -583,6 +585,7 @@ decor
 deezer
 default
 default_audio
+default_limits
 default_off
 default_pick_rules_id
 default_url

@@ -32,6 +32,7 @@ Each published version has a `manifest.json`. The release tools build it from `h
 | `support_email`, `support_url` | How people reach the author for help. A listed plugin needs at least one; the URL must be https. The Plugins page shows them under Contact |
 | `size` | Size of the plugin file in bytes for that CPU type. Added by the release tools |
 | `download_types` | Optional. Download types the plugin brings itself, beyond torrent and usenet, such as `["soulseek"]`. Up to 4, each 2 to 31 lowercase letters, digits and dashes, starting with a letter. See [Own download types](#own-download-types) |
+| `resources` | Optional. Limits of its own, where the usual ones in [The sandbox](#the-sandbox) do not fit, for example `{"memory_mib": 1024}`. Whole numbers: `memory_mib` 64 to 65536, `cpus` 1 to 64, `processes` 16 to 4096, `open_files` 64 to 65536. Needs `min_app_version` 1.4.25 or newer to be published: older apps turn the plugin off when it asks for more than the server has. The app lists these under Can access before the plugin is installed. Installing approves them, and an update that raises a limit above both the usual one and the approved one waits for the owner. A plugin that asks for more memory, CPUs or open files than the server has gets what the server has |
 | `themes` | Optional, HolyArrs 1.4.0 or newer. Theme files the plugin brings, such as `["themes/sunset.json"]`. See [Themes](#themes) |
 
 The Plugins page shows these lists to the owner before install. Installing approves the websites and events; each folder gets a real folder only once the owner picks one. An update that asks for more (a new website, event or folder, or `read_write` where `read` was approved) is installed but held until the owner approves it. An update that asks for less starts at once.
@@ -49,6 +50,14 @@ Good themes show under **From plugins** on the Add-ons page, Themes tab, and in 
 - `HTTPS_PROXY`, `HTTP_PROXY` and `ALL_PROXY` point at the plugin's own proxy in HolyArrs. Use your HTTP library's standard proxy support. A connect that ignores them still ends at the proxy, which then reads the TLS server name.
 - `HOLYARRS_PLUGIN_FOLDER_<NAME>` for each approved folder (the name in capitals, other characters as `_`), and `HOLYARRS_PLUGIN_FOLDERS` as a JSON map of name to path.
 - `HOLYARRS_PLUGIN_NO_UDP=1`: UDP is not available. Only TCP to the listed websites on ports 443 and 80 works.
+
+### Call limits
+
+- 2400 calls a minute to these five Library reads together: `/api/v1/titles/{id}/copies`, `/seasons`, `/subtitles` and `/albums`, and `/api/v1/albums/{id}`.
+- 600 calls a minute to everything else, also `/api/v1/titles/{id}/episodes` and `/api/v1/albums/{id}/tracks`. A few calls that start many searches or refreshes count as 60 or 120.
+- 8 calls open at once.
+
+Over a limit, HolyArrs answers 429 with `Retry-After`: the number of seconds to wait before you try again. A [plugin page](#plugin-pages) gets the 429 without that number.
 
 ### Own download types
 
@@ -517,6 +526,10 @@ You declare your pages with `PUT /api/v1/plugin-hooks/pages` on every start:
 ]
 ```
 
+### Who is looking
+
+With `requests.users.read` (also covered by `requests.read`), every page file HolyArrs asks you for says who opened the page: `{"path": "index.html", "viewer": {"id": 7, "owner": false}}`. The id is the one `GET /api/v1/plugin-hooks/users` gives. It comes from that person's sign-in, not from the page, so trust it over anything the page sends. `owner` says who the person is: it is also true on the requests-only address, where HolyArrs gives the owner only a member's rights, so don't unlock admin actions on it there. Older HolyArrs sends no `viewer`.
+
 ### An action on a title
 
 Add `on_titles` (any of `movie`, `show` and `episode`) and the page is also offered in the More menu of those titles in the library. The entry reads as the page's `title` with your plugin's name under it (its id if the manifest has no name). Choosing it opens the page with the title in its address, such as `pick.html?theme=dark&title_id=123&kind=movie`.
@@ -606,7 +619,7 @@ button { background: var(--ha-accent-fill, #d42d24); color: var(--ha-on-accent, 
 
 ## The sandbox
 
-Plugins run only when HolyArrs runs on Linux, which includes the Docker image. Each running plugin gets:
+Plugins run only when HolyArrs runs on Linux, which includes the Docker image. Each running plugin gets these, unless its `resources` or the owner sets other limits:
 
 - Memory: up to 512 MB.
 - Processor: up to 1 CPU core.
