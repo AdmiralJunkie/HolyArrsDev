@@ -886,6 +886,8 @@
 	"mediafiles.trailer.none": "No trailer found for this title",
 	"mediafiles.trailer.failed": "Couldn't download it. Try again later.",
 	"mediafiles.trailer.couldNot": "Couldn't start the download",
+	"mediafiles.save.failed": "Couldn't save the file",
+	"mediafiles.save.missing": "Couldn't save the file. It may have been moved or deleted, or its drive isn't connected.",
 	"mediafiles.cleanup.heroKept": "Kept from clean-up: no rule picks this title",
 	"mediafiles.cleanup.heroOpen": "Clean-up rules can pick this title"
 }

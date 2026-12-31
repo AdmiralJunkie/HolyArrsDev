@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.24: phim bộ không còn bị lẫn với phim bộ khác.** Số ID được sao chép không còn mượn tên của phim bộ khác, gói mùa như E01-E16 đếm đủ từng tập, và lượt tải đang chờ cho biết lý do. [Xem có gì mới](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: phim còn thiếu và gói trọn mùa được tìm thấy thường xuyên hơn.** Tìm kiếm thử cả những năm quanh năm của phim, đăng nhập một lần điền sẵn email của bạn, và thư viện lớn vẫn nhanh. [Xem có gì mới](https://holyarrs.com/whats-new/)
 
 > Mọi poster, trailer và điểm đánh giá trong HolyArrs của bạn đều đến từ một máy chủ do chính tôi vận hành và trả tiền, để nó luôn miễn phí cho mọi người. Nếu HolyArrs làm buổi xem phim của bạn vui hơn một chút, một lượt tài trợ sẽ giúp giữ đèn sáng cho tất cả chúng ta 💛
 >
